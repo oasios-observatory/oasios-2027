@@ -98,7 +98,7 @@ def mock_ollama() -> MagicMock:
     """Create a mocked OllamaClient."""
     client = MagicMock(spec=OllamaClient)
     client.host = "http://localhost:11434"
-    client.model = "qwen2.5:3b"
+    client.model = "Gemma3:4b"
     return client
 
 
@@ -327,7 +327,7 @@ class TestExperimentLifecycle:
         assert finished["completed_at"] is not None
 
         mock_ollama.require_connection.assert_called_once()
-        mock_ollama.require_model.assert_called_once_with("qwen2.5:3b")
+        mock_ollama.require_model.assert_called_once_with("Gemma3:4b")
 
         exp_log = (logger_manager.log_directory / "experiments.log").read_text(
             encoding="utf-8"

@@ -165,7 +165,7 @@ class TestScenarioAndValidationIntegration:
                 "schema_version": "0.1.0",
                 "complete": True,
             },
-            model_name="qwen2.5:3b",
+            model_name="Gemma3:4b",
             model_version="latest",
             prompt_version="v1.0",
             schema_version="0.1.0",

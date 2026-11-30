@@ -35,7 +35,7 @@ from core.logging_manager import logging_manager
 # DEFAULT CONFIGURATION
 # ==========================================================
 DEFAULT_OLLAMA_HOST = "http://localhost:11434"
-DEFAULT_MODEL = "qwen2.5:3b"
+DEFAULT_MODEL = "Gemma3:4b"
 DEFAULT_TIMEOUT = 300
 DEFAULT_RETRIES = 3
 DEFAULT_TEMPERATURE = 0.7

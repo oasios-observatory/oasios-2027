@@ -45,7 +45,7 @@ def config() -> ConfigManager:
 @pytest.fixture
 def client() -> MagicMock:
     mock = MagicMock()
-    mock.model = "qwen2.5:3b"
+    mock.model = "Gemma3:4b"
     mock.generate_json.return_value = {"title": "x"}
     return mock
 

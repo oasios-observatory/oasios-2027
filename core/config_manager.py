@@ -62,7 +62,7 @@ class ConfigManager:
 
         "ollama": {
             "host": "http://localhost:11434",
-            "model": "qwen2.5:3b",
+            "model": "Gemma3:4b",
             "timeout": 300,
             "retries": 3,
             "temperature": 0.7,

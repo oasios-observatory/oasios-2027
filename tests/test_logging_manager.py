@@ -148,7 +148,7 @@ def test_inference_logging(logging_environment):
     manager = logging_environment
 
     manager.log_inference(
-        model="qwen2.5:3b",
+        model="Gemma3:4b",
         duration=2.5,
         status="SUCCESS",
         experiment_id="EXP-001",
@@ -162,7 +162,7 @@ def test_inference_logging(logging_environment):
         manager.log_directory / "inference.log"
     ).read_text(encoding="utf-8")
 
-    assert "qwen2.5:3b" in content
+    assert "Gemma3:4b" in content
     assert "EXP-001" in content
     assert "SUCCESS" in content
     assert "2.500 seconds" in content

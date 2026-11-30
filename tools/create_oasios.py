@@ -239,7 +239,7 @@ FILES = {
 
     "config/models.json": {
         "provider": "ollama",
-        "default_model": "qwen2.5:3b",
+        "default_model": "Gemma3:4b",
         "temperature": 0.7,
         "top_p": 0.9
     },

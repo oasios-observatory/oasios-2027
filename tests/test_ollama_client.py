@@ -27,7 +27,7 @@ def mock_config():
     config = MagicMock()
     defaults = {
         "core.ollama.host": "http://localhost:11434",
-        "core.ollama.model": "qwen2.5:3b",
+        "core.ollama.model": "Gemma3:4b",
         "core.ollama.timeout": 30,
         "core.ollama.retries": 3,
         "core.ollama.temperature": 0.7,
@@ -163,7 +163,7 @@ def test_list_models_success(client):
     mock_resp = MagicMock()
     mock_resp.json.return_value = {
         "models": [
-            {"name": "qwen2.5:3b", "size": 1024, "modified_at": "2026-01-01T00:00:00Z"},
+            {"name": "Gemma3:4b", "size": 1024, "modified_at": "2026-01-01T00:00:00Z"},
             {"name": "mistral:latest"},
         ]
     }
@@ -172,8 +172,8 @@ def test_list_models_success(client):
     models = client.list_models()
     assert len(models) == 2
     assert isinstance(models[0], OllamaModel)
-    assert models[0].name == "qwen2.5:3b"
-    assert client.get_model_names() == ["qwen2.5:3b", "mistral:latest"]
+    assert models[0].name == "Gemma3:4b"
+    assert client.get_model_names() == ["Gemma3:4b", "mistral:latest"]
 
 
 def test_list_models_malformed_response(client):
@@ -187,13 +187,13 @@ def test_list_models_malformed_response(client):
 
 def test_model_availability_and_requirement(client):
     mock_resp = MagicMock()
-    mock_resp.json.return_value = {"models": [{"name": "qwen2.5:3b"}]}
+    mock_resp.json.return_value = {"models": [{"name": "Gemma3:4b"}]}
     client.session.get.return_value = mock_resp
 
-    assert client.model_available("qwen2.5:3b") is True
+    assert client.model_available("Gemma3:4b") is True
     assert client.model_available("nonexistent:latest") is False
 
-    client.require_model("qwen2.5:3b")  # Should not raise
+    client.require_model("Gemma3:4b")  # Should not raise
 
     with pytest.raises(OllamaModelError, match="ollama pull nonexistent:latest"):
         client.require_model("nonexistent:latest")
@@ -207,7 +207,7 @@ def test_model_availability_and_requirement(client):
 def test_generate_text_success(client, mock_logger_manager):
     mock_resp = MagicMock()
     mock_resp.json.return_value = {
-        "model": "qwen2.5:3b",
+        "model": "Gemma3:4b",
         "response": "  Artificial superintelligence refers to...  ",
         "done": True,
     }
@@ -230,7 +230,7 @@ def test_generate_text_success(client, mock_logger_manager):
 def test_generate_empty_response_raises_error(client):
     mock_resp = MagicMock()
     mock_resp.json.return_value = {
-        "model": "qwen2.5:3b",
+        "model": "Gemma3:4b",
         "response": "   \n  ",
         "done": True,
     }
@@ -244,7 +244,7 @@ def test_generate_json_success(client):
     payload_data = {"topic": "ASI", "uncertainty": "high"}
     mock_resp = MagicMock()
     mock_resp.json.return_value = {
-        "model": "qwen2.5:3b",
+        "model": "Gemma3:4b",
         "response": json.dumps(payload_data),
         "done": True,
     }
@@ -261,7 +261,7 @@ def test_generate_json_success(client):
 def test_generate_json_invalid_json_raises_error(client):
     mock_resp = MagicMock()
     mock_resp.json.return_value = {
-        "model": "qwen2.5:3b",
+        "model": "Gemma3:4b",
         "response": "```json\n{invalid_json}\n```",
         "done": True,
     }
@@ -286,7 +286,7 @@ def test_retry_on_transient_errors_then_succeed(mock_sleep, client):
     success_resp = MagicMock()
     success_resp.raise_for_status.return_value = None
     success_resp.json.return_value = {
-        "model": "qwen2.5:3b",
+        "model": "Gemma3:4b",
         "response": "Recovered response",
         "done": True,
     }

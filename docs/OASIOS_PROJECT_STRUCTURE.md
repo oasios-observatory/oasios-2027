@@ -93,6 +93,9 @@ OASIOS/
 │   └── schema.sql
 │
 ├── docs/
+│   ├── OASIOS_IMPLEMENTATION_STATUS.md
+│   ├── OASIOS_PROJECT_CONTEXT.md
+│   ├── OASIOS_PROJECT_STRUCTURE.md
 │   ├── architecture.md
 │   ├── data_model.md
 │   ├── development.md
@@ -223,9 +226,6 @@ OASIOS/
 ├── audit_scenarios.py
 ├── calibrate_validation.py
 ├── main.py
-├── OASIOS_IMPLEMENTATION_STATUS.md
-├── OASIOS_PROJECT_CONTEXT.md
-├── OASIOS_PROJECT_STRUCTURE.md
 ├── pyproject.toml
 ├── README.md
 ├── requirements.txt

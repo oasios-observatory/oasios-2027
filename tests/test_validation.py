@@ -382,7 +382,7 @@ class TestSemanticValidator:
         )
 
     def test_real_model_prompt_echo_is_rejected(self, validator, payload):
-        """Verbatim narrative text from a real qwen2.5:3b run (seed 14)."""
+        """Verbatim narrative text from a real Gemma3:4b run (seed 14)."""
         echoed = copy.deepcopy(payload)
         echoed["narrative_arcs"] = {
             "catalyst": "acute_alignment_vulnerability",
@@ -1073,7 +1073,7 @@ def generated_parameters(config, logger_manager) -> dict:
 @pytest.fixture
 def mock_ollama() -> MagicMock:
     client = MagicMock()
-    client.model = "qwen2.5:3b"
+    client.model = "Gemma3:4b"
     return client
 
 

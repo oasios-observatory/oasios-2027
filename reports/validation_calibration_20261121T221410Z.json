@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-11-21T22:14:10.567426+00:00",
   "mock": false,
-  "model": "qwen2.5:3b",
+  "model": "Gemma3:4b",
   "experiment_id": "d9d4f426-e8f0-4efa-a212-7430bf689102",
   "database": "/home/mike/PycharmProjects/PythonProject/data/calibration.db",
   "validation_settings": {

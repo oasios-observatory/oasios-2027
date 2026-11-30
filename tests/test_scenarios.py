@@ -60,7 +60,7 @@ def config() -> ConfigManager:
 @pytest.fixture
 def mock_ollama() -> MagicMock:
     client = MagicMock()
-    client.model = "qwen2.5:3b"
+    client.model = "Gemma3:4b"
     return client
 
 

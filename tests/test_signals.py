@@ -217,7 +217,7 @@ def test_signal_intelligence_manager_persists_and_links(db: Database) -> None:
         title="Test Scenario",
         narrative=json.dumps({"executive_summary": "Summary"}),
         structured_data={"capability": 0.7},
-        model_name="qwen2.5:3b",
+        model_name="Gemma3:4b",
         prompt_version="v1.1",
         schema_version="1.0",
         random_seed=42,

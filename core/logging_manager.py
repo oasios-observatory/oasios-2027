@@ -532,7 +532,7 @@ class LoggingManager:
         Example:
 
             with manager.track_inference(
-                "qwen2.5:3b",
+                "Gemma3:4b",
                 experiment_id="EXP-001",
             ):
                 response = ollama.generate(...)
@@ -683,7 +683,7 @@ if __name__ == "__main__":
             time.sleep(1)
 
         with manager.track_inference(
-            model="qwen2.5:3b",
+            model="Gemma3:4b",
             experiment_id="EXP-001",
         ):
             time.sleep(2)

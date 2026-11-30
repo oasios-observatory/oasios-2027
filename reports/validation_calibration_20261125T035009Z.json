@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-11-25T03:50:09.731574+00:00",
   "mock": false,
-  "model": "qwen2.5:3b",
+  "model": "Gemma3:4b",
   "experiment_id": "8203aba8-c729-4f12-834b-2ddcf2277dc4",
   "database": "/tmp/r1.db",
   "validation_settings": {

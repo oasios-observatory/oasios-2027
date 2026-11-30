@@ -89,8 +89,8 @@ def _valid_scenario_payload(parameters: dict[str, Any], seed: int) -> dict[str, 
 def _make_mock_ollama() -> MagicMock:
     mock_ollama = MagicMock()
     mock_ollama.host = "http://localhost:11434"
-    mock_ollama.model = "qwen2.5:7b"
-    mock_ollama.model_name = "qwen2.5:7b"
+    mock_ollama.model = "Gemma3:4b"
+    mock_ollama.model_name = "Gemma3:4b"
     mock_ollama.model_version = "latest"
     mock_ollama.prompt_version = "v1"
     mock_ollama.schema_version = "v1"

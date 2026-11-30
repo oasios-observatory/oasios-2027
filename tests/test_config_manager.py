@@ -32,7 +32,7 @@ def test_default_configuration(config_environment):
 
     assert manager.get("application.name") == "OASIOS"
 
-    assert manager.get("ollama.model") == "qwen2.5:3b"
+    assert manager.get("ollama.model") == "Gemma3:4b"
 
     assert manager.get("database.path") == "data/oasios.db"
 
@@ -141,7 +141,7 @@ def test_get_section_returns_copy(config_environment):
 
     section["model"] = "modified-model"
 
-    assert manager.get("ollama.model") == "qwen2.5:3b"
+    assert manager.get("ollama.model") == "Gemma3:4b"
 
 
 def test_set_configuration(config_environment):
@@ -246,5 +246,5 @@ def test_configuration_export(config_environment):
 
     exported["ollama"]["model"] = "modified"
 
-    assert manager.get("ollama.model") == "qwen2.5:3b"
+    assert manager.get("ollama.model") == "Gemma3:4b"
 
