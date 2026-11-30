@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://oasios.local/schemas/scenario_schema.json",
+  "title": "OASIOS Speculative Scenario Specification",
+  "description": "Structured schema governing generated ASI scenarios, narratives, and provenance tracking.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "executive_summary",
+    "target_horizon_years",
+    "emergence_profile",
+    "narrative_arcs",
+    "implications",
+    "wildcards",
+    "regime_tags"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 200
+    },
+    "executive_summary": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 2000
+    },
+    "target_horizon_years": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "emergence_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "takeoff_speed", "capability_pace", "strategic_decisiveness"],
+      "properties": {
+        "mode": { "type": "string" },
+        "takeoff_speed": { "type": "string" },
+        "capability_pace": { "type": "string" },
+        "strategic_decisiveness": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+      }
+    },
+    "narrative_arcs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalyst", "acceleration", "inflection_point", "stabilization"],
+      "properties": {
+        "catalyst": { "type": "string", "minLength": 10 },
+        "acceleration": { "type": "string", "minLength": 10 },
+        "inflection_point": { "type": "string", "minLength": 10 },
+        "stabilization": { "type": "string", "minLength": 10 }
+      }
+    },
+    "implications": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["economic", "geopolitical", "societal", "alignment"],
+      "properties": {
+        "economic": { "type": "string", "minLength": 10 },
+        "geopolitical": { "type": "string", "minLength": 10 },
+        "societal": { "type": "string", "minLength": 10 },
+        "alignment": { "type": "string", "minLength": 10 }
+      }
+    },
+    "wildcards": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "regime_tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    }
+  }
+}

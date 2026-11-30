@@ -1,0 +1,42 @@
+{
+    "_description": "OASIOS centralized logging configuration.",
+    "version": 1,
+    "disable_existing_loggers": false,
+
+    "level": "INFO",
+    "directory": "logs",
+
+    "console_logging": true,
+
+    "rotation": {
+        "enabled": true,
+        "max_bytes": 5242880,
+        "backup_count": 3
+    },
+
+    "formatters": {
+        "standard": {
+            "format": "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+            "datefmt": "%Y-%m-%d %H:%M:%S"
+        }
+    },
+
+    "loggers": {
+        "application": {
+            "filename": "oasios.log",
+            "level": "INFO"
+        },
+        "inference": {
+            "filename": "inference.log",
+            "level": "INFO"
+        },
+        "validation": {
+            "filename": "validation.log",
+            "level": "INFO"
+        },
+        "experiments": {
+            "filename": "experiments.log",
+            "level": "INFO"
+        }
+    }
+}

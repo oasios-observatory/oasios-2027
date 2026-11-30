@@ -1,0 +1,128 @@
+{
+  "generated_at": "2026-11-25T04:11:47.794701+00:00",
+  "mock": false,
+  "model": "qwen2.5:3b",
+  "experiment_id": "4efd1893-1543-4c84-9dea-cf4b68bab65c",
+  "database": "/home/mike/PycharmProjects/PythonProject/data/calibration.db",
+  "validation_settings": {
+    "max_correction_attempts": 2,
+    "repair_parameter_fields": true,
+    "semantic": {
+      "min_section_words": 5,
+      "min_summary_words": 8,
+      "duplicate_similarity_threshold": 0.8,
+      "require_latin_script": true
+    },
+    "consistency": {
+      "strategic_decisiveness_tolerance": 0.05
+    }
+  },
+  "summary": {
+    "total": 5,
+    "categories": {
+      "first_pass_valid": 5
+    },
+    "rates": {
+      "first_pass_valid": 1.0
+    },
+    "llm_attempts_total": 0,
+    "prompt_versions": {
+      "v1.1": 5
+    },
+    "latency_seconds": {
+      "all": {
+        "mean": 94.7,
+        "median": 98.1,
+        "max": 105.02
+      },
+      "first_pass_valid": {
+        "mean": 94.7,
+        "median": 98.1,
+        "max": 105.02
+      }
+    },
+    "first_pass_error_codes": {},
+    "final_error_codes_of_rejected": {},
+    "warning_codes_at_final": {},
+    "termination_reasons": {
+      "passed": 5
+    }
+  },
+  "scenarios": [
+    {
+      "seed": 1,
+      "prompt_version": "v1.1",
+      "scenario_id": "ad5b98bc-30d2-4610-83fb-e96b957d96f6",
+      "outcome": "validated",
+      "duration_seconds": 105.024,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 2,
+      "prompt_version": "v1.1",
+      "scenario_id": "93d3a5f5-50a6-44ba-8071-67f9c2e678dd",
+      "outcome": "validated",
+      "duration_seconds": 98.098,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 3,
+      "prompt_version": "v1.1",
+      "scenario_id": "e9171dee-0e54-443a-9c65-072a1dbe8adc",
+      "outcome": "validated",
+      "duration_seconds": 84.878,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 4,
+      "prompt_version": "v1.1",
+      "scenario_id": "48060839-da3c-40bf-939a-2ecc69ee66e9",
+      "outcome": "validated",
+      "duration_seconds": 98.546,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 5,
+      "prompt_version": "v1.1",
+      "scenario_id": "e9fd40ae-a5d4-443a-983f-e579f1402728",
+      "outcome": "validated",
+      "duration_seconds": 86.955,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    }
+  ]
+}

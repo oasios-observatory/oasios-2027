@@ -1,0 +1,6 @@
+{
+    "_description": "Database configuration.",
+    "engine": "sqlite",
+    "database_path": "data/oasios.db",
+    "timeout": 30
+}

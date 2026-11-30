@@ -1,0 +1,9 @@
+The previously generated scenario JSON failed validation against the required schema or domain rules.
+
+Validation Errors:
+{validation_errors}
+
+Previous Invalid Output:
+{invalid_output}
+
+Correct the errors and return a fully compliant JSON object matching the scenario schema without markdown fences or extra text.

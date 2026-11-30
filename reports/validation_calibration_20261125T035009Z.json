@@ -1,0 +1,68 @@
+{
+  "generated_at": "2026-11-25T03:50:09.731574+00:00",
+  "mock": false,
+  "model": "qwen2.5:3b",
+  "experiment_id": "8203aba8-c729-4f12-834b-2ddcf2277dc4",
+  "database": "/tmp/r1.db",
+  "validation_settings": {
+    "max_correction_attempts": 2,
+    "repair_parameter_fields": true,
+    "semantic": {
+      "min_section_words": 5,
+      "min_summary_words": 8,
+      "duplicate_similarity_threshold": 0.8,
+      "require_latin_script": true
+    },
+    "consistency": {
+      "strategic_decisiveness_tolerance": 0.05
+    }
+  },
+  "summary": {
+    "total": 1,
+    "categories": {
+      "first_pass_valid": 1
+    },
+    "rates": {
+      "first_pass_valid": 1.0
+    },
+    "llm_attempts_total": 0,
+    "prompt_versions": {
+      "v1.1": 1
+    },
+    "latency_seconds": {
+      "all": {
+        "mean": 98.58,
+        "median": 98.58,
+        "max": 98.58
+      },
+      "first_pass_valid": {
+        "mean": 98.58,
+        "median": 98.58,
+        "max": 98.58
+      }
+    },
+    "first_pass_error_codes": {},
+    "final_error_codes_of_rejected": {},
+    "warning_codes_at_final": {},
+    "termination_reasons": {
+      "passed": 1
+    }
+  },
+  "scenarios": [
+    {
+      "seed": 16,
+      "prompt_version": "v1.1",
+      "scenario_id": "a908c2f6-c077-4e4a-b5c4-c5ebff11bc0c",
+      "outcome": "validated",
+      "duration_seconds": 98.58,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    }
+  ]
+}

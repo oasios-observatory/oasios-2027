@@ -1,0 +1,146 @@
+{
+  "generated_at": "2026-11-21T21:40:14.821651+00:00",
+  "mock": true,
+  "model": "mock-model",
+  "experiment_id": "9860a4fa-b4a3-410a-9764-a9c2da0338b8",
+  "database": "/home/mike/PycharmProjects/PythonProject/data/calibration.db",
+  "validation_settings": {
+    "max_correction_attempts": 2,
+    "repair_parameter_fields": true,
+    "semantic": {
+      "min_section_words": 5,
+      "min_summary_words": 8,
+      "duplicate_similarity_threshold": 0.8,
+      "require_latin_script": true
+    },
+    "consistency": {
+      "strategic_decisiveness_tolerance": 0.05
+    }
+  },
+  "summary": {
+    "total": 4,
+    "categories": {
+      "first_pass_valid": 1,
+      "repaired_in_code": 1,
+      "llm_corrected": 1,
+      "rejected": 1
+    },
+    "rates": {
+      "first_pass_valid": 0.25,
+      "repaired_in_code": 0.25,
+      "llm_corrected": 0.25,
+      "rejected": 0.25
+    },
+    "llm_attempts_total": 3,
+    "latency_seconds": {
+      "all": {
+        "mean": 0.05,
+        "median": 0.05,
+        "max": 0.06
+      },
+      "first_pass_valid": {
+        "mean": 0.05,
+        "median": 0.05,
+        "max": 0.05
+      },
+      "repaired_in_code": {
+        "mean": 0.05,
+        "median": 0.05,
+        "max": 0.05
+      },
+      "llm_corrected": {
+        "mean": 0.04,
+        "median": 0.04,
+        "max": 0.04
+      },
+      "rejected": {
+        "mean": 0.06,
+        "median": 0.06,
+        "max": 0.06
+      }
+    },
+    "first_pass_error_codes": {
+      "PARAMETER_MISMATCH": 1,
+      "TAG_MISSING": 1,
+      "PLACEHOLDER_TEXT": 2
+    },
+    "final_error_codes_of_rejected": {
+      "PLACEHOLDER_TEXT": 1
+    },
+    "warning_codes_at_final": {},
+    "termination_reasons": {
+      "passed": 3,
+      "max_correction_attempts_reached": 1
+    }
+  },
+  "scenarios": [
+    {
+      "seed": 1,
+      "scenario_id": "bc433e35-568d-44ed-9cd2-4621967945ce",
+      "outcome": "validated",
+      "duration_seconds": 0.049,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 2,
+      "scenario_id": "e182d03b-90f2-420a-9a3e-9eef7c48461b",
+      "outcome": "validated",
+      "duration_seconds": 0.048,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 1,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [
+        "PARAMETER_MISMATCH",
+        "TAG_MISSING",
+        "TAG_MISSING",
+        "TAG_MISSING",
+        "TAG_MISSING"
+      ],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "repaired_in_code"
+    },
+    {
+      "seed": 3,
+      "scenario_id": "97f2fa95-3c34-4bad-a694-37105f6ae29f",
+      "outcome": "validated",
+      "duration_seconds": 0.045,
+      "error": null,
+      "llm_attempts": 1,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [
+        "PLACEHOLDER_TEXT"
+      ],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "llm_corrected"
+    },
+    {
+      "seed": 4,
+      "scenario_id": "4a0921c4-119f-4971-91a5-e46336ec6cf2",
+      "outcome": "rejected",
+      "duration_seconds": 0.061,
+      "error": null,
+      "llm_attempts": 2,
+      "repairs_applied": 0,
+      "termination_reason": "max_correction_attempts_reached",
+      "first_pass_error_codes": [
+        "PLACEHOLDER_TEXT"
+      ],
+      "final_error_codes": [
+        "PLACEHOLDER_TEXT"
+      ],
+      "warning_codes": [],
+      "category": "rejected"
+    }
+  ]
+}

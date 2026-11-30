@@ -1,0 +1,240 @@
+{
+  "generated_at": "2026-11-21T22:14:10.567426+00:00",
+  "mock": false,
+  "model": "qwen2.5:3b",
+  "experiment_id": "d9d4f426-e8f0-4efa-a212-7430bf689102",
+  "database": "/home/mike/PycharmProjects/PythonProject/data/calibration.db",
+  "validation_settings": {
+    "max_correction_attempts": 2,
+    "repair_parameter_fields": true,
+    "semantic": {
+      "min_section_words": 5,
+      "min_summary_words": 8,
+      "duplicate_similarity_threshold": 0.8,
+      "require_latin_script": true
+    },
+    "consistency": {
+      "strategic_decisiveness_tolerance": 0.05
+    }
+  },
+  "summary": {
+    "total": 12,
+    "categories": {
+      "first_pass_valid": 11,
+      "rejected": 1
+    },
+    "rates": {
+      "first_pass_valid": 0.917,
+      "rejected": 0.083
+    },
+    "llm_attempts_total": 2,
+    "latency_seconds": {
+      "all": {
+        "mean": 93.84,
+        "median": 82.67,
+        "max": 234.13
+      },
+      "first_pass_valid": {
+        "mean": 81.08,
+        "median": 82.42,
+        "max": 112.71
+      },
+      "rejected": {
+        "mean": 234.13,
+        "median": 234.13,
+        "max": 234.13
+      }
+    },
+    "first_pass_error_codes": {
+      "LOW_WORD_COUNT": 1
+    },
+    "final_error_codes_of_rejected": {
+      "LOW_WORD_COUNT": 1
+    },
+    "warning_codes_at_final": {},
+    "termination_reasons": {
+      "passed": 11,
+      "max_correction_attempts_reached": 1
+    }
+  },
+  "scenarios": [
+    {
+      "seed": 4,
+      "scenario_id": "553e823e-8012-4605-98d0-5f9196d3c4f0",
+      "outcome": "validated",
+      "duration_seconds": 67.938,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 5,
+      "scenario_id": "b7e7797b-f5f4-42d2-8a0d-391f21b46e52",
+      "outcome": "validated",
+      "duration_seconds": 83.076,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 6,
+      "scenario_id": "3eaf2660-c868-4f3a-a609-f288b2e6513b",
+      "outcome": "validated",
+      "duration_seconds": 82.927,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 7,
+      "scenario_id": "cce0e7f8-39f0-4fc2-a703-05f5ac99b9b9",
+      "outcome": "validated",
+      "duration_seconds": 83.487,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 8,
+      "scenario_id": "966e2113-ef4e-4b76-8a51-9027d202f44a",
+      "outcome": "validated",
+      "duration_seconds": 82.421,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 9,
+      "scenario_id": "76778759-2324-440e-a946-295ae72173da",
+      "outcome": "validated",
+      "duration_seconds": 68.705,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 10,
+      "scenario_id": "72b33f01-5252-4380-a7ff-848420df118f",
+      "outcome": "validated",
+      "duration_seconds": 79.968,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 11,
+      "scenario_id": "d8bf4117-3128-430b-8c09-92d369a6710d",
+      "outcome": "validated",
+      "duration_seconds": 88.604,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 12,
+      "scenario_id": "8a1d1eac-d612-4ab7-9606-8c7e3198e7cb",
+      "outcome": "validated",
+      "duration_seconds": 112.708,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 13,
+      "scenario_id": "3963b837-5d68-41f2-b6a3-65b2654c4ec1",
+      "outcome": "validated",
+      "duration_seconds": 76.399,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    },
+    {
+      "seed": 14,
+      "scenario_id": "bdc9547a-e3e5-4591-9f76-365be4fec397",
+      "outcome": "rejected",
+      "duration_seconds": 234.135,
+      "error": null,
+      "llm_attempts": 2,
+      "repairs_applied": 0,
+      "termination_reason": "max_correction_attempts_reached",
+      "first_pass_error_codes": [
+        "LOW_WORD_COUNT",
+        "LOW_WORD_COUNT",
+        "LOW_WORD_COUNT",
+        "LOW_WORD_COUNT"
+      ],
+      "final_error_codes": [
+        "LOW_WORD_COUNT",
+        "LOW_WORD_COUNT",
+        "LOW_WORD_COUNT",
+        "LOW_WORD_COUNT"
+      ],
+      "warning_codes": [],
+      "category": "rejected"
+    },
+    {
+      "seed": 15,
+      "scenario_id": "98c263c9-a2ae-48fe-8f69-9099a6f8f31f",
+      "outcome": "validated",
+      "duration_seconds": 65.663,
+      "error": null,
+      "llm_attempts": 0,
+      "repairs_applied": 0,
+      "termination_reason": "passed",
+      "first_pass_error_codes": [],
+      "final_error_codes": [],
+      "warning_codes": [],
+      "category": "first_pass_valid"
+    }
+  ]
+}

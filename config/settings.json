@@ -1,0 +1,24 @@
+{
+    "_description": "General application settings.",
+    "application": {
+        "name": "OASIOS",
+        "version": "0.1.0",
+        "environment": "development"
+    },
+    "logging": {
+        "level": "INFO"
+    },
+    "validation": {
+        "max_correction_attempts": 2,
+        "repair_parameter_fields": true,
+        "semantic": {
+            "min_section_words": 5,
+            "min_summary_words": 8,
+            "duplicate_similarity_threshold": 0.8,
+            "require_latin_script": true
+        },
+        "consistency": {
+            "strategic_decisiveness_tolerance": 0.05
+        }
+    }
+}

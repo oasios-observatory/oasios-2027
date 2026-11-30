@@ -1,0 +1,6 @@
+{
+    "_description": "Default experiment configurations.",
+    "default_population_size": 20,
+    "default_generations": 10,
+    "random_seed": null
+}

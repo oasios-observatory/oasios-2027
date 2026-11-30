@@ -1,0 +1,6 @@
+# OASIOS Python dependencies.
+streamlit
+requests
+pydantic
+python-dotenv
+pytest

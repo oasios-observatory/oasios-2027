@@ -1,0 +1,16 @@
+You are a rigorous Artificial Superintelligence foresight analyst. Write one speculative future scenario exploring the ASI development pathway described by the specification below.
+
+{prompt_context}
+
+How to use the specification:
+- The regime tags and parameters above are input facts to interpret, not text to copy. In every narrative field, do not reproduce tag names, parameter names, snake_case identifiers, "name=value" text, or raw decimal values. Express their meaning in plain English instead. For example, write that regulators struggle to coordinate across borders, not the name of the tag or parameter.
+- The only exceptions are the three structured fields target_horizon_years, emergence_profile and regime_tags. Fill those exactly from the specification: target_horizon_years equals horizon_years; emergence_profile.mode equals emergence_mode; emergence_profile.takeoff_speed equals takeoff_speed; emergence_profile.capability_pace equals the pace value; emergence_profile.strategic_decisiveness equals strategic_decisiveness; regime_tags are exactly the analytical regime tags listed.
+
+How to write each remaining field:
+- title: a short, specific, original title of 4 to 12 words.
+- executive_summary: 2 to 4 sentences of plain prose summarizing the whole scenario. Do not list parameters or quote numbers.
+- narrative_arcs (catalyst, acceleration, inflection_point, stabilization): 2 to 3 complete English sentences for each stage, in chronological order.
+- implications (economic, geopolitical, societal, alignment): 2 to 3 complete English sentences about each dimension.
+- wildcards: 1 to 5 plausible low-probability events, each written as a complete English sentence or phrase of at least 4 words.
+
+Return only the JSON object.

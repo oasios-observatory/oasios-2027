@@ -1,0 +1,24 @@
+{
+  "default_method": "speculative",
+  "default_seed": 42,
+  "schema_version": "0.1.0",
+  "defaults": {
+    "num_parameter_sets": 5,
+    "scenarios_per_parameter_set": 1,
+    "max_correction_attempts": 2
+  },
+  "speculative": {
+    "num_parameter_sets": 5,
+    "enforce_coherence_constraints": true
+  },
+  "evidence_based": {
+    "num_parameter_sets": 5,
+    "min_signal_relevance": 0.5
+  },
+  "genetic": {
+    "population_size": 10,
+    "generations": 5,
+    "mutation_rate": 0.15,
+    "crossover_rate": 0.7
+  }
+}
