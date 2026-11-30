@@ -1,0 +1,41 @@
+# Environment files.
+.env
+
+# Python.
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Databases.
+*.db
+*.sqlite3
+
+# Logs.
+*.log
+logs/*
+!logs/.gitkeep
+
+# IDE.
+.idea/
+.vscode/
+
+# System files.
+.DS_Store
+Thumbs.db
+
+# Temporary directories
+.tmp/
+temp/
+.cache/
+
+# Python tooling
+.mypy_cache/
+.ruff_cache/
+
+# Local development
+.pyactx/
