@@ -3,7 +3,7 @@
 **Project:** Open Artificial Superintelligence Ontologies and Scenarios Observatory\
 **Version:** 0.1.0\
 **Project Type:** Experimental Research Platform\
-**Last Updated:** 28 November 2026
+**Last Updated:** 1 December 2026
 
 ---
 
@@ -11,7 +11,7 @@
 
 OASIOS is a modular, experiment-driven research platform designed to explore alternative future scenarios involving artificial superintelligence (ASI).
 
-The platform uses locally hosted large language models (LLMs) to generate structured scenario narratives based on parameter configurations produced through three complementary approaches:
+The platform uses locally hosted large language models (LLMs) — standardized on `Gemma3:4b` via Ollama — to generate structured scenario narratives based on parameter configurations produced through three complementary approaches:
 
 - Speculative generation.
 - Evidence-based generation.
@@ -23,21 +23,21 @@ OASIOS also incorporates weak signal collection and analysis to support evidence
 
 The platform is an exploratory research system, not a predictive forecasting engine. Its purpose is to investigate the possibility space of ASI development, identify emerging patterns, and examine relationships between technological, economic, political, and societal developments.
 
-The system prioritizes reproducibility, research traceability, modularity, and resource-efficient local execution.
+The system prioritizes reproducibility, research traceability, modularity, and resource-efficient local execution on CPU-only hardware.
 
 ### 1.1. Current Development Stage
 
-OASIOS has progressed beyond core infrastructure, repository persistence, and Signal Intelligence into evidence-based parameter generation, end-to-end signal provenance (`signals` → `parameter_set_signals` → `scenario_signals`), initial real-Ollama paired comparative runs, and structural implementation of the Genetic Algorithm modules (`genetic_algorithm/` and `parameter_engine/genetic_generator.py`).
+OASIOS has progressed beyond core infrastructure, repository persistence, and Signal Intelligence into evidence-based parameter generation, end-to-end signal provenance (`signals` → `parameter_set_signals` → `scenario_signals`), real-Ollama paired comparative runs, reproducible `--cold` signal sensitivity ablations (`ablation_suite.py`), and structural implementation of the Genetic Algorithm modules (`genetic_algorithm/` and `parameter_engine/genetic_generator.py`).
 
 The following components have been implemented and individually tested or verified through their respective automated test suites or real-Ollama runs:
 
-- Configuration Manager.
+- Configuration Manager (`core/config_manager.py`, standardized on `Gemma3:4b` as default model).
 - Logging Manager.
-- Ollama Client.
-- SQLite Database Manager.
+- Ollama Client (`core/ollama_client.py`, supporting deterministic `seed` and `keep_alive=0` / `--cold` model unloading).
+- SQLite Database Manager (`data/oasios.db` full 9-table schema).
 - Experiment Repository.
-- Parameter Repository.
-- Scenario Repository (with idempotent `add_signal` and `link_signals_from_parameter_set` provenance helpers added on 28 November 2026).
+- Parameter Repository (`parameter_set_signals` with `influence_weight`).
+- Scenario Repository (with idempotent `add_signal` and `link_signals_from_parameter_set` provenance helpers).
 - Signal Repository.
 - Evolution Repository.
 - Cross-repository integration test suite.
@@ -53,7 +53,7 @@ The following components have been implemented and individually tested or verifi
 - `tests/test_genetic_algorithm.py` (present in codebase; integration and runtime verification status tracked in `OASIOS_IMPLEMENTATION_STATUS.md`).
 - Initial Speculative Scenario Engine (`scenario_engine/`) and scenario JSON schema.
 - Scenario Validation System (`validation/`) with validation history persistence through `ScenarioRepository`.
-- Experiment execution orchestration (`core/execution_manager.py` and `run_experiment.py`), supporting `speculative` and `evidence_based` generation methods with automatic `scenario_signals` provenance propagation (`_propagate_scenario_signals`).
+- Experiment execution orchestration (`core/execution_manager.py`, `run_experiment.py`, and `ablation_suite.py`), supporting `speculative` and `evidence_based` generation methods with automatic `scenario_signals` provenance propagation (`_propagate_scenario_signals`) and `--cold` sensitivity ablations.
 - Signal Intelligence subsystem (`signal_intelligence/`) and external source connectors (`signal_intelligence/connectors/`), verified via:
   - `tests/test_signals.py`
   - `tests/test_connectors.py`
@@ -77,7 +77,7 @@ The Evolution Repository provides:
 
 The following higher-level components and investigations remain active or planned:
 
-- Adding automated unit/integration tests for `scenario_signals` propagation, investigating scenario depth and parameter fidelity, and running signal-filtering ablations across expanded connector sources.
+- Comparing parameter-level deltas (`parameters_json`) across the completed `seed=200` cold ablation runs, adding automated unit/integration tests for `scenario_signals` propagation (and triaging the 1 remaining failure in the 693-pass pytest run), and expanding signal-filtering ablations across broader connector sources.
 - Integrating and verifying Genetic Algorithm execution (`genetic_algorithm/` and `parameter_engine/genetic_generator.py`) within experiment orchestration.
 - Comparative analysis (`analysis/`).
 - Streamlit interface (`interface/`).
@@ -148,9 +148,9 @@ The workflow includes:
 
 Parameter sets and scenarios retain references to the signals that influenced their generation (`parameter_set_signals` and `scenario_signals`).
 
-The Signal Intelligence pipeline, connectors, `EvidenceParameterGenerator` (`parameter_engine/evidence_generator.py`), and `ExecutionManager` / `ScenarioRepository` provenance propagation are implemented, with live arXiv ingestion and paired `speculative` vs. `evidence_based` runs exercised on `Gemma3:4b` (28 November 2026).
+The Signal Intelligence pipeline, connectors, `EvidenceParameterGenerator` (`parameter_engine/evidence_generator.py`), `ExecutionManager` / `ScenarioRepository` provenance propagation, and the `ablation_suite.py` cold-start ablation runner are implemented, with live arXiv ingestion, paired `speculative` vs. `evidence_based` runs (`comp_spec_s200` / `comp_ev_s200`), and a four-cell `seed=200` `--cold` signal sensitivity sweep (`ablate_cold_base_s200`, `ablate_cold_cap_s200`, `ablate_cold_minrel_045_s200`, `ablate_cold_maxsig_1_s200`) verified on `Gemma3:4b`.
 
-Dedicated unit tests for the `scenario_signals` propagation helpers and signal-filtering ablations are active next steps.
+Parameter-level comparison across those ablation cells, dedicated unit tests for the `scenario_signals` propagation helpers, and broader multi-connector signal ingestion are active next steps.
 
 ### 3.3. Genetic Generation
 
@@ -207,8 +207,6 @@ The Genetic Algorithm and Evolution Repository must remain separate architectura
 All three generation approaches share a common downstream scenario-generation pipeline.
 
 ### 4.1. Generation Workflow
-
-text
 
 ```text
                   EXPERIMENT MANAGER
@@ -325,8 +323,6 @@ The comprehensive validation workflow must produce standardized results and supp
 
 The first functional milestone is a complete speculative generation pipeline:
 
-text
-
 ```text
               EXPERIMENT
                   |
@@ -376,8 +372,8 @@ Together, these milestones establish a reproducible working application before e
 | Component | Technology |
 | --- | --- |
 | Programming language | Python 3.10+ |
-| Local LLM runtime | Ollama |
-| Database | SQLite |
+| Local LLM runtime | Ollama (standardized default model: `Gemma3:4b`) |
+| Database | SQLite (`data/oasios.db`) |
 | Data interchange | JSON |
 | Data validation | Pydantic / JSON Schema |
 | Genetic algorithms | DEAP / Custom Python |
@@ -392,17 +388,17 @@ Together, these milestones establish a reproducible working application before e
 
 **Target environment:**
 
-- Intel Core i7 or equivalent.
+- Intel Core i7 (ThinkPad X1 Carbon) or equivalent.
 - 16 GB RAM.
-- No dedicated GPU.
+- No dedicated GPU (CPU-only inference).
 - Windows or Linux.
 - Python 3.10+.
 
-**Performance principles:**
+**Performance & memory discipline:**
 
-- Use lightweight quantized models.
+- Use lightweight quantized models (`Gemma3:4b`).
 - Execute inference sequentially.
-- Avoid simultaneous model loading.
+- Use `--cold` (`keep_alive=0`) for seeded reproducibility and to unload the model between requests so 16 GB RAM machines avoid out-of-memory conditions (~215–243 s per cold scenario on CPU; run `--count 1` per ablation cell).
 - Limit context length.
 - Cache intermediate results.
 - Monitor CPU, memory, and inference latency.
@@ -452,25 +448,25 @@ The principal infrastructure responsibilities are:
 
 | Component | Responsibility |
 | --- | --- |
-| `ConfigManager` | Centralized application configuration. |
+| `ConfigManager` | Centralized application configuration (standardized on `Gemma3:4b`). |
 | `LoggingManager` | Centralized logging. |
-| `OllamaClient` | Local LLM communication. |
+| `OllamaClient` | Local LLM communication (`seed` and `keep_alive` support). |
 | `DatabaseManager` | Database connection and transaction management. |
 | `ExperimentManager` | Experiment lifecycle and research workflow coordination. |
-| `ExecutionManager` | Step-by-step orchestration of speculative and `evidence_based` experiment runs inside `ExperimentManager.run_experiment`, including `parameter_set_signals` and `scenario_signals` provenance propagation. |
+| `ExecutionManager` | Step-by-step orchestration of speculative and `evidence_based` experiment runs inside `ExperimentManager.run_experiment`, including `parameter_set_signals` (`influence_weight`) and `scenario_signals` provenance propagation. |
 
 Resource monitoring may be provided by a separate service as the architecture develops.
 
 ### 6.2. Persistence Architecture
 
-SQLite provides persistent storage for:
+SQLite (`data/oasios.db`) provides persistent storage for:
 
 - Experiments.
 - Parameter sets.
 - Scenarios.
 - Signals.
-- Parameter-to-signal relationships.
-- Scenario-to-signal relationships.
+- Parameter-to-signal relationships (`parameter_set_signals`).
+- Scenario-to-signal relationships (`scenario_signals`).
 - Validation results.
 - Evolutionary generations.
 - Evolutionary individuals.
@@ -531,8 +527,8 @@ Each scenario retains, where applicable:
 
 Evidence-based parameter sets and scenarios retain references to influencing signals:
 
-- `parameter_set_signals`
-- `scenario_signals`
+- `parameter_set_signals` (storing `influence_description` and `influence_weight`)
+- `scenario_signals` (storing `relationship_description`)
 
 Genetic scenarios should retain their evolutionary lineage.
 
@@ -610,11 +606,11 @@ Important information includes:
 - Influencing signals, where applicable.
 - Evolutionary lineage, where applicable.
 
-The Experiment Manager coordinates application workflows and experiment lifecycle management, while `ExecutionManager` coordinates per-scenario execution for speculative and `evidence_based` runs.
+The Experiment Manager coordinates application workflows and experiment lifecycle management, while `ExecutionManager` coordinates per-scenario execution for speculative and `evidence_based` runs (invoked via `run_experiment.py` or `ablation_suite.py`).
 
 Repositories remain responsible for persistence operations.
 
-Reproducibility also requires retaining the relationship between generated parameter configurations, model execution settings, scenario outputs, and validation results.
+Reproducibility also requires retaining the relationship between generated parameter configurations, model execution settings (`--cold` / `keep_alive=0`), scenario outputs, and validation results.
 
 ---
 
@@ -642,7 +638,7 @@ The preferred development sequence is:
 
 ### 10.1. Current Development Milestone
 
-Core infrastructure, the database schema, all five database repositories, repository integration tests, Experiment Manager, speculative, evidence-based, and genetic parameter generation (`parameter_engine/`), Genetic Algorithm modules (`genetic_algorithm/`), initial Scenario Engine, Scenario Validation System, `ExecutionManager` / `run_experiment.py` (speculative and `evidence_based` with `scenario_signals` provenance propagation), and Signal Intelligence have been implemented in the codebase.
+Core infrastructure, the database schema, all five database repositories, repository integration tests, Experiment Manager, speculative, evidence-based, and genetic parameter generation (`parameter_engine/`), Genetic Algorithm modules (`genetic_algorithm/`), initial Scenario Engine, Scenario Validation System, `ExecutionManager` / `run_experiment.py` / `ablation_suite.py` (speculative and `evidence_based` with `scenario_signals` provenance propagation and `--cold` ablations), and Signal Intelligence have been implemented in the codebase.
 
 The current implementation includes:
 
@@ -678,13 +674,14 @@ The current implementation includes:
   - `huggingface`
   - `feeds`
 - SQLite persistence and full parameter/scenario provenance linking (`parameter_set_signals` and `scenario_signals`).
+- Interactive/CLI `--cold` signal sensitivity ablation runner (`ablation_suite.py`).
 
 The Information Extractor module is implemented but is not yet invoked by the generation workflow.
 
 The Scenario Engine, Validation System, and experiment orchestration have undergone automated verification using mocked Ollama inference and real-model runs with:
 
 - `qwen2.5:3b` (48 scenarios).
-- `Gemma3:4b` (7 scenarios across `ev_provenance_check` and paired `comp_spec_s200` / `comp_ev_s200` runs on seeds 200–202).
+- `Gemma3:4b` (11 scenarios across `ev_provenance_check`, paired `comp_spec_s200` / `comp_ev_s200` runs on seeds 200–202, and four `seed=200` `--cold` signal sensitivity ablation cells).
 
 The end-to-end speculative milestone was closed on 25 November 2026 (full test suite: 600 passed).
 
@@ -692,11 +689,13 @@ Signal Intelligence and `EvidenceParameterGenerator` were verified in automated 
 
 End-to-end `scenario_signals` provenance propagation and initial paired `Gemma3:4b` runs were verified on 28 November 2026.
 
+Default `Gemma3:4b` standardization, `tests/test_select_model.py` fixes (693 passed across the broader pytest run), and the four-cell `seed=200` `--cold` signal sensitivity ablation sweep were verified on 1 December 2026.
+
 **Active development priority:**
 
-- Add automated unit tests for `scenario_signals` propagation.
-- Investigate scenario depth and parameter fidelity.
-- Investigate signal-filtering sensitivity and ablations.
+- Compare parameter-level values (`parameters_json`) across the completed `seed=200` cold ablation runs.
+- Add automated unit tests for `scenario_signals` propagation (and triage the 1 remaining failing test in the 693-pass suite).
+- Expand signal-filtering ablations across broader connector sources.
 - Integrate and verify Genetic Algorithm execution.
 
 The authoritative development roadmap and implementation progress are maintained in `OASIOS_IMPLEMENTATION_STATUS.md`.
@@ -725,7 +724,7 @@ When contributing to OASIOS:
 - Preserve the agreed modular architecture.
 - Inspect existing source code before modifying modules.
 - Avoid unnecessary dependencies and architectural complexity.
-- Respect the CPU-only hardware constraint.
+- Respect the CPU-only hardware constraint (use `--cold` / `keep_alive=0` and `--count 1` per cell for reproducible seeded runs).
 - Prefer local Ollama inference over cloud APIs.
 - Use Pydantic and JSON Schema for structured validation.
 - Keep genetic operations independent of LLM inference.
@@ -762,6 +761,6 @@ The following rules establish documentation authority:
 
 **OASIOS — Exploring the possibility space of Artificial Superintelligence.**
 
-**Current Development Priority:** Add automated tests for `scenario_signals` propagation, investigate scenario depth/parameter fidelity and signal-filtering sensitivity, and integrate/verify Genetic Algorithm workflows.
+**Current Development Priority:** Compare parameter-level deltas across the completed `seed=200` cold ablation runs, add automated tests for `scenario_signals` propagation (and triage the 1 remaining failing test in the 693-pass suite), expand multi-source signal ingestion, and integrate/verify Genetic Algorithm workflows.
 
-**Next Functional Milestone:** Automated test coverage for end-to-end signal provenance, empirical sensitivity/ablation analysis of `evidence_based` scenarios, and integrated Genetic Algorithm verification (`genetic_algorithm/` and `parameter_engine/genetic_generator.py`).
+**Next Functional Milestone:** Parameter-level sensitivity analysis of `evidence_based` scenarios, automated test coverage for end-to-end signal provenance, and integrated Genetic Algorithm verification (`genetic_algorithm/` and `parameter_engine/genetic_generator.py`).
