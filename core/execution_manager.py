@@ -2,7 +2,8 @@
 OASIOS — Execution Manager
 ============================================================
 
-Coordinates the execution of speculative and evidence-based experiments:
+Coordinates the execution of speculative, evidence-based, and genetic
+experiments:
 
     for each scenario:
         parameter generation -> parameter persistence (and signal provenance)
@@ -13,7 +14,8 @@ Responsibilities:
       so lifecycle state (running / completed / failed) stays consistent.
 - Derive one reproducible seed per scenario from the experiment seed.
 - Record per-parameter-set provenance (generator, version, seed, index,
-      and influencing signals for evidence-based runs).
+      and influencing signals for evidence-based runs, or evolutionary
+      metrics for genetic runs).
 - Propagate evidence signal provenance from parameter sets to scenarios.
 - Keep going when a scenario is rejected by validation (a rejected
       scenario is a result, not a failure) and abort when Ollama or the
@@ -22,13 +24,15 @@ Responsibilities:
 
 Architectural boundaries:
 - Experiment lifecycle rules stay in ExperimentManager.
-- Parameter generation stays in ``parameter_engine/``.
+- Parameter generation and evolution stay in ``parameter_engine/`` and
+      ``genetic_algorithm/``.
 - Scenario generation, validation and correction stay in
       ``scenario_engine/`` and ``validation/``.
 - All SQL stays in repositories.
 
 Limitations:
-- Only ``speculative`` and ``evidence_based`` generation methods are supported.
+- Supports ``speculative``, ``evidence_based``, and ``genetic`` generation
+      methods.
 - A failure after a parameter set is stored (for example an Ollama error)
       leaves that parameter set without a scenario.
 - Re-running a failed or cancelled experiment does not skip finished work;
@@ -37,13 +41,16 @@ Limitations:
 
 from __future__ import annotations
 
+import copy
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from core.experiment_manager import ExperimentManager
 from database.repositories.signal_repository import SignalRepository
+from genetic_algorithm.evolution_manager import EvolutionManager, EvolutionRunResult
 from parameter_engine.evidence_generator import EvidenceParameterGenerator
+from parameter_engine.genetic_generator import GeneticParameterGenerator
 from parameter_engine.speculative_generator import SpeculativeParameterGenerator
 from scenario_engine.provenance_manager import ProvenanceManager
 from scenario_engine.scenario_generator import (
@@ -51,7 +58,7 @@ from scenario_engine.scenario_generator import (
     ScenarioGenerator,
 )
 
-SUPPORTED_METHODS = ("speculative", "evidence_based")
+SUPPORTED_METHODS = ("speculative", "evidence_based", "genetic")
 
 OUTCOME_VALIDATED = "validated"
 OUTCOME_REJECTED = "rejected"
@@ -115,7 +122,7 @@ class ExecutionResult:
 
 
 class ExecutionManager:
-    """Runs speculative and evidence-based experiments through the full workflow."""
+    """Runs speculative, evidence-based, and genetic experiments through the full workflow."""
 
     def __init__(
         self,
@@ -123,6 +130,7 @@ class ExecutionManager:
         parameter_generator: Optional[Any] = None,
         scenario_generator: Optional[ScenarioGenerator] = None,
         signal_repository: Optional[SignalRepository] = None,
+        evolution_manager: Optional[EvolutionManager] = None,
     ) -> None:
         if not isinstance(experiment_manager, ExperimentManager):
             raise TypeError("experiment_manager must be an ExperimentManager.")
@@ -136,6 +144,7 @@ class ExecutionManager:
             if signal_repository is not None
             else SignalRepository(experiment_manager.database)
         )
+        self.evolution_manager = evolution_manager
 
         self._injected_parameter_generator = parameter_generator
         self.parameter_generator = parameter_generator
@@ -167,7 +176,19 @@ class ExecutionManager:
         except (TypeError, ValueError):
             return default
 
-    def _resolve_parameter_generator(self, generation_method: str) -> Any:
+    def _get_evolution_manager(self) -> EvolutionManager:
+        if self.evolution_manager is None:
+            self.evolution_manager = EvolutionManager(
+                config=self.config,
+                logger_manager=self.logger_manager,
+            )
+        return self.evolution_manager
+
+    def _resolve_parameter_generator(
+        self,
+        generation_method: str,
+        genetic_options: Optional[dict[str, Any]] = None,
+    ) -> Any:
         if self._injected_parameter_generator is not None:
             return self._injected_parameter_generator
 
@@ -179,11 +200,89 @@ class ExecutionManager:
                 logger_manager=self.logger_manager,
             )
 
+        if generation_method == "genetic":
+            opts = genetic_options or {}
+            gen_kwargs: dict[str, Any] = {
+                "config": self.config,
+                "logger_manager": self.logger_manager,
+                "parameter_repository": self.experiment_manager.parameters,
+            }
+            if opts.get("mutation_rate") is not None:
+                gen_kwargs["mutation_rate"] = opts["mutation_rate"]
+            if opts.get("crossover_rate") is not None:
+                gen_kwargs["crossover_rate"] = opts["crossover_rate"]
+            if opts.get("elite_count") is not None:
+                gen_kwargs["tournament_size"] = max(2, int(opts["elite_count"]) + 1)
+            return GeneticParameterGenerator(**gen_kwargs)
+
         return SpeculativeParameterGenerator(
             config=self.config,
             logger_manager=self.logger_manager,
             parameter_repository=self.experiment_manager.parameters,
         )
+
+    def _prepare_genetic_pool(
+        self,
+        base_seed: Optional[int],
+        scenario_count: int,
+        genetic_options: Optional[dict[str, Any]] = None,
+    ) -> tuple[list[dict[str, Any]], list[float], dict[str, Any]]:
+        opts = genetic_options or {}
+        pop_size_raw = opts.get("population_size")
+        generations_raw = opts.get("generations")
+
+        population_size = (
+            int(pop_size_raw)
+            if pop_size_raw is not None
+            else max(6, scenario_count * 2)
+        )
+        generations = (
+            int(generations_raw)
+            if generations_raw is not None
+            else 3
+        )
+
+        self._check_int("population_size", population_size, 1)
+        self._check_int("generations", generations, 1)
+
+        evo_kwargs: dict[str, Any] = {}
+        if opts.get("elite_count") is not None:
+            evo_kwargs["elite_count"] = int(opts["elite_count"])
+
+        evo_mgr = self._get_evolution_manager()
+        if evo_kwargs:
+            original_elites = evo_mgr.elite_count
+            evo_mgr.elite_count = evo_kwargs["elite_count"]
+            try:
+                evo_result: EvolutionRunResult = evo_mgr.run_evolution(
+                    population_size=population_size,
+                    generations=generations,
+                    seed=base_seed,
+                )
+            finally:
+                evo_mgr.elite_count = original_elites
+        else:
+            evo_result = evo_mgr.run_evolution(
+                population_size=population_size,
+                generations=generations,
+                seed=base_seed,
+            )
+
+        ranked_pairs = sorted(
+            zip(evo_result.final_population, evo_result.final_fitness_scores),
+            key=lambda pair: float(pair[1]),
+            reverse=True,
+        )
+        ranked_population = [copy.deepcopy(ind) for ind, _ in ranked_pairs]
+        ranked_scores = [float(score) for _, score in ranked_pairs]
+
+        evo_meta: dict[str, Any] = {
+            "evolution_generations": len(evo_result.generations),
+            "population_size": population_size,
+            "best_fitness": evo_result.best_fitness,
+            "top_fitness_scores": ranked_scores[: min(len(ranked_scores), max(1, scenario_count))],
+        }
+        return ranked_population, ranked_scores, evo_meta
 
     def _link_evidence_signals(
         self,
@@ -259,6 +358,7 @@ class ExecutionManager:
         base_seed: Optional[int],
         max_correction_attempts: Optional[int],
         evidence_options: Optional[dict[str, Any]] = None,
+        genetic_pool: Optional[tuple[list[dict[str, Any]], list[float], dict[str, Any]]] = None,
     ) -> ScenarioRunResult:
         seed = base_seed + index if base_seed is not None else None
         started = time.perf_counter()
@@ -273,6 +373,12 @@ class ExecutionManager:
             gen_kwargs = {
                 k: v for k, v in evidence_options.items() if v is not None
             }
+        elif generation_method == "genetic" and genetic_pool is not None:
+            ranked_pop, ranked_scores, _ = genetic_pool
+            gen_kwargs = {
+                "population": ranked_pop,
+                "fitness_scores": ranked_scores,
+            }
 
         try:
             parameters = parameter_generator.generate_parameters(
@@ -286,6 +392,13 @@ class ExecutionManager:
                     str(s["id"]) for s in selected if isinstance(s, dict) and s.get("id")
                 ]
                 extra_meta["signal_count"] = len(extra_meta["influencing_signal_ids"])
+            elif generation_method == "genetic" and genetic_pool is not None:
+                ranked_pop, ranked_scores, evo_meta = genetic_pool
+                extra_meta.update(evo_meta)
+                if ranked_scores:
+                    extra_meta["candidate_fitness_score"] = ranked_scores[
+                        min(index, len(ranked_scores) - 1)
+                    ]
 
             provenance = ProvenanceManager.build_metadata(
                 generator_class=type(parameter_generator).__name__,
@@ -403,12 +516,17 @@ class ExecutionManager:
         min_relevance: Optional[float] = None,
         max_signals: Optional[int] = None,
         evidence_weight: Optional[float] = None,
+        population_size: Optional[int] = None,
+        generations: Optional[int] = None,
+        elite_count: Optional[int] = None,
+        mutation_rate: Optional[float] = None,
+        crossover_rate: Optional[float] = None,
         on_result: Optional[Callable[[ScenarioRunResult], None]] = None,
         on_start: Optional[Callable[[int, Optional[int]], None]] = None,
     ) -> ExecutionResult:
         """
         Generate, validate and persist ``scenario_count`` scenarios for a
-        ``speculative`` or ``evidence_based`` experiment.
+        ``speculative``, ``evidence_based``, or ``genetic`` experiment.
         """
         self._check_int("scenario_count", scenario_count, 1)
         self._check_int("start_index", start_index, 0)
@@ -430,7 +548,18 @@ class ExecutionManager:
                 f"supported methods: {', '.join(SUPPORTED_METHODS)}."
             )
 
-        parameter_generator = self._resolve_parameter_generator(generation_method)
+        genetic_options = {
+            "population_size": population_size,
+            "generations": generations,
+            "elite_count": elite_count,
+            "mutation_rate": mutation_rate,
+            "crossover_rate": crossover_rate,
+        }
+
+        parameter_generator = self._resolve_parameter_generator(
+            generation_method,
+            genetic_options=genetic_options,
+        )
         self.parameter_generator = parameter_generator
 
         evidence_options = {
@@ -442,6 +571,14 @@ class ExecutionManager:
         }
 
         base_seed = experiment["random_seed"]
+        genetic_pool: Optional[tuple[list[dict[str, Any]], list[float], dict[str, Any]]] = None
+        if generation_method == "genetic" and self._injected_parameter_generator is None:
+            genetic_pool = self._prepare_genetic_pool(
+                base_seed=base_seed,
+                scenario_count=scenario_count,
+                genetic_options=genetic_options,
+            )
+
         results: list[ScenarioRunResult] = []
 
         try:
@@ -466,6 +603,7 @@ class ExecutionManager:
                         base_seed=base_seed,
                         max_correction_attempts=max_correction_attempts,
                         evidence_options=evidence_options,
+                        genetic_pool=genetic_pool,
                     )
                     results.append(result)
 
