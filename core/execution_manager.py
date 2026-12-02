@@ -222,254 +222,52 @@ class ExecutionManager:
         )
 
     def _prepare_genetic_pool(
-        self,
-        base_seed: Optional[int],
-        scenario_count: int,
-        genetic_options: Optional[dict[str, Any]] = None,
+        self, base_seed: Optional[int], scenario_count: int,
+        genetic_options: Optional[dict[str, Any]] = None, experiment_id: Optional[str] = None,
     ) -> tuple[list[dict[str, Any]], list[float], dict[str, Any]]:
         opts = genetic_options or {}
-        pop_size_raw = opts.get("population_size")
-        generations_raw = opts.get("generations")
-
-        population_size = (
-            int(pop_size_raw)
-            if pop_size_raw is not None
-            else max(6, scenario_count * 2)
-        )
-        generations = (
-            int(generations_raw)
-            if generations_raw is not None
-            else 3
-        )
-
-        self._check_int("population_size", population_size, 1)
+        pop_size = int(opts["population_size"]) if opts.get("population_size") is not None else max(6, scenario_count * 2)
+        generations = int(opts["generations"]) if opts.get("generations") is not None else 3
+        self._check_int("population_size", pop_size, 1)
         self._check_int("generations", generations, 1)
-
-        evo_kwargs: dict[str, Any] = {}
-        if opts.get("elite_count") is not None:
-            evo_kwargs["elite_count"] = int(opts["elite_count"])
-
         evo_mgr = self._get_evolution_manager()
-        if evo_kwargs:
-            original_elites = evo_mgr.elite_count
-            evo_mgr.elite_count = evo_kwargs["elite_count"]
-            try:
-                evo_result: EvolutionRunResult = evo_mgr.run_evolution(
-                    population_size=population_size,
-                    generations=generations,
-                    seed=base_seed,
-                )
-            finally:
-                evo_mgr.elite_count = original_elites
-        else:
-            evo_result = evo_mgr.run_evolution(
-                population_size=population_size,
-                generations=generations,
-                seed=base_seed,
-            )
-
-        ranked_pairs = sorted(
-            zip(evo_result.final_population, evo_result.final_fitness_scores),
-            key=lambda pair: float(pair[1]),
-            reverse=True,
-        )
-        ranked_population = [copy.deepcopy(ind) for ind, _ in ranked_pairs]
-        ranked_scores = [float(score) for _, score in ranked_pairs]
-
-        evo_meta: dict[str, Any] = {
-            "evolution_generations": len(evo_result.generations),
-            "population_size": population_size,
-            "best_fitness": evo_result.best_fitness,
-            "top_fitness_scores": ranked_scores[: min(len(ranked_scores), max(1, scenario_count))],
-        }
-        return ranked_population, ranked_scores, evo_meta
-
-    def _link_evidence_signals(
-        self,
-        parameter_set_id: str,
-        generator: Any,
-    ) -> list[str]:
-        selected = getattr(generator, "_last_selected_signals", None) or []
-        signal_ids: list[str] = []
-
-        for sig in selected:
-            if not isinstance(sig, dict):
-                continue
-            sig_id = sig.get("id")
-            if not sig_id:
-                continue
-            sid = str(sig_id)
-            signal_ids.append(sid)
-
-            rel = self._to_float(sig.get("relevance_score"), 0.5)
-            conf = self._to_float(sig.get("confidence_score"), 0.7)
-            weight = round(max(0.05, min(1.0, rel * max(0.1, conf))), 4)
-
-            self.experiment_manager.parameters.add_signal(
-                parameter_set_id=parameter_set_id,
-                signal_id=sid,
-                influence_description=(
-                    f"Evidence signal ({sig.get('classification') or 'general'}) "
-                    f"applied during {type(generator).__name__}"
-                ),
-                influence_weight=weight,
-            )
-
-        return signal_ids
-
-    def _propagate_scenario_signals(
-        self,
-        scenario_id: str,
-        parameter_set_id: str,
-    ) -> int:
-        scenarios_repo = self.experiment_manager.scenarios
-        if hasattr(scenarios_repo, "link_signals_from_parameter_set"):
-            return scenarios_repo.link_signals_from_parameter_set(
-                scenario_id=scenario_id,
-                parameter_set_id=parameter_set_id,
-            )
-
-        linked = 0
-        for row in self.experiment_manager.parameters.get_signals(parameter_set_id):
-            sid = row.get("signal_id") or row.get("id")
-            if not sid:
-                continue
-            desc = row.get("influence_description")
-            weight = row.get("influence_weight")
-            rel_desc = (
-                f"{desc} (weight={weight})"
-                if desc and weight is not None
-                else (desc or f"Influenced parameter set {parameter_set_id}")
-            )
-            scenarios_repo.add_signal(
-                scenario_id=scenario_id,
-                signal_id=str(sid),
-                relationship_description=rel_desc,
-            )
-            linked += 1
-        return linked
-
-    def _run_one(
-        self,
-        experiment_id: str,
-        generation_method: str,
-        parameter_generator: Any,
-        index: int,
-        base_seed: Optional[int],
-        max_correction_attempts: Optional[int],
-        evidence_options: Optional[dict[str, Any]] = None,
-        genetic_pool: Optional[tuple[list[dict[str, Any]], list[float], dict[str, Any]]] = None,
-    ) -> ScenarioRunResult:
-        seed = base_seed + index if base_seed is not None else None
-        started = time.perf_counter()
-
-        parameter_set_id: Optional[str] = None
-        scenario_id: Optional[str] = None
-        error: Optional[str] = None
-        outcome = OUTCOME_VALIDATED
-
-        gen_kwargs: dict[str, Any] = {}
-        if generation_method == "evidence_based" and evidence_options:
-            gen_kwargs = {
-                k: v for k, v in evidence_options.items() if v is not None
-            }
-        elif generation_method == "genetic" and genetic_pool is not None:
-            ranked_pop, ranked_scores, _ = genetic_pool
-            gen_kwargs = {
-                "population": ranked_pop,
-                "fitness_scores": ranked_scores,
-            }
-
+        elite = int(opts["elite_count"]) if opts.get("elite_count") is not None else None
+        orig_elite = evo_mgr.elite_count
+        if elite is not None:
+            evo_mgr.elite_count = elite
         try:
-            parameters = parameter_generator.generate_parameters(
-                random_seed=seed,
-                **gen_kwargs,
-            )
-            extra_meta: dict[str, Any] = {"index": index}
-            if generation_method == "evidence_based":
-                selected = getattr(parameter_generator, "_last_selected_signals", None) or []
-                extra_meta["influencing_signal_ids"] = [
-                    str(s["id"]) for s in selected if isinstance(s, dict) and s.get("id")
-                ]
-                extra_meta["signal_count"] = len(extra_meta["influencing_signal_ids"])
-            elif generation_method == "genetic" and genetic_pool is not None:
-                ranked_pop, ranked_scores, evo_meta = genetic_pool
-                extra_meta.update(evo_meta)
-                if ranked_scores:
-                    extra_meta["candidate_fitness_score"] = ranked_scores[
-                        min(index, len(ranked_scores) - 1)
-                    ]
-
-            provenance = ProvenanceManager.build_metadata(
-                generator_class=type(parameter_generator).__name__,
-                generator_version=str(
-                    getattr(parameter_generator, "GENERATOR_VERSION", "unknown")
-                ),
-                random_seed=seed,
-                extra=extra_meta,
-            )
-            parameter_set = self.experiment_manager.parameters.create(
-                experiment_id=experiment_id,
-                generation_method=generation_method,
-                parameters=parameters,
-                generation_metadata=provenance,
-                random_seed=seed,
-            )
-            created_id = parameter_set.get("id")
-            if not isinstance(created_id, str) or not created_id:
-                raise ExecutionManagerError("Created parameter set missing string 'id'.")
-            parameter_set_id = created_id
-
-            if generation_method == "evidence_based":
-                self._link_evidence_signals(parameter_set_id, parameter_generator)
-
-            record = self.scenario_generator.generate_scenario_from_parameters(
-                parameters=parameters,
-                experiment_id=experiment_id,
-                parameter_set_id=parameter_set_id,
-                random_seed=seed,
-                max_correction_attempts=max_correction_attempts,
-            )
-            scenario_id = record["id"]
-
-            if generation_method == "evidence_based" and scenario_id:
-                self._propagate_scenario_signals(
-                    scenario_id=scenario_id,
-                    parameter_set_id=parameter_set_id,
+            evo_res = evo_mgr.run_evolution(population_size=pop_size, generations=generations, seed=base_seed)
+        finally:
+            evo_mgr.elite_count = orig_elite
+        ranked = sorted(zip(evo_res.final_population, evo_res.final_fitness_scores), key=lambda x: float(x[1]), reverse=True)
+        pop = [copy.deepcopy(ind) for ind, _ in ranked]
+        scores = [float(sc) for _, sc in ranked]
+        gen_ids, ind_cnt = [], 0
+        if experiment_id is not None:
+            evo_repo, param_repo = self.experiment_manager.evolution, self.experiment_manager.parameters
+            cfg = {"population_size": pop_size, "generations": generations, "seed": base_seed} | ({"elite_count": elite} if elite is not None else {})
+            for idx, g in enumerate(evo_res.generations):
+                g_num = getattr(g, "generation_index", idx)
+                g_pop = list(getattr(g, "population", []))
+                g_sc = [float(v) for v in getattr(g, "fitness_scores", [])]
+                gen_rec = evo_repo.create_generation(
+                    experiment_id=experiment_id, generation_number=g_num, population_size=len(g_pop) or pop_size,
+                    configuration=cfg, statistics={"best_fitness": float(getattr(g, "best_fitness", max(g_sc, default=0.0))), "mean_fitness": float(getattr(g, "mean_fitness", 0.0))},
                 )
-
-        except ScenarioGenerationError as exc:
-            outcome = OUTCOME_REJECTED
-            scenario_id = exc.scenario_id
-            error = "; ".join(exc.validation_errors[:3]) or str(exc)
-
-        except Exception as exc:  # noqa: BLE001 - recorded, loop decides
-            outcome = OUTCOME_ERROR
-            error = f"{type(exc).__name__}: {exc}"
-
-        result = ScenarioRunResult(
-            index=index,
-            seed=seed,
-            outcome=outcome,
-            duration_seconds=round(time.perf_counter() - started, 3),
-            parameter_set_id=parameter_set_id,
-            scenario_id=scenario_id,
-            error=error,
-        )
-
-        self.logger_manager.log_experiment(
-            experiment_id=experiment_id,
-            event=f"SCENARIO_{outcome.upper()}",
-            details=(
-                f"method={generation_method} index={index} seed={seed} "
-                f"duration={result.duration_seconds}s "
-                f"scenario={scenario_id}"
-                + (f" error={error}" if error else "")
-            ),
-        )
-
-        return result
-
+                gen_ids.append(gen_rec["id"])
+                order = sorted(range(len(g_pop)), key=lambda i: g_sc[i] if i < len(g_sc) else 0.0, reverse=True)
+                ranks = {orig: pos + 1 for pos, orig in enumerate(order)}
+                for i, ind in enumerate(g_pop):
+                    sc_val = g_sc[i] if i < len(g_sc) else 0.0
+                    p_rec = param_repo.create(
+                        experiment_id=experiment_id, generation_method="genetic", parameters=copy.deepcopy(ind),
+                        generation_metadata={"stage": "evolution_population", "generation_number": g_num, "individual_index": i, "fitness_score": sc_val},
+                        random_seed=base_seed,
+                    )
+                    evo_repo.create_individual(generation_id=gen_rec["id"], parameter_set_id=p_rec["id"], fitness={"score": sc_val}, rank=ranks.get(i))
+                    ind_cnt += 1
+        meta = {"evolution_generations": len(evo_res.generations), "population_size": pop_size, "best_fitness": evo_res.best_fitness, "top_fitness_scores": scores[: min(len(scores), max(1, scenario_count))], "persisted_generation_ids": gen_ids, "persisted_individual_count": ind_cnt}
+        return pop, scores, meta
     def _start_cold_if_configured(self) -> None:
         """
         Unload the model once before the first scenario when the client is
@@ -571,14 +369,6 @@ class ExecutionManager:
         }
 
         base_seed = experiment["random_seed"]
-        genetic_pool: Optional[tuple[list[dict[str, Any]], list[float], dict[str, Any]]] = None
-        if generation_method == "genetic" and self._injected_parameter_generator is None:
-            genetic_pool = self._prepare_genetic_pool(
-                base_seed=base_seed,
-                scenario_count=scenario_count,
-                genetic_options=genetic_options,
-            )
-
         results: list[ScenarioRunResult] = []
 
         try:
@@ -586,6 +376,14 @@ class ExecutionManager:
                 experiment_id, require_ollama=require_ollama, model=model
             ):
                 self._start_cold_if_configured()
+                genetic_pool: Optional[tuple[list[dict[str, Any]], list[float], dict[str, Any]]] = None
+                if generation_method == "genetic" and self._injected_parameter_generator is None:
+                    genetic_pool = self._prepare_genetic_pool(
+                        base_seed=base_seed,
+                        scenario_count=scenario_count,
+                        genetic_options=genetic_options,
+                        experiment_id=experiment_id,
+                    )
                 consecutive_errors = 0
 
                 for index in range(start_index, start_index + scenario_count):
@@ -634,6 +432,77 @@ class ExecutionManager:
                 experiment_id
             ),
         )
+
+    def _run_one(
+        self, *, experiment_id: str, generation_method: str, parameter_generator: Any,
+        index: int, base_seed: Optional[int], max_correction_attempts: Optional[int],
+        evidence_options: dict[str, Any],
+        genetic_pool: Optional[tuple[list[dict[str, Any]], list[float], dict[str, Any]]],
+    ) -> ScenarioRunResult:
+        started = time.monotonic()
+        seed = base_seed + index if base_seed is not None else None
+        param_set_id: Optional[str] = None
+        try:
+            if generation_method == "genetic" and genetic_pool is not None:
+                pop, scores, pool_meta = genetic_pool
+                cand_idx = index % len(pop) if pop else 0
+                evolved_params = parameter_generator.generate_parameters(
+                    random_seed=seed, population=copy.deepcopy(pop), fitness_scores=scores,
+                )
+                meta = {
+                    **pool_meta,
+                    "generator_class": type(parameter_generator).__name__,
+                    "scenario_index": index,
+                    "candidate_fitness_score": scores[cand_idx] if cand_idx < len(scores) else 0.0,
+                }
+                param_record = self.experiment_manager.parameters.create(
+                    experiment_id=experiment_id, generation_method="genetic",
+                    parameters=evolved_params, generation_metadata=meta, random_seed=seed,
+                )
+            else:
+                gen_kwargs: dict[str, Any] = {
+                    "experiment_id": experiment_id, "random_seed": seed, "scenario_index": index,
+                }
+                if generation_method == "evidence_based":
+                    gen_kwargs.update({k: v for k, v in evidence_options.items() if v is not None})
+                param_record = parameter_generator.generate_parameters(**gen_kwargs)
+            param_set_id = param_record["id"] if isinstance(param_record, dict) else getattr(param_record, "id", None)
+            if param_set_id is None:
+                raise ExecutionManagerError("Parameter generator did not return a persisted parameter set id.")
+            if generation_method == "evidence_based":
+                ProvenanceManager(
+                    signal_repository=self.signal_repository,
+                    parameter_repository=self.experiment_manager.parameters,
+                    scenario_repository=self.experiment_manager.scenarios,
+                ).propagate_from_parameter_set(param_set_id)
+            params = param_record.get("parameters") if isinstance(param_record, dict) else getattr(param_record, "parameters", param_record)
+            scen_kwargs: dict[str, Any] = {
+                "parameters": params, "experiment_id": experiment_id,
+                "parameter_set_id": param_set_id, "random_seed": seed,
+            }
+            if max_correction_attempts is not None:
+                scen_kwargs["max_correction_attempts"] = max_correction_attempts
+            scen_record = self.scenario_generator.generate_scenario_from_parameters(**scen_kwargs)
+            scen_id = scen_record["id"] if isinstance(scen_record, dict) else getattr(scen_record, "id", None)
+            status = (scen_record.get("validation_status") or scen_record.get("status") or "") if isinstance(scen_record, dict) else ""
+            outcome = OUTCOME_REJECTED if str(status).lower() == "rejected" else OUTCOME_VALIDATED
+            return ScenarioRunResult(
+                index=index, seed=seed, outcome=outcome,
+                duration_seconds=round(time.monotonic() - started, 4),
+                parameter_set_id=param_set_id, scenario_id=scen_id,
+            )
+        except ScenarioGenerationError as exc:
+            return ScenarioRunResult(
+                index=index, seed=seed, outcome=OUTCOME_REJECTED,
+                duration_seconds=round(time.monotonic() - started, 4),
+                parameter_set_id=param_set_id, scenario_id=getattr(exc, "scenario_id", None), error=str(exc),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return ScenarioRunResult(
+                index=index, seed=seed, outcome=OUTCOME_ERROR,
+                duration_seconds=round(time.monotonic() - started, 4),
+                parameter_set_id=param_set_id, error=str(exc),
+            )
 
     def run_speculative_experiment(
         self,

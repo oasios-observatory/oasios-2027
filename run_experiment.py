@@ -61,7 +61,7 @@ def format_scenario(scenario: dict) -> str:
     wildcards = scenario.get("wildcards") or []
     if wildcards:
         lines += ["", "Wildcards:"] + [f"  - {w}" for w in wildcards]
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 def main() -> int:
@@ -122,7 +122,7 @@ def main() -> int:
     )
 
     def starting(index: int, seed) -> None:
-        print(f"\\n[{index}] seed={seed} generating ...", flush=True)
+        print(f"\n[{index}] seed={seed} generating ...", flush=True)
 
     def progress(result: ScenarioRunResult) -> None:
         if args.live:
@@ -151,19 +151,19 @@ def main() -> int:
             on_start=starting,
         )
     except KeyboardInterrupt:
-        print("\\ninterrupted: experiment cancelled; scenarios already stored were kept.")
+        print("\ninterrupted: experiment cancelled; scenarios already stored were kept.")
         return 130
     except ExecutionAbortedError as exc:
-        print(f"\\naborted: {exc}\\nexperiment marked failed; {len(exc.results)} scenario(s) were attempted.")
+        print(f"\naborted: {exc}\nexperiment marked failed; {len(exc.results)} scenario(s) were attempted.")
         return 1
     except (OllamaClientError, ExperimentManagerError) as exc:
-        print(f"\\ncould not run: {exc}")
+        print(f"\ncould not run: {exc}")
         return 1
     finally:
         pass
 
     counts = outcome.experiment_summary["counts"]
-    print(f"\\nvalidated {outcome.validated}  rejected {outcome.rejected}  errors {outcome.errors}  "
+    print(f"\nvalidated {outcome.validated}  rejected {outcome.rejected}  errors {outcome.errors}  "
           f"({outcome.total_duration_seconds:.0f}s total)")
     print(f"database counts: parameter_sets={counts['parameter_sets']} scenarios={counts['scenarios_total']} "
           f"validated={counts['scenarios_validated']} rejected={counts['scenarios_rejected']}")

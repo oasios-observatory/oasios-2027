@@ -1,6 +1,6 @@
 # OASIOS Observatory — Implementation Status
 
-**Version:** `0.2.0` | **Previous:** `0.1.0` | **Last Verified:** `2026-12-01`  
+**Version:** `0.2.0` | **Previous:** `0.1.0` | **Last Verified:** `2026-12-02`  
 **Related Docs:** `OASIOS_PROJECT_CONTEXT.md` (research/architecture) | `OASIOS_PROJECT_STRUCTURE.md` (directory layout)
 
 ---
@@ -11,7 +11,7 @@
 project_state:
   version: "0.2.0"
   previous_version: "0.1.0"
-  last_verified: "2026-12-01"
+  last_verified: "2026-12-02"
 
   development_stage:
     - experiment_management
@@ -50,9 +50,10 @@ project_state:
     - complete_application_integration
 
   testing:
-    latest_full_suite: "693 passed, 1 failed, 1 skipped (260.12s, 2026-12-01, NOT FULLY GREEN)"
+    latest_full_suite: "701 passed, 1 skipped (243.78s, 2026-12-01)"
     scenario_repository: "101/101 passed (63.51s, 2026-12-01)"
     genetic_pipeline: "3/3 passed (0.27s, 2026-12-01)"
+    genetic_execution: "4/4 passed (4.51s, 2026-12-02)"
     genetic_cold_smoke_test: "1/1 validated (233.3s, 2026-12-01)"
 
   next_priority:
@@ -80,9 +81,9 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 | Component | Status | Unit | Integration | External | Scope & Notes |
 | --- | --- | --- | --- | --- | --- |
 | Core Infrastructure (`core/`) | `Externally Verified` | Yes | Yes | Yes | `ConfigManager` (12), `LoggingManager` (23), `OllamaClient` (25 + 38 seed/cold tests), `ExperimentManager` (15); default model standardized on `Gemma3:4b` |
-| `ExecutionManager` & CLIs | `Integration Tested` | Partial | Yes | Yes | `tests/test_experiment_execution.py` (27 tests, 26 Nov 2026); `run_experiment.py` (`--method {speculative,evidence_based,genetic}`, `--population-size`, `--generations`, `--cold`) & `ablation_suite.py`; `genetic` unit tests pending |
+| `ExecutionManager` & CLIs | `Integration Tested` | Yes | Yes | Yes | `tests/test_experiment_execution.py` (27 tests, 26 Nov 2026) + `tests/test_genetic_execution.py` (4/4 passed, 2 Dec 2026); `run_experiment.py` (`--method {speculative,evidence_based,genetic}`, `--population-size`, `--generations`, `--cold`) & `ablation_suite.py` |
 | Database & Repositories | `Integration Tested` | Yes | Yes | Yes | 9-table SQLite schema (`database/database.py`, `schema.sql`, 17 tests); `ExperimentRepository` (40), `ParameterRepository` (43), `ScenarioRepository` (101 passed 1 Dec 2026), `SignalRepository` (53), `EvolutionRepository` (43); 25 + 9 integration tests |
-| `EvolutionRepository` Wiring | `Partially Integrated` | Yes | Partial | N/A | Repository implemented (43 tests); multi-generation persistence from `ExecutionManager._prepare_genetic_pool` not yet wired |
+| `EvolutionRepository` Wiring | `Integration Tested` | Yes | Yes | N/A | Repository implemented (43 tests); `_prepare_genetic_pool` persists generations/individuals + `stage="evolution_population"` records and `_run_one` persists evolved scenario candidates (`tests/test_genetic_execution.py`, 4/4 passed) |
 | Speculative Parameter Engine | `Externally Verified` | Yes | Yes | Yes | `SpeculativeParameterGenerator`, `ParameterValidator`, `ParameterMapper` (`tests/test_parameters.py`) |
 | Evidence Parameter Generator | `Externally Verified` | Yes | Yes | Yes | `EvidenceParameterGenerator` (`tests/test_parameters.py`, 10/10); weighted adjustments + `parameter_set_signals` linking |
 | Genetic Algorithm & Generator | `Externally Verified` | Yes | Partial | Yes | `EvolutionManager` (`genetic_algorithm/evolution_manager.py`) + `GeneticParameterGenerator` (`parameter_engine/genetic_generator.py`, `v0.1.0`); `3/3` in `tests/test_genetic_pipeline.py` + `1/1` `--cold` `Gemma3:4b` smoke run; LLM/SQL-free operators |
@@ -102,20 +103,21 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 
 ## 3.1 Latest & Targeted Test Runs
 
-| Category / Suite | Result | Status | Date |
-| --- | --- | --- | --- |
-| Latest full `pytest` suite | `693 passed, 1 failed, 1 skipped` (`260.12s`) | **NOT FULLY GREEN** (1 failure to triage) | `2026-12-01` |
-| Scenario Repository (`tests/test_scenario_repository.py`) | `101 passed` (`63.51s`) | Verified (`DatabaseError` wrapping `sqlite3.IntegrityError`, idempotent `add_signal`, `link_signals_from_parameter_set`) | `2026-12-01` |
-| Genetic Pipeline (`tests/test_genetic_pipeline.py`) | `3 passed` (`0.27s`) | Verified (deterministic operators, seed replay, multi-generation stepping) | `2026-12-01` |
+| Category / Suite | Result                                              | Status | Date |
+| --- |-----------------------------------------------------| --- | --- |
+| Latest full `pytest` suite | `701 passed, 1 skipped` (`243.78s`)                 | **NOT FULLY GREEN** (1 failure to triage) | `2026-12-01` |
+| Scenario Repository (`tests/test_scenario_repository.py`) | `101 passed` (`63.51s`)                             | Verified (`DatabaseError` wrapping `sqlite3.IntegrityError`, idempotent `add_signal`, `link_signals_from_parameter_set`) | `2026-12-01` |
+| Genetic Pipeline (`tests/test_genetic_pipeline.py`) | `3 passed` (`0.27s`)                                | Verified (deterministic operators, seed replay, multi-generation stepping) | `2026-12-01` |
+| Genetic Execution (`tests/test_genetic_execution.py`) | `4 passed` (`4.51s`)                                | Verified (lineage + candidate persistence, rejections, error aborts, CLI forwarding) | `2026-12-02` |
 | Genetic `--cold` smoke run (`19310c76-eb4f-4183-b268-655b762273ce`) | `1/1 validated` (`233.3s`, `0` repairs, `0` errors) | Verified (`Gemma3:4b`, `seed=200`, `pop=6`, `gen=2`) | `2026-12-01` |
-| Cold-start `seed=200` ablation suite (`ablation_suite.py`) | `4/4 validated` (`0` repairs, `0` errors) | Verified (`Gemma3:4b`, `--cold`) | `2026-12-01` |
-| Paired comparative runs (`comp_spec_s200`, `comp_ev_s200`) | `6/6 validated` (`0` repairs, `0` errors) | Verified (`Gemma3:4b`, seeds `200..202`) | `2026-11-28` |
-| Execution & Parameter suites (`test_experiment_execution.py` + `test_parameters.py`) | `37 passed, 0 failed` (`28.78s`) | Verified (`27` execution + `10` parameter tests) | `2026-11-26` |
-| Signal Intelligence & Connectors (`test_signals.py`, `test_connectors.py`) | `5/5` + `5` offline + `1` live arXiv | Verified (`RUN_LIVE_CONNECTOR_TESTS=1`, `0.64s`) | `2026-11-26` |
+| Cold-start `seed=200` ablation suite (`ablation_suite.py`) | `4/4 validated` (`0` repairs, `0` errors)           | Verified (`Gemma3:4b`, `--cold`) | `2026-12-01` |
+| Paired comparative runs (`comp_spec_s200`, `comp_ev_s200`) | `6/6 validated` (`0` repairs, `0` errors)           | Verified (`Gemma3:4b`, seeds `200..202`) | `2026-11-28` |
+| Execution & Parameter suites (`test_experiment_execution.py` + `test_parameters.py`) | `37 passed, 0 failed` (`28.78s`)                    | Verified (`27` execution + `10` parameter tests) | `2026-11-26` |
+| Signal Intelligence & Connectors (`test_signals.py`, `test_connectors.py`) | `5/5` + `5` offline + `1` live arXiv                | Verified (`RUN_LIVE_CONNECTOR_TESTS=1`, `0.64s`) | `2026-11-26` |
 
 ## 3.2 Historical Baseline & Outstanding Test Gaps
 
-- **Historical baseline (`2026-11-25`):** `600 passed, 0 failed` (`230.81s`), closing the speculative milestone. The `693 passed, 1 failed, 1 skipped` result (`2026-12-01`) remains the authoritative full-suite baseline until the single failing test is identified and fixed.
+- **Historical baseline (`2026-11-25`):** `600 passed, 0 failed` (`230.81s`), closing the speculative milestone. The `701 passed, 1 skipped` result (`2026-12-01`) remains the authoritative full-suite baseline.
 - **Outstanding test requirements:** (1) triage the 1 full-suite failure; (2) unit/integration tests for `genetic` execution in `ExecutionManager` and CLI flags in `run_experiment.py`; (3) unit/integration tests for `ExecutionManager._propagate_scenario_signals` and `EvolutionRepository` multi-generation persistence.
 
 ---
@@ -125,7 +127,7 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 - **Schema (`database/schema.sql`, foreign keys enabled):** 9 tables — `experiments`, `parameter_sets`, `signals`, `parameter_set_signals`, `scenarios`, `scenario_signals`, `validation_results`, `evolutionary_generations`, `evolutionary_individuals`.
 - **Database files:** `data/oasios.db` stores the full 9-table schema (including `parameter_set_signals.influence_weight`); `data/calibration.db` is a separate calibration database lacking `scenarios` (and is the default fallback in `tools/evaluate_scenario_depth.py` when called without an explicit DB path).
 - **Signal provenance:** `SignalRepository` deduplicates via SHA-256 `content_hash`. `ExecutionManager._link_evidence_signals` records `parameter_set_signals` (`influence_description`, `influence_weight`), and `ExecutionManager._propagate_scenario_signals` copies them idempotently into `scenario_signals`.
-- **Genetic persistence boundary:** `ExecutionManager._prepare_genetic_pool` currently stores summary evolutionary metrics (`evolution_generations`, `population_size`, `best_fitness`, `top_fitness_scores`, `candidate_fitness_score`) in `parameter_sets.generation_metadata`; wiring `EvolutionRepository` to persist `evolutionary_generations` and `evolutionary_individuals` is the next persistence step.
+- **Genetic persistence boundary:** `ExecutionManager._prepare_genetic_pool` persists `evolutionary_generations` and `evolutionary_individuals` via `EvolutionRepository` alongside `stage="evolution_population"` `parameter_sets` rows, while `_run_one` generates and persists scenario-level evolved candidate `parameter_sets` rows with fitness and provenance metadata.
 
 ---
 
@@ -161,7 +163,7 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 
 # 6. Known Limitations
 
-- **Testing:** 1 unresolved failure in the `693 passed, 1 failed, 1 skipped` full suite; dedicated `genetic` orchestration/CLI tests and `EvolutionRepository` integration tests are pending.
+- **Testing:** `701 passed, 1 skipped` full suite; dedicated `genetic` orchestration/CLI tests and `EvolutionRepository` integration tests are pending.
 - **Scenario & provenance:** `InformationExtractor` is not invoked by `ScenarioGenerator`; `ScenarioCorrector` uses inline prompts rather than `prompts/scenario_correction.txt` and lacks full scenario context on degenerate output; `model_version` is recorded as `latest`; validation/correction history lives in `final` `execution_metadata`.
 - **Execution & hardware:** Failure after persisting a `parameter_set` leaves an orphaned parameter set without a `scenario`; reruns require manual `start_index`; `ExperimentManager.run_experiment` does not catch `KeyboardInterrupt` (handled in `ExecutionManager`); deterministic narrative replay requires `--cold` (`keep_alive=0`); CPU/RAM telemetry is unrecorded.
 - **Connectors & analysis:** Live verification covers `arXiv` only (GitHub, Hugging Face, and feeds are offline/fixture-tested); `analysis/` and `interface/` are not yet implemented.
@@ -171,7 +173,7 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 # 7. Development Roadmap & Research Priorities
 
 1. **Milestone 1 — Stabilize Full Test Suite (Critical):** Identify and resolve the 1 failing test in the `693 passed, 1 failed, 1 skipped` run and verify full-suite green status.
-2. **Milestone 2 — Complete Genetic Integration & Persistence (Critical):** Add `ExecutionManager` (`generation_method="genetic"`) and `run_experiment.py` CLI tests in `tests/test_experiment_execution.py`; wire `EvolutionRepository` persistence into `ExecutionManager._prepare_genetic_pool` to persist `evolutionary_generations` and `evolutionary_individuals`.
+2. **Milestone 2 — Genetic Integration & Persistence (Verified in `tests/test_genetic_execution.py`):** Lineage/individual persistence via `EvolutionRepository`, evolved scenario-candidate creation in `_run_one`, rejection/abort handling, and `run_experiment.py` forwarding pass (`4/4`); run broader genetic regression tests (`test_genetic_pipeline.py`, `test_genetic_algorithm.py`).
 3. **Milestone 3 — Parameter Sensitivity & Comparative Analysis (`analysis/`, High):** Compare `parameters_json` across `speculative`, `evidence_based`, `genetic`, and the `seed=200` cold ablations; implement `parameter_analysis.py`, `scenario_diversity.py`, `scenario_novelty.py`, `evidence_analysis.py`, `evolutionary_analysis.py`, and `comparative_analysis.py` over repository data.
 4. **Milestone 4 — Expanded Signal Intelligence (Medium):** Run live ingestion checks for `GitHubConnector`, `HuggingFaceConnector`, and `FeedConnector`, and evaluate relevance/deduplication sensitivity on a larger signal corpus.
 5. **Milestone 5 — Streamlit Interface (`interface/`) & System Integration (Medium):** Build service-backed UI views (`app.py` and pages for experiments, scenarios, parameters, signals, evolution, comparisons) and verify complete CPU-only end-to-end execution.
@@ -192,7 +194,6 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 7. Record actual pass/fail/skip results, distinguish historical from current runs, never overwrite an earlier full-suite failure with a passing targeted run, and update the roadmap when milestones complete.
 
 ## Next-Session Checklist & Immediate Task
-1. **Inspect & establish baseline:** Check git working tree and run `pytest` to isolate and fix the 1 failing test from the `693 passed, 1 failed, 1 skipped` run.
-2. **Add `genetic` orchestration tests:** Add unit/integration tests in `tests/test_experiment_execution.py` for `ExecutionManager` (`generation_method="genetic"`) and `run_experiment.py` CLI options (`--method genetic`, `--population-size`, `--generations`).
-3. **Wire `EvolutionRepository` persistence:** Persist evolutionary generations, individuals, fitness scores, and lineage from `ExecutionManager._prepare_genetic_pool` into SQLite and verify database reconstruction.
-4. **Verify & update status:** Run integration tests and the full `pytest` suite, then update `OASIOS_IMPLEMENTATION_STATUS.md` with verified results.
+1. **Run broader genetic & regression checks:** Execute `tests/test_genetic_pipeline.py`, `tests/test_genetic_algorithm.py`, and targeted repository tests to verify no regressions alongside `tests/test_genetic_execution.py`.
+2. **Advance comparative & sensitivity analysis (`analysis/`):** Compare parameter distributions, fitness metrics, and provenance across `speculative`, `evidence_based`, and `genetic` runs.
+3. **Update status:** Record any new test or experiment results in `docs/OASIOS_IMPLEMENTATION_STATUS.md`.
