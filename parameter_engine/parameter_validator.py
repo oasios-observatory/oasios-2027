@@ -51,7 +51,12 @@ class ParameterValidationResult:
 class StrictModel(BaseModel):
     """Base Pydantic model forbidding unknown fields."""
 
-    model_config = ConfigDict(extra="forbid", strict=False)
+    if hasattr(BaseModel, "model_validate"):
+        model_config = ConfigDict(extra="forbid", strict=False)
+    else:
+        class Config:
+            extra = "forbid"
+
 
 
 class AICapabilityProgression(StrictModel):
@@ -246,9 +251,10 @@ class ParameterValidator:
         # 2. Pydantic structural validation
         model_instance: Optional[ASIParameterConfiguration] = None
         try:
-            model_instance = ASIParameterConfiguration.model_validate(
-                parameters
-            )
+            if hasattr(ASIParameterConfiguration, "model_validate"):
+                model_instance = ASIParameterConfiguration.model_validate(parameters)
+            else:
+                model_instance = ASIParameterConfiguration.parse_obj(parameters)
         except ValidationError as exc:
             for item in exc.errors():
                 loc = ".".join(str(part) for part in item["loc"])

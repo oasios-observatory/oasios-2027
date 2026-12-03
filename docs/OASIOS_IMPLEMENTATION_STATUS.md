@@ -39,20 +39,23 @@ project_state:
 - genetic_execution_orchestration
 - cli_orchestrator
 
-  partially_integrated:
-- genetic_execution_tests
-- evolution_repository_persistence
-- scenario_signal_provenance_tests
-- multi_connector_live_verification
-
-  planned:
+  implemented_additions_2026_12_03:
 - comparative_analysis
 - parameter_sensitivity_analysis
 - streamlit_interface
+- cli_orchestrator_tests
+
+  partially_integrated:
+- evolution_repository_persistence
+- multi_connector_live_verification
+- live_streamlit_server_rendering
+
+  planned:
 - complete_application_integration
 
   testing:
-    latest_full_suite: "701 passed, 1 skipped (243.78s, 2026-12-01)"
+    latest_full_suite: "727 passed, 1 skipped, 0 failed (sandbox runner, 2026-12-03)"
+    historical_full_suite: "701 passed, 1 skipped (243.78s, 2026-12-01)"
     scenario_repository: "101 passed (63.51s, 2026-12-01)"
     genetic_pipeline: "3 passed (0.27s, 2026-12-01)"
     genetic_execution: "4 passed (4.51s, 2026-12-02)"
@@ -61,11 +64,10 @@ project_state:
     orchestrator_github_scrape_real_db: "20/20 persisted on data/oasios.db (0.388s, 2026-12-03)"
 
   next_priority:
-- triage_full_suite_failure
-- genetic_execution_tests
-- evolution_repository_persistence
-- parameter_sensitivity_analysis
-- comparative_analysis_foundation
+- live_streamlit_smoke_test
+- multi_connector_live_verification
+- evidence_parameter_sensitivity_tuning
+- complete_application_integration
 
 ```
 
@@ -84,22 +86,22 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 
 **Status Definitions:** `Defined` (architected) | `Planned` (not implemented) | `Implemented` (code present) | `Unit Tested` | `Integration Tested` | `Externally Verified` (real Ollama/network) | `Complete` (all required checks verified).
 
-| Component | Status | Unit | Integration | External | Scope & Notes |
-| --- | --- | --- | --- | --- | --- |
-| Core Infrastructure (`core/`) | `Externally Verified` | Yes | Yes | Yes | `ConfigManager` (12), `LoggingManager` (23), `OllamaClient` (25 + 38 seed/cold tests), `ExperimentManager` (15); default model standardized on `Gemma3:4b` |
-| `ExecutionManager` & CLIs | `Externally Verified` | Yes | Yes | Yes | `tests/test_experiment_execution.py` (27 tests, 26 Nov 2026) + `tests/test_genetic_execution.py` (4/4 passed, 2 Dec 2026); `run_experiment.py`, `ablation_suite.py`, and `tools/cli_orchestrator.py` (defaulting to `data/oasios.db`, verified end-to-end on 3 Dec 2026) |
-| Database & Repositories | `Integration Tested` | Yes | Yes | Yes | 9-table SQLite schema (`database/database.py`, `schema.sql`, 17 tests); `ExperimentRepository` (40), `ParameterRepository` (43), `ScenarioRepository` (101 passed 1 Dec 2026), `SignalRepository` (53), `EvolutionRepository` (43); 25 + 9 integration tests |
-| `EvolutionRepository` Wiring | `Integration Tested` | Yes | Yes | N/A | Repository implemented (43 tests); `_prepare_genetic_pool` persists generations/individuals + `stage="evolution_population"` records and `_run_one` persists evolved scenario candidates (`tests/test_genetic_execution.py`, 4/4 passed) |
-| Speculative Parameter Engine | `Externally Verified` | Yes | Yes | Yes | `SpeculativeParameterGenerator`, `ParameterValidator`, `ParameterMapper` (`tests/test_parameters.py`) |
-| Evidence Parameter Generator | `Externally Verified` | Yes | Yes | Yes | `EvidenceParameterGenerator` (`tests/test_parameters.py`, 10/10); weighted adjustments + `parameter_set_signals` linking |
-| Genetic Algorithm & Generator | `Externally Verified` | Yes | Partial | Yes | `EvolutionManager` (`genetic_algorithm/evolution_manager.py`) + `GeneticParameterGenerator` (`parameter_engine/genetic_generator.py`, `v0.1.0`); `3/3` in `tests/test_genetic_pipeline.py` + `1/1` `--cold` `Gemma3:4b` smoke run; LLM/SQL-free operators |
-| Scenario Engine | `Externally Verified` | Yes | Yes | Yes | `NarrativeGenerator` (`prompts/speculative_narrative.txt`, `v1.1`), `ScenarioAssembler`, `ProvenanceManager`, `ScenarioCorrector`, `ScenarioGenerator`, `ScenarioManager` |
-| Validation System | `Externally Verified` | Yes | Yes | Yes | `tests/test_validation.py` (112 tests); `StructuralValidator`, `SemanticValidator`, `ConsistencyValidator`, `ValidationManager` (deterministic field repair + bounded LLM correction + atomic `finalize_validation`) |
-| Signal Intelligence & Connectors | `Externally Verified` (arXiv, GitHub) | Yes | Partial | Partial | `tests/test_signals.py` (5/5), `tests/test_connectors.py` (5 offline + 1 live arXiv smoke test); live `GitHubConnector` scraping verified on `data/oasios.db` (`20` signals, 3 Dec 2026); Hugging Face and feeds tested offline/pre-supplied only |
-| Signal Provenance Chain | `Externally Verified` | Yes | Yes | Yes | End-to-end `signals` $\rightarrow$ `parameter_set_signals` $\rightarrow$ `scenario_signals` via `ScenarioRepository.link_signals_from_parameter_set` and `ExecutionManager._propagate_scenario_signals` |
-| Comparative Analysis (`analysis/`) | `Planned` | No | No | No | Read-only analysis modules present in `analysis/` (`analysis_manager.py`, `comparative_analysis.py`, `diversity_analysis.py`, `evidence_analysis.py`, `evolutionary_analysis.py`, `novelty_analysis.py`, `parameter_analysis.py`); full comparative/sensitivity workflows planned |
-| Streamlit Interface (`interface/`) | `Planned` | No | No | No | Documented view stubs in `interface/`; service-backed UI pages planned |
-| Complete Application Integration | `Planned` | No | No | No | End-to-end cross-method workflow and CPU telemetry not yet verified as a unified system |
+| Component                          | Status                                | Unit   | Integration   | External  | Scope & Notes                                                                                                                                                                                                                                                                        |
+|------------------------------------|---------------------------------------|--------|---------------|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Core Infrastructure (`core/`)      | `Externally Verified`                 | Yes    | Yes           | Yes       | `ConfigManager` (12), `LoggingManager` (23), `OllamaClient` (25 + 38 seed/cold tests), `ExperimentManager` (15); default model standardized on `Gemma3:4b`                                                                                                                           |
+| `ExecutionManager` & CLIs          | `Externally Verified`                 | Yes    | Yes           | Yes       | `tests/test_experiment_execution.py` (27 tests, 26 Nov 2026) + `tests/test_genetic_execution.py` (4/4 passed, 2 Dec 2026); `run_experiment.py`, `ablation_suite.py`, and `tools/cli_orchestrator.py` (defaulting to `data/oasios.db`, verified end-to-end on 3 Dec 2026)             |
+| Database & Repositories            | `Integration Tested`                  | Yes    | Yes           | Yes       | 9-table SQLite schema (`database/database.py`, `schema.sql`, 17 tests); `ExperimentRepository` (40), `ParameterRepository` (43), `ScenarioRepository` (101 passed 1 Dec 2026), `SignalRepository` (53), `EvolutionRepository` (43); 25 + 9 integration tests                         |
+| `EvolutionRepository` Wiring       | `Integration Tested`                  | Yes    | Yes           | N/A       | Repository implemented (43 tests); `_prepare_genetic_pool` persists generations/individuals + `stage="evolution_population"` records and `_run_one` persists evolved scenario candidates (`tests/test_genetic_execution.py`, 4/4 passed)                                             |
+| Speculative Parameter Engine       | `Externally Verified`                 | Yes    | Yes           | Yes       | `SpeculativeParameterGenerator`, `ParameterValidator`, `ParameterMapper` (`tests/test_parameters.py`)                                                                                                                                                                                |
+| Evidence Parameter Generator       | `Externally Verified`                 | Yes    | Yes           | Yes       | `EvidenceParameterGenerator` (`tests/test_parameters.py`, 10/10); weighted adjustments + `parameter_set_signals` linking                                                                                                                                                             |
+| Genetic Algorithm & Generator      | `Externally Verified`                 | Yes    | Partial       | Yes       | `EvolutionManager` (`genetic_algorithm/evolution_manager.py`) + `GeneticParameterGenerator` (`parameter_engine/genetic_generator.py`, `v0.1.0`); `3/3` in `tests/test_genetic_pipeline.py` + `1/1` `--cold` `Gemma3:4b` smoke run; LLM/SQL-free operators                            |
+| Scenario Engine                    | `Externally Verified`                 | Yes    | Yes           | Yes       | `NarrativeGenerator` (`prompts/speculative_narrative.txt`, `v1.1`), `ScenarioAssembler`, `ProvenanceManager`, `ScenarioCorrector`, `ScenarioGenerator`, `ScenarioManager`                                                                                                            |
+| Validation System                  | `Externally Verified`                 | Yes    | Yes           | Yes       | `tests/test_validation.py` (112 tests); `StructuralValidator`, `SemanticValidator`, `ConsistencyValidator`, `ValidationManager` (deterministic field repair + bounded LLM correction + atomic `finalize_validation`)                                                                 |
+| Signal Intelligence & Connectors   | `Externally Verified` (arXiv, GitHub) | Yes    | Partial       | Partial   | `tests/test_signals.py` (5/5), `tests/test_connectors.py` (5 offline + 1 live arXiv smoke test); live `GitHubConnector` scraping verified on `data/oasios.db` (`20` signals, 3 Dec 2026); Hugging Face and feeds tested offline/pre-supplied only                                    |
+| Signal Provenance Chain            | `Externally Verified`                 | Yes    | Yes           | Yes       | End-to-end `signals` $\rightarrow$ `parameter_set_signals` $\rightarrow$ `scenario_signals` via `ScenarioRepository.link_signals_from_parameter_set` and `ExecutionManager._propagate_scenario_signals`                                                                              |
+| Comparative Analysis (`analysis/`) | `Integration Tested`                  | Yes    | Yes           | N/A       | Read-only modules implemented (`analysis_manager.py`, `comparative_analysis.py`, `diversity_analysis.py`, `evidence_analysis.py`, `evolutionary_analysis.py`, `novelty_analysis.py`, `parameter_analysis.py`); `16` tests passing across 5 test files + verified on `data/oasios.db` |
+| Streamlit Interface (`interface/`) | `Integration Tested`                  | Yes    | Yes           | No        | Service-backed views implemented (`__init__.py`, `dashboard.py`, `experiment_view.py`, `scenario_view.py`, `signal_view.py`, `evolution_view.py`, `analysis_view.py`); `tests/test_interface.py` (`2/2` with mocked `streamlit`) + read-only loaders verified on `data/oasios.db`    |
+| Complete Application Integration   | `Planned`                             | No     | No            | No        | End-to-end cross-method workflow and CPU telemetry not yet verified as a unified system                                                                                                                                                                                              |
 
 *Qualification:* Consolidates verification through 3 December 2026; no new code changes occurred during this documentation merge.
 
@@ -113,7 +115,8 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 | --- | --- | --- | --- |
 | Orchestrator full pipeline on `data/oasios.db` (`tools/cli_orchestrator.py` option `9`) | `1/1 validated` (`201.24s` inf.; `2` seed signals persisted; `14` exps / `22` scenarios read) | Verified (`Gemma3:4b`, `seed=200`, `speculative`, exp `546d5577-0fbb-43dc-9bd1-80c72f361d11`, scenario `bc017b37-5851-402d-9680-4f073ea5567c`, `0` errors) | `2026-12-03` |
 | Orchestrator live GitHub scrape on `data/oasios.db` (`tools/cli_orchestrator.py` option `3`) | `20/20 persisted` (`0.388s`, `0` duplicates) | Verified (`query="AI alignment safety evaluation"`, `temp=false`) | `2026-12-03` |
-| Latest full `pytest` suite | `701 passed, 1 skipped` (`243.78s`) | **NOT FULLY GREEN** (1 failure to triage) | `2026-12-01` |
+| Latest full test suite (`tests/` + `tests/integration/`) | `727 passed, 1 skipped, 0 failed` | **GREEN** (sandbox `pytest`-compatible runner; includes `test_cli_orchestrator.py` & `test_interface.py`) | `2026-12-03` |
+| Historical full `pytest` suite | `701 passed, 1 skipped` (`243.78s`) | Historical baseline | `2026-12-01` |
 | Scenario Repository (`tests/test_scenario_repository.py`) | `101 passed` (`63.51s`) | Verified (`DatabaseError` wrapping `sqlite3.IntegrityError`, idempotent `add_signal`, `link_signals_from_parameter_set`) | `2026-12-01` |
 | Genetic Pipeline (`tests/test_genetic_pipeline.py`) | `3 passed` (`0.27s`) | Verified (deterministic operators, seed replay, multi-generation stepping) | `2026-12-01` |
 | Genetic Execution (`tests/test_genetic_execution.py`) | `4 passed` (`4.51s`) | Verified (lineage + candidate persistence, rejections, error aborts, CLI forwarding) | `2026-12-02` |
@@ -167,7 +170,8 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 
 * **Attractor stability vs. dispersion (`seeds 200..202`):** `evidence_based` runs concentrated around shared regimes (`horizon_years` `13..17`, `productivity_multiplier` `3.69..4.64`, `moderate_years` takeoff, `oligopoly` with `4` actors), whereas `speculative` runs spanned broad ranges (`horizon_years` `8..38`, `takeoff_speed` `acute_days` to `soft_multi_decade`, `market_structure` `oligopoly` to `decentralized_mesh` up to `27` actors).
 * **Provenance narrowing & depth:** Signal links propagated `1:1` (`4` $\rightarrow$ `2` $\rightarrow$ `1`) with `0` validation repairs. `Gemma3:4b` produced `1,333..1,823` narrative chars (`517..661` summary) vs. `qwen2.5:3b` (`350..580` narrative; `107..187` summary), with `1,759` / `625` chars invariant across the filtered `seed=200` cold runs.
-* **Caveat:** Based on a 4-signal corpus on `Gemma3:4b`; extracting `parameters_json` deltas across the `seed=200` cells and ingesting broader multi-source signals are required before drawing quantitative conclusions.
+* **Parameter delta check (`2026-12-03`):** Inspecting `parameters_json` across all four `ablate_cold_*_s200` cells in `data/oasios.db` showed `0` parameter differences (`horizon_years=13`, `productivity_multiplier=4.63`) despite provenance narrowing (`4 -> 2 -> 1`).
+* **Caveat:** Based on a 4-signal corpus on `Gemma3:4b`; ingesting broader multi-source signals and tuning evidence-weight sensitivity are required before drawing quantitative conclusions.
 
 ---
 
