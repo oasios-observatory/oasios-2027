@@ -1,8 +1,8 @@
 # OASIOS Observatory — Project Structure
 
-**Project:** Open Artificial Superintelligence Ontologies and Scenarios Observatory\
-**Version:** 0.1.0\
-**Last Updated:** 1 December 2026
+**Project:** Open Artificial Superintelligence Ontologies and Scenarios Observatory  
+**Version:** 0.2.0  
+**Last Updated:** 3 December 2026
 
 ---
 
@@ -23,11 +23,11 @@ This document describes the agreed architecture, including implemented and plann
 
 The actual filesystem determines file existence.
 
-Implementation progress is maintained in `OASIOS_IMPLEMENTATION_STATUS.md`.
+Implementation progress is maintained in `docs/OASIOS_IMPLEMENTATION_STATUS.md`.
 
-Research objectives and conceptual architecture are documented in `OASIOS_PROJECT_CONTEXT.md`.
+Research objectives and conceptual architecture are documented in `docs/OASIOS_PROJECT_CONTEXT.md`.
 
-The three root-level project documents have distinct responsibilities and should reference one another rather than duplicate detailed information.
+The three primary project documents (`docs/OASIOS_PROJECT_CONTEXT.md`, `docs/OASIOS_PROJECT_STRUCTURE.md`, and `docs/OASIOS_IMPLEMENTATION_STATUS.md`) have distinct responsibilities and should reference one another rather than duplicate detailed information.
 
 ---
 
@@ -91,6 +91,7 @@ OASIOS/
 │   └── schema.sql
 │
 ├── docs/
+│   ├── OASIOS_CODING_GUIDELINES.md
 │   ├── OASIOS_IMPLEMENTATION_STATUS.md
 │   ├── OASIOS_PROJECT_CONTEXT.md
 │   ├── OASIOS_PROJECT_STRUCTURE.md
@@ -99,8 +100,7 @@ OASIOS/
 │   ├── development.md
 │   ├── experiments.md
 │   ├── installation.md
-│   ├── methodology.md
-│   └── testing.md
+│   └── methodology.md
 │
 ├── genetic_algorithm/
 │   ├── __init__.py
@@ -181,29 +181,39 @@ OASIOS/
 │   │   └── test_full_repository_integration.py
 │   ├── __init__.py
 │   ├── conftest.py
+│   ├── test_analysis_manager.py
 │   ├── test_config_manager.py
 │   ├── test_connectors.py
 │   ├── test_database.py
+│   ├── test_diversity_and_novelty.py
+│   ├── test_evidence_analysis.py
 │   ├── test_experiment_execution.py
 │   ├── test_experiment_repository.py
 │   ├── test_experiments.py
 │   ├── test_evolution_repository.py
+│   ├── test_evolutionary_analysis.py
 │   ├── test_genetic_algorithm.py
+│   ├── test_genetic_execution.py
+│   ├── test_genetic_pipeline.py
 │   ├── test_logging_manager.py
 │   ├── test_narrative_generator.py
 │   ├── test_ollama_client.py
+│   ├── test_parameter_analysis.py
 │   ├── test_parameter_repository.py
 │   ├── test_parameters.py
 │   ├── test_scenario_repository.py
 │   ├── test_scenarios.py
 │   ├── test_seed_propagation.py
 │   ├── test_select_model.py
+│   ├── test_signal_provenance.py
 │   ├── test_signal_repository.py
 │   ├── test_signals.py
 │   ├── test_streaming.py
 │   └── test_validation.py
 │
 ├── tools/
+│   ├── __init__.py
+│   ├── cli_orchestrator.py
 │   ├── create_oasios.py
 │   ├── evaluate_scenario_depth.py
 │   ├── inspect_evidence_provenance.py
@@ -230,6 +240,7 @@ OASIOS/
 ├── requirements.txt
 ├── run_experiment.py
 └── select_model.py
+
 ```
 
 > **Important:** This is an architectural reference, not a verified filesystem inventory.
@@ -260,10 +271,10 @@ Analysis operates on persisted research data rather than implementing independen
 
 Research findings should distinguish between:
 
-- Model-generated speculation.
-- Evidence-supported interpretations.
-- Statistical observations.
-- Researcher-defined assumptions.
+* Model-generated speculation.
+* Evidence-supported interpretations.
+* Statistical observations.
+* Researcher-defined assumptions.
 
 ### 3.2. `config/`
 
@@ -310,13 +321,13 @@ Contains foundational infrastructure and application orchestration.
 
 `execution_manager.py` handles:
 
-- `run_experiment` and `run_speculative_experiment`.
-- Parameter generation.
-- `parameter_set_signals` provenance linking through `_link_evidence_signals` (persisting `influence_weight`).
-- Scenario generation.
-- Validation.
-- Persistence.
-- Automatic signal provenance propagation to `scenario_signals` through `_propagate_scenario_signals` inside `ExperimentManager.run_experiment`.
+* `run_experiment` and `run_speculative_experiment`.
+* Parameter generation.
+* `parameter_set_signals` provenance linking through `_link_evidence_signals` (persisting `influence_weight`).
+* Scenario generation.
+* Validation.
+* Persistence.
+* Automatic signal provenance propagation to `scenario_signals` through `_propagate_scenario_signals` inside `ExperimentManager.run_experiment`.
 
 #### Planned modules
 
@@ -328,15 +339,17 @@ Contains foundational infrastructure and application orchestration.
 
 Experiment Manager and Execution Manager must retain distinct responsibilities.
 
-- `ExperimentManager` owns lifecycle state and transitions.
-- `ExecutionManager` owns the sequence of generation work and never changes lifecycle rules.
+* `ExperimentManager` owns lifecycle state and transitions.
+* `ExecutionManager` owns the sequence of generation work and never changes lifecycle rules.
 
 `run_experiment.py` in the project root is a command-line wrapper around both, supporting:
 
-- `--method {speculative,evidence_based}`
-- Evidence signal filters (`--signal-classification`, `--signal-source`, `--min-relevance`, `--max-signals`, `--evidence-weight`) and `--cold`.
+* `--method {speculative,evidence_based}`
+* Evidence signal filters (`--signal-classification`, `--signal-source`, `--min-relevance`, `--max-signals`, `--evidence-weight`) and `--cold`.
 
 `ablation_suite.py` in the project root provides an interactive menu and CLI harness wrapping `run_experiment.py` to run reproducible `--cold` signal sensitivity ablations and print read-only SQLite provenance/depth commentary.
+
+`tools/cli_orchestrator.py` provides an interactive numbered menu and subcommand CLI (`generate`, `scrape`, `read-scenarios`, `analyze-signals`, `analyze-scenarios`, `compare-cohorts`, `analyze-evolution`, `all`, `menu`) targeting the configured production database (`data/oasios.db`) by default, with optional `--use-temp` isolation and a persistence adapter (`_PersistingParameterGenerator`) so parameter generators supply persisted parameter-set records to `ExecutionManager`.
 
 ### 3.4. `data/`
 
@@ -379,22 +392,22 @@ Responsible for SQLite persistence and repository operations.
 
 All five repositories have been implemented and individually tested. Cross-repository integration tests have also been verified.
 
-Implementation and testing status must remain consistent with `OASIOS_IMPLEMENTATION_STATUS.md`.
+Implementation and testing status must remain consistent with `docs/OASIOS_IMPLEMENTATION_STATUS.md`.
 
 #### Database Manager responsibilities
 
 The Database Manager is responsible for:
 
-- Connection management.
-- Database initialization.
-- Foreign key enforcement.
-- Transaction management.
-- Query execution.
-- Batch query execution.
-- Record retrieval.
-- Database integrity checks.
-- Context manager support.
-- Database error handling.
+* Connection management.
+* Database initialization.
+* Foreign key enforcement.
+* Transaction management.
+* Query execution.
+* Batch query execution.
+* Record retrieval.
+* Database integrity checks.
+* Context manager support.
+* Database error handling.
 
 The Database Manager owns connection and transaction infrastructure.
 
@@ -406,13 +419,13 @@ Repositories encapsulate SQL operations and expose domain-specific persistence m
 
 They are responsible for:
 
-- Creating, retrieving, updating, and deleting records.
-- Validating persistence inputs.
-- Serializing and deserializing structured JSON data.
-- Enforcing domain-level relationships.
-- Maintaining referential integrity.
-- Performing atomic multi-step operations where necessary.
-- Returning consistent domain data structures.
+* Creating, retrieving, updating, and deleting records.
+* Validating persistence inputs.
+* Serializing and deserializing structured JSON data.
+* Enforcing domain-level relationships.
+* Maintaining referential integrity.
+* Performing atomic multi-step operations where necessary.
+* Returning consistent domain data structures.
 
 Application modules must access persistent data through repositories rather than distributing SQL statements throughout the application.
 
@@ -438,30 +451,30 @@ Detailed table definitions, relationships, constraints, and indexes belong in `d
 
 Its responsibilities include:
 
-- Evolutionary generation creation and retrieval.
-- Generation configuration and statistics management.
-- Individual creation and retrieval.
-- Parameter-set association.
-- Parent-child lineage tracking.
-- Fitness evaluation persistence.
-- Individual ranking.
-- Population retrieval.
-- Ranked individual retrieval.
-- Ancestor and descendant retrieval.
-- Population statistics.
-- Generation history.
-- Individual and generation deletion.
-- Evolutionary record counting and existence checks.
+* Evolutionary generation creation and retrieval.
+* Generation configuration and statistics management.
+* Individual creation and retrieval.
+* Parameter-set association.
+* Parent-child lineage tracking.
+* Fitness evaluation persistence.
+* Individual ranking.
+* Population retrieval.
+* Ranked individual retrieval.
+* Ancestor and descendant retrieval.
+* Population statistics.
+* Generation history.
+* Individual and generation deletion.
+* Evolutionary record counting and existence checks.
 
 #### Important integrity requirements
 
-- Individuals must reference existing generations and parameter sets.
-- Parameter sets and generations must belong to the same experiment.
-- Parents must belong to the same experiment as their children.
-- Parent generations cannot be later than child generations.
-- Ranking values must be positive integers when assigned.
-- Multi-record ranking operations must be atomic.
-- Deleting an individual should preserve its children by removing references to the deleted parent.
+* Individuals must reference existing generations and parameter sets.
+* Parameter sets and generations must belong to the same experiment.
+* Parents must belong to the same experiment as their children.
+* Parent generations cannot be later than child generations.
+* Ranking values must be positive integers when assigned.
+* Multi-record ranking operations must be atomic.
+* Deleting an individual should preserve its children by removing references to the deleted parent.
 
 The repository uses the shared Database Manager rather than maintaining independent database connections.
 
@@ -471,21 +484,16 @@ Contains technical and research documentation.
 
 | Document | Responsibility |
 | --- | --- |
+| `OASIOS_CODING_GUIDELINES.md` | Coding style and engineering conventions |
+| `OASIOS_IMPLEMENTATION_STATUS.md` | Verified implementation and testing progress |
+| `OASIOS_PROJECT_CONTEXT.md` | Project objectives, research methodology, and conceptual architecture |
+| `OASIOS_PROJECT_STRUCTURE.md` | Directory organization, subsystem responsibilities, and architectural boundaries |
 | `architecture.md` | Component interactions and architectural decisions |
 | `data_model.md` | Database schema and entity relationships |
 | `development.md` | Development workflow and conventions |
 | `experiments.md` | Experiment design and execution |
 | `installation.md` | Installation and environment setup |
 | `methodology.md` | Research methodology |
-| `testing.md` | Testing strategy and conventions |
-
-#### Root-level documentation
-
-| Document | Responsibility |
-| --- | --- |
-| `OASIOS_PROJECT_CONTEXT.md` | Project objectives, research methodology, and conceptual architecture |
-| `OASIOS_PROJECT_STRUCTURE.md` | Directory organization, subsystem responsibilities, and architectural boundaries |
-| `OASIOS_IMPLEMENTATION_STATUS.md` | Verified implementation and testing progress |
 
 These documents should reference one another rather than duplicate detailed contents.
 
@@ -512,9 +520,9 @@ Genetic operations should primarily manipulate structured parameter configuratio
 
 Fitness evaluation should use explicitly defined and reproducible criteria.
 
-Implementation structure is present in `genetic_algorithm/` (`tests/test_genetic_algorithm.py` exists).
+Implementation structure is present in `genetic_algorithm/` (`tests/test_genetic_algorithm.py`, `tests/test_genetic_execution.py`, and `tests/test_genetic_pipeline.py`).
 
-Integration, experiment orchestration, and test verification status must be confirmed in `OASIOS_IMPLEMENTATION_STATUS.md`.
+Integration, experiment orchestration, and test verification status must be confirmed in `docs/OASIOS_IMPLEMENTATION_STATUS.md`.
 
 ### 3.8. `interface/`
 
@@ -579,11 +587,11 @@ Contains reusable LLM prompt templates.
 
 Prompt templates remain separate from Python implementation to support:
 
-- Prompt experimentation.
-- Version management.
-- Reproducibility.
-- Prompt refinement.
-- Model-independent organization.
+* Prompt experimentation.
+* Version management.
+* Reproducibility.
+* Prompt refinement.
+* Model-independent organization.
 
 Prompt versions should be retained as part of experiment and scenario provenance.
 
@@ -605,9 +613,9 @@ Responsible for scenario generation, narrative construction, information extract
 
 Scenario generation, assembly, validation, and persistence must remain distinct operations.
 
-- The Scenario Engine is responsible for generating and constructing scenarios.
-- The Validation subsystem is responsible for evaluating their structural, semantic, and consistency validity.
-- The Scenario Repository provides persistence for scenarios, signal provenance (`scenario_signals`), validation results, and correction history.
+* The Scenario Engine is responsible for generating and constructing scenarios.
+* The Validation subsystem is responsible for evaluating their structural, semantic, and consistency validity.
+* The Scenario Repository provides persistence for scenarios, signal provenance (`scenario_signals`), validation results, and correction history.
 
 #### Scenario correction boundary
 
@@ -656,6 +664,7 @@ parameter_set_signals
    |
    v
 scenario_signals
+
 ```
 
 Repository-level SHA-256 duplicate detection and intelligence-level near-duplicate detection serve different purposes and should remain separate.
@@ -674,39 +683,48 @@ Testing is organized around infrastructure, repositories, application functional
 
 #### Infrastructure and repository tests
 
-- `test_config_manager.py`
-- `test_logging_manager.py`
-- `test_ollama_client.py`
-- `test_database.py`
-- `test_experiment_repository.py`
-- `test_parameter_repository.py`
-- `test_scenario_repository.py`
-- `test_signal_repository.py`
-- `test_evolution_repository.py`
+* `test_config_manager.py`
+* `test_logging_manager.py`
+* `test_ollama_client.py`
+* `test_database.py`
+* `test_experiment_repository.py`
+* `test_parameter_repository.py`
+* `test_scenario_repository.py`
+* `test_signal_repository.py`
+* `test_evolution_repository.py`
 
 #### Application tests
 
 | Test | Status |
 | --- | --- |
+| `test_analysis_manager.py` | Implemented |
 | `test_connectors.py` | Implemented (offline unit tests + opt-in live arXiv smoke test) |
+| `test_diversity_and_novelty.py` | Implemented |
+| `test_evidence_analysis.py` | Implemented |
+| `test_evolutionary_analysis.py` | Implemented |
 | `test_experiments.py` | Implemented |
 | `test_experiment_execution.py` | Implemented (speculative and evidence-based execution workflows) |
 | `test_seed_propagation.py` | Implemented |
 | `test_select_model.py` | Implemented (aligned with `Gemma3:4b` default model constants and menu indexing) |
 | `test_streaming.py` | Implemented |
 | `test_narrative_generator.py` | Implemented |
+| `test_parameter_analysis.py` | Implemented |
 | `test_parameters.py` | Implemented (validator, speculative, mapper, and evidence-based parameter tests) |
 | `test_scenarios.py` | Implemented |
+| `test_scenario_repository.py` | Implemented |
+| `test_signal_provenance.py` | Implemented |
 | `test_signals.py` | Implemented |
 | `test_genetic_algorithm.py` | Implemented (unverified end-to-end) |
+| `test_genetic_execution.py` | Implemented (unverified end-to-end) |
+| `test_genetic_pipeline.py` | Implemented (unverified end-to-end) |
 | `test_validation.py` | Implemented |
 
 #### Integration tests
 
 `tests/integration/` contains:
 
-- `test_experiment_parameter_integration.py`
-- `test_full_repository_integration.py`
+* `test_experiment_parameter_integration.py`
+* `test_full_repository_integration.py`
 
 These verify interactions between multiple repositories and application components.
 
@@ -729,23 +747,24 @@ parameter_set_signals
    |
    v
 scenario_signals
+
 ```
 
 #### Testing conventions
 
 Distinguish between:
 
-- Unit tests.
-- Repository tests.
-- Integration tests.
-- External service tests.
-- End-to-end tests.
+* Unit tests.
+* Repository tests.
+* Integration tests.
+* External service tests.
+* End-to-end tests.
 
 Individual repository test results establish component-level correctness, not complete application integration.
 
 The Evolution Repository test suite contains 43 automated tests and currently passes completely.
 
-Testing status must be updated in `OASIOS_IMPLEMENTATION_STATUS.md`.
+Testing status must be updated in `docs/OASIOS_IMPLEMENTATION_STATUS.md`.
 
 ### 3.15. `validation/`
 
@@ -769,7 +788,7 @@ Evaluates whether generated scenario content satisfies defined semantic requirem
 
 Semantic validation may use deterministic checks and LLM-assisted assessment where appropriate.
 
-The current implementation is deterministic only, including detection of prompt echo (parameter assignments and snake\_case identifiers pasted into prose).
+The current implementation is deterministic only, including detection of prompt echo (parameter assignments and snake_case identifiers pasted into prose).
 
 LLM-assisted assessment is not implemented.
 
@@ -783,14 +802,14 @@ Coordinates the validation process.
 
 Its responsibilities include:
 
-- Invoking the appropriate validators.
-- Aggregating validation results.
-- Identifying validation failures.
-- Determining whether targeted correction is appropriate.
-- Enforcing correction-attempt limits.
-- Triggering revalidation after correction.
-- Applying deterministic repair to parameter-derived fields before LLM correction.
-- Recording validation workflow outcomes through `ScenarioRepository`, which persists results and the final status atomically.
+* Invoking the appropriate validators.
+* Aggregating validation results.
+* Identifying validation failures.
+* Determining whether targeted correction is appropriate.
+* Enforcing correction-attempt limits.
+* Triggering revalidation after correction.
+* Applying deterministic repair to parameter-derived fields before LLM correction.
+* Recording validation workflow outcomes through `ScenarioRepository`, which persists results and the final status atomically.
 
 Validation results and correction history should be retained through `ScenarioRepository`.
 
@@ -804,8 +823,8 @@ Scenarios that fail final validation are retained with status `rejected`, togeth
 
 `validation/` depends on:
 
-- `core/`
-- `parameter_engine/` (`ParameterMapper`)
+* `core/`
+* `parameter_engine/` (`ParameterMapper`)
 
 It receives `ScenarioCorrector` and `ScenarioRepository` by injection.
 
@@ -813,18 +832,23 @@ It receives `ScenarioCorrector` and `ScenarioRepository` by injection.
 
 #### Development utilities (project root and `tools/`)
 
-- `calibrate_validation.py` runs reproducible seeds through the generation and validation workflow and writes a report to `reports/`.
-  - Its `--mock` mode uses a synthetic model and writes to `data/calibration_mock.db`.
-  - Its `--cold` mode unloads the model after every request, which makes seeded runs reproducible at an estimated cost of about 9 seconds per scenario (and prevents OOM issues on 16 GB RAM CPU-only machines).
-  - `run_experiment.py` has the same `--cold` option.
-- `ablation_suite.py` provides an interactive menu and CLI runner to execute compact `--cold` signal sensitivity ablations (`--min-relevance`, `--max-signals`, `--signal-classification`) via `run_experiment.py` and print read-only SQLite provenance/depth commentary.
-- `select_model.py` provides interactive CLI selection of Ollama models (with `Gemma3:4b` as primary default).
-- `audit_scenarios.py` re-validates stored scenarios with the current validation rules.
-  - It is read-only.
-  - It writes nothing and calls no LLM.
-- `tools/evaluate_scenario_depth.py` performs read-only evaluation of stored scenario depth and parameter fidelity (defaults to `data/calibration.db` unless passed `data/oasios.db`).
-- `tools/inspect_evidence_provenance.py` inspects `parameter_set_signals` (`influence_weight`) and links `scenario_signals` for evidence runs.
-- `tools/create_oasios.py`, `tools/project_inspector.py`, and `tools/project_structure_verifier.py` provide project scaffolding, inspection, and structure verification utilities.
+* `tools/cli_orchestrator.py` provides an interactive menu and subcommand CLI wired to `data/oasios.db` by default (with `--use-temp` support) for scenario generation, signal ingestion, read-only scenario inspection, and analysis suites.
+* `calibrate_validation.py` runs reproducible seeds through the generation and validation workflow and writes a report to `reports/`.
+* Its `--mock` mode uses a synthetic model and writes to `data/calibration_mock.db`.
+* Its `--cold` mode unloads the model after every request, which makes seeded runs reproducible at an estimated cost of about 9 seconds per scenario (and prevents OOM issues on 16 GB RAM CPU-only machines).
+* `run_experiment.py` has the same `--cold` option.
+
+
+* `ablation_suite.py` provides an interactive menu and CLI runner to execute compact `--cold` signal sensitivity ablations (`--min-relevance`, `--max-signals`, `--signal-classification`) via `run_experiment.py` and print read-only SQLite provenance/depth commentary.
+* `select_model.py` provides interactive CLI selection of Ollama models (with `Gemma3:4b` as primary default).
+* `audit_scenarios.py` re-validates stored scenarios with the current validation rules.
+* It is read-only.
+* It writes nothing and calls no LLM.
+
+
+* `tools/evaluate_scenario_depth.py` performs read-only evaluation of stored scenario depth and parameter fidelity (defaults to `data/calibration.db` unless passed `data/oasios.db`).
+* `tools/inspect_evidence_provenance.py` inspects `parameter_set_signals` (`influence_weight`) and links `scenario_signals` for evidence runs.
+* `tools/create_oasios.py`, `tools/project_inspector.py`, and `tools/project_structure_verifier.py` provide project scaffolding, inspection, and structure verification utilities.
 
 Calibration databases under `data/` are development data and should not be committed.
 
@@ -836,11 +860,11 @@ The proposed `test_results.json` provides machine-readable automated test result
 
 This directory may also contain:
 
-- Test reports.
-- Experiment summaries.
-- Performance measurements.
-- Research exports.
-- Comparative analysis reports.
+* Test reports.
+* Experiment summaries.
+* Performance measurements.
+* Research exports.
+* Comparative analysis reports.
 
 Generated reports should remain distinguishable from manually maintained documentation.
 
@@ -868,14 +892,14 @@ Application orchestration must not duplicate infrastructure, research logic, or 
 
 ### 4.2. Database Access
 
-- Application modules access persistent data through repositories.
-- SQL statements remain inside the database layer.
-- Database Manager provides connection and transaction management.
-- Repositories implement domain-specific persistence operations.
-- Multi-step persistence operations use appropriate transactions.
-- Repository methods return consistent data structures.
-- Database connections are managed externally through dependency injection.
-- Repositories must not independently create or close shared connections.
+* Application modules access persistent data through repositories.
+* SQL statements remain inside the database layer.
+* Database Manager provides connection and transaction management.
+* Repositories implement domain-specific persistence operations.
+* Multi-step persistence operations use appropriate transactions.
+* Repository methods return consistent data structures.
+* Database connections are managed externally through dependency injection.
+* Repositories must not independently create or close shared connections.
 
 ### 4.3. LLM Access
 
@@ -885,9 +909,9 @@ Application modules must not implement independent HTTP communication with Ollam
 
 LLM inference should remain separate from deterministic operations such as:
 
-- Parameter manipulation.
-- Database persistence.
-- Structural validation.
+* Parameter manipulation.
+* Database persistence.
+* Structural validation.
 
 ### 4.4. Configuration
 
@@ -926,9 +950,9 @@ Errors should be handled at appropriate application boundaries without silently 
 
 Repository methods should distinguish between:
 
-- Missing records.
-- Invalid inputs.
-- Database failures.
+* Missing records.
+* Invalid inputs.
+* Database failures.
 
 ### 4.8. Testing
 
@@ -963,7 +987,7 @@ When maintaining the OASIOS architecture:
 15. Distinguish architectural plans from implemented functionality.
 16. Avoid introducing abstractions without a demonstrated requirement.
 17. Maintain Python 3.10+ compatibility.
-18. Keep the three root-level project documents synchronized according to their defined responsibilities.
+18. Keep the three primary project documents synchronized according to their defined responsibilities.
 
 ---
 
@@ -973,21 +997,24 @@ Development priorities are aligned with the current project milestone.
 
 ### 6.1. Immediate Priority
 
-The Scenario Validation System (`validation/`), Signal Intelligence (`signal_intelligence/`), `EvidenceParameterGenerator` / `evidence_based` orchestration with end-to-end provenance (`parameter_engine/evidence_generator.py`, `core/execution_manager.py`, `database/repositories/scenario_repository.py`, `run_experiment.py`), and the cold-start signal ablation runner (`ablation_suite.py`) have been implemented and exercised against local Ollama inference (`qwen2.5:3b` and `Gemma3:4b`).
+End-to-end speculative scenario generation (`Gemma3:4b`) and signal scraping (`seed_records` and `GitHubConnector`) into SQLite have been exercised via `tools/cli_orchestrator.py` against `data/oasios.db`, alongside the Scenario Validation System (`validation/`), Signal Intelligence (`signal_intelligence/`), `EvidenceParameterGenerator` / `evidence_based` orchestration with end-to-end provenance (`parameter_engine/evidence_generator.py`, `core/execution_manager.py`, `database/repositories/scenario_repository.py`, `run_experiment.py`), and the cold-start signal ablation runner (`ablation_suite.py`).
 
-Additionally, `genetic_algorithm/`, `parameter_engine/genetic_generator.py`, and `tests/test_genetic_algorithm.py` have been implemented structurally.
+Additionally, `genetic_algorithm/`, `parameter_engine/genetic_generator.py`, and genetic test files (`tests/test_genetic_algorithm.py`, `tests/test_genetic_execution.py`, `tests/test_genetic_pipeline.py`) have been implemented structurally.
 
-The immediate priority is analyzing parameter-level sensitivity across the `seed=200` cold ablation runs, closing test coverage on scenario-level signal provenance and genetic/orchestration workflows, and expanding signal-filtering ablations across broader connector sources.
+The immediate priority is exercising `evidence_based` runs against populated signals in `data/oasios.db` to verify full `parameter_set_signals` and `scenario_signals` provenance, analyzing parameter-level sensitivity across the `seed=200` cold ablation runs, closing test coverage on scenario-level signal provenance and genetic/orchestration workflows, and expanding signal-filtering ablations across broader connector sources.
 
 **Priority activities:**
 
-- Comparing parameter configurations (`parameters_json`) across the four `seed=200` cold ablation cells in `data/oasios.db`.
-- Adding automated unit/integration tests for:
-  - `ScenarioRepository.link_signals_from_parameter_set`.
-  - `ExecutionManager._propagate_scenario_signals`.
-  - Genetic algorithm integration.
-- Aligning schema/default target arguments in `tools/evaluate_scenario_depth.py` and `tools/inspect_evidence_provenance.py`.
-- Running signal-filtering ablations across expanded connector sources.
+* Running `evidence_based` experiments against ingested signals in `data/oasios.db` and verifying end-to-end provenance links.
+* Comparing parameter configurations (`parameters_json`) across the four `seed=200` cold ablation cells in `data/oasios.db`.
+* Adding automated unit/integration tests for:
+* `ScenarioRepository.link_signals_from_parameter_set`.
+* `ExecutionManager._propagate_scenario_signals`.
+* Genetic algorithm and orchestrator integration.
+
+
+* Aligning schema/default target arguments in `tools/evaluate_scenario_depth.py` and `tools/inspect_evidence_provenance.py`.
+* Running signal-filtering ablations across expanded connector sources.
 
 ### 6.2. Next Functional Milestone
 
@@ -1005,10 +1032,10 @@ Key activities:
 
 ### 6.3. Subsequent Development Priorities
 
-With `EvidenceParameterGenerator`, `evidence_based` execution, end-to-end signal provenance, `ablation_suite.py`, and initial `genetic_algorithm/` + `parameter_engine/genetic_generator.py` modules implemented, remaining architectural priorities are:
+With `EvidenceParameterGenerator`, `evidence_based` execution, end-to-end signal provenance, `ablation_suite.py`, `tools/cli_orchestrator.py`, and initial `genetic_algorithm/` + `parameter_engine/genetic_generator.py` modules implemented, remaining architectural priorities are:
 
 1. Verify and integrate Genetic Algorithm operations (`genetic_algorithm/`) and `parameter_engine/genetic_generator.py` into experiment execution and test suites.
-2. Implement comparative and statistical analysis (`analysis/`).
+2. Expand comparative and statistical analysis (`analysis/`) and automated reporting.
 3. Implement the Streamlit interface (`interface/`).
 4. Implement resource monitoring (`core/resource_manager.py`).
 5. Complete system integration, performance optimization, and reproducibility testing.
