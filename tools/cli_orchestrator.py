@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import secrets
 import sys
 import tempfile
 from pathlib import Path
@@ -94,6 +95,197 @@ def _parse_bool_flag(value: str | None) -> bool | None:
     if low in {"0", "false", "no", "n"}:
         return False
     raise argparse.ArgumentTypeError(f"Invalid boolean value: {value}")
+
+
+def _draw_explicit_seed() -> int:
+    """Draw a concrete positive integer seed so every run remains reproducible."""
+    return secrets.randbelow(899_999) + 100_000
+
+
+def _parse_seeds_spec(spec: str | None, default_seed: int = 200) -> list[int]:
+    if spec is None or not spec.strip():
+        return [default_seed]
+    cleaned = spec.strip().lower()
+    if cleaned in {"random", "rand", "r"}:
+        drawn = _draw_explicit_seed()
+        print(f"[SEED] Drawn explicit random seed: {drawn}")
+        return [drawn]
+    seeds: list[int] = []
+    for token in cleaned.split(","):
+        part = token.strip()
+        if not part:
+            continue
+        if part in {"random", "rand", "r"}:
+            drawn = _draw_explicit_seed()
+            print(f"[SEED] Drawn explicit random seed: {drawn}")
+            seeds.append(drawn)
+        else:
+            seeds.append(int(part))
+    return seeds or [default_seed]
+
+
+def _resolve_single_seed_spec(spec: str | int | None, default_seed: int = 200) -> int:
+    if isinstance(spec, int):
+        return spec
+    return _parse_seeds_spec(spec, default_seed=default_seed)[0]
+
+
+def _fmt_num(val: Any, decimals: int = 3) -> str:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        return "n/a"
+    if isinstance(val, int):
+        return str(val)
+    return f"{val:.{decimals}f}"
+
+
+def _print_signal_digest(
+    *,
+    total_signals: int,
+    evidence_count: int,
+    provenance: dict[str, Any],
+    ablations: dict[str, Any] | None,
+) -> None:
+    print("\n--- Signal & Provenance Digest ---")
+    print(f"Signals in DB: {total_signals} | Evidence parameter records: {evidence_count}")
+    classifications = provenance.get("classifications") or {}
+    if classifications:
+        cls_str = ", ".join(f"{k}={v}" for k, v in sorted(classifications.items()))
+        print(f"Classifications: {cls_str}")
+    rel = provenance.get("relevance") or {}
+    if rel.get("count"):
+        print(
+            f"Relevance (n={rel.get('count')}): mean={_fmt_num(rel.get('mean'))}, "
+            f"min={_fmt_num(rel.get('min'))}, max={_fmt_num(rel.get('max'))}"
+        )
+    weights = provenance.get("influence_weight") or {}
+    w_count = weights.get("count") or 0
+    if w_count > 0:
+        print(
+            f"Influence weight (n={w_count}): mean={_fmt_num(weights.get('mean'))}, "
+            f"sum={_fmt_num(weights.get('sum'))}, range=[{_fmt_num(weights.get('min'))}, {_fmt_num(weights.get('max'))}]"
+        )
+    else:
+        print("Influence weight: 0 linked signals (run evidence_based on populated signals to link weights)")
+    if ablations is not None:
+        runs = ablations.get("runs") or []
+        print(f"Seed ablation runs matched: {len(runs)}")
+
+
+def _print_scenario_digest(report: dict[str, Any]) -> None:
+    print("\n--- Scenario & Regime Analysis Digest ---")
+    filters = report.get("filters") or {}
+    print(
+        f"Scope: seeds={filters.get('seeds')}, cold_only={filters.get('cold_only')}, "
+        f"baseline={filters.get('baseline_method')}"
+    )
+
+    regimes = report.get("regimes") or {}
+    methods_map = regimes.get("methods") or {}
+    if not methods_map:
+        print("No parameter regimes found matching current filters.")
+        return
+
+    for method_name, m_data in methods_map.items():
+        if not isinstance(m_data, dict):
+            continue
+        count = m_data.get("count") or m_data.get("sample_count") or m_data.get("total_count") or "?"
+        print(f"Method [{method_name}]: records={count}")
+
+        num_stats = m_data.get("numeric_summary") or m_data.get("parameters") or {}
+        if isinstance(num_stats, dict):
+            highlights: list[str] = []
+            for key in (
+                "horizon_years",
+                "productivity_multiplier",
+                "alignment_maturity",
+                "deception_risk",
+                "agentic_autonomy",
+            ):
+                stats = num_stats.get(key)
+                if isinstance(stats, dict) and any(k in stats for k in ("mean", "min", "max")):
+                    highlights.append(
+                        f"{key}(min={_fmt_num(stats.get('min'), 2)}, "
+                        f"mean={_fmt_num(stats.get('mean'), 2)}, "
+                        f"max={_fmt_num(stats.get('max'), 2)})"
+                    )
+            if highlights:
+                print("  Numeric params: " + " | ".join(highlights))
+
+        top_tags = m_data.get("top_regime_tags") or m_data.get("regime_tags")
+        if isinstance(top_tags, dict) and top_tags:
+            tag_str = ", ".join(f"{k}({v})" for k, v in list(top_tags.items())[:5])
+            print(f"  Regime tags: {tag_str}")
+        elif isinstance(top_tags, list) and top_tags:
+            print("  Regime tags: " + ", ".join(str(t) for t in top_tags[:5]))
+
+    diversity = report.get("diversity") or {}
+    print(
+        f"Diversity: records={diversity.get('total_record_count', 0)}, "
+        f"metrics={ {k: _fmt_num(v) for k, v in (diversity.get('summary') or {}).items() if isinstance(v, (int, float))} }"
+    )
+
+    novelty = report.get("novelty") or {}
+    scored_count = novelty.get("total_scored_records", 0)
+    print(f"Novelty: scored_records={scored_count}")
+    entries = novelty.get("scores") or novelty.get("records") or novelty.get("ranked") or []
+    if isinstance(entries, list) and entries:
+        top_entries = sorted(
+            [e for e in entries if isinstance(e, dict)],
+            key=lambda item: float(item.get("novelty_score") or item.get("score") or 0.0),
+            reverse=True,
+        )[:3]
+        for item in top_entries:
+            title = item.get("title") or item.get("scenario_title") or item.get("parameter_set_id") or "record"
+            method = item.get("generation_method") or item.get("method") or "?"
+            seed = item.get("random_seed") if item.get("random_seed") is not None else item.get("seed", "?")
+            score = _fmt_num(item.get("novelty_score") if item.get("novelty_score") is not None else item.get("score"))
+            print(f"  Top novelty: {title} [{method}, seed={seed}] -> score={score}")
+
+    evolution = report.get("evolution") or {}
+    evo_agg = evolution.get("aggregate") or {}
+    if evo_agg:
+        print(
+            f"Evolution: runs={evo_agg.get('run_count', 0)}, candidates={evo_agg.get('candidate_count', 0)}, "
+            f"fitness_mean={_fmt_num(evo_agg.get('candidate_fitness_mean'))}, "
+            f"fitness_max={_fmt_num(evo_agg.get('candidate_fitness_max'))}"
+        )
+
+    cohorts = report.get("cohorts") or {}
+    if cohorts:
+        _print_cohort_digest(cohorts)
+
+
+def _print_cohort_digest(result: dict[str, Any]) -> None:
+    print("\n--- Cohort Comparison Digest ---")
+    baseline = result.get("baseline_cohort") or result.get("baseline") or "n/a"
+    cohorts = result.get("cohorts") or result.get("groups") or {}
+    print(f"Baseline cohort: {baseline} | Compared cohorts: {len(cohorts) if isinstance(cohorts, dict) else 0}")
+    if isinstance(cohorts, dict):
+        for name, c_data in cohorts.items():
+            if not isinstance(c_data, dict):
+                continue
+            n_items = c_data.get("count") or c_data.get("record_count") or c_data.get("size") or "?"
+            delta = c_data.get("mean_delta_from_baseline") or c_data.get("delta")
+            delta_str = f" | delta={_fmt_num(delta)}" if isinstance(delta, (int, float)) else ""
+            print(f"  Cohort [{name}]: n={n_items}{delta_str}")
+
+
+def _print_evolution_digest(result: dict[str, Any]) -> None:
+    print("\n--- Evolution Trajectory Digest ---")
+    agg = result.get("aggregate") or {}
+    if agg:
+        print(
+            f"Runs={agg.get('run_count', 0)} | Candidates={agg.get('candidate_count', 0)} | "
+            f"Mean fitness={_fmt_num(agg.get('candidate_fitness_mean'))} | "
+            f"Best fitness={_fmt_num(agg.get('best_fitness_max'))}"
+        )
+    runs = result.get("runs") or []
+    for r in runs[:5]:
+        if isinstance(r, dict):
+            print(
+                f"  Run {r.get('experiment_id', '?')}: seed={r.get('random_seed', r.get('seed', '?'))}, "
+                f"gens={r.get('generation_count', '?')}, best={_fmt_num(r.get('best_fitness'))}"
+            )
 
 
 class _PersistingParameterGenerator:
@@ -201,7 +393,7 @@ def cmd_generate(args: argparse.Namespace) -> None:
             evolution_repository=repos["evolution"],
         )
 
-        seeds = [int(s.strip()) for s in args.seeds.split(",") if s.strip()]
+        seeds = _parse_seeds_spec(args.seeds, default_seed=200)
         methods = [m.strip() for m in args.methods.split(",") if m.strip()]
         runs: list[dict[str, Any]] = []
 
@@ -214,10 +406,11 @@ def cmd_generate(args: argparse.Namespace) -> None:
             )
             for seed in seeds:
                 for idx in range(args.count):
+                    run_seed = seed + idx
                     exp = exp_mgr.create_experiment(
-                        name=f"orch-{method}-seed{seed}-{idx}",
+                        name=f"orch-{method}-seed{run_seed}-{idx}",
                         generation_method=method,
-                        random_seed=seed,
+                        random_seed=run_seed,
                         configuration={"cold": args.cold, "orchestrator": True},
                     )
                     exec_res = exec_mgr.run_experiment(
@@ -229,7 +422,7 @@ def cmd_generate(args: argparse.Namespace) -> None:
                         {
                             "experiment_id": exp["id"],
                             "method": method,
-                            "seed": seed,
+                            "seed": run_seed,
                             "validated": exec_res.validated,
                             "rejected": exec_res.rejected,
                             "errors": exec_res.errors,
@@ -409,6 +602,12 @@ def cmd_analyze_signals(args: argparse.Namespace) -> None:
                 default=str,
             )
         )
+        _print_signal_digest(
+            total_signals=len(all_signals),
+            evidence_count=len(records),
+            provenance=provenance,
+            ablations=ablations,
+        )
     finally:
         _close_db(db)
 
@@ -431,6 +630,7 @@ def cmd_analyze_scenarios(args: argparse.Namespace) -> None:
             "evolution_aggregate": report["evolution"].get("aggregate"),
         }
         print(json.dumps(summary, indent=2, default=str))
+        _print_scenario_digest(report)
     finally:
         _close_db(db)
 
@@ -454,6 +654,7 @@ def cmd_compare_cohorts(args: argparse.Namespace) -> None:
                 default=str,
             )
         )
+        _print_cohort_digest(result)
     finally:
         _close_db(db)
 
@@ -477,6 +678,7 @@ def cmd_analyze_evolution(args: argparse.Namespace) -> None:
                 default=str,
             )
         )
+        _print_evolution_digest(result)
     finally:
         _close_db(db)
 
@@ -484,9 +686,14 @@ def cmd_analyze_evolution(args: argparse.Namespace) -> None:
 def cmd_all(args: argparse.Namespace) -> None:
     """Execute generation, scraping, scenario read, and signal/scenario analysis."""
     target, is_temp = _resolve_db_path(args.db_path, args.use_temp)
+    run_seed = _resolve_single_seed_spec(args.seed, default_seed=200)
+    analysis_seed = args.analysis_seed if getattr(args, "analysis_seed", None) is not None else None
+    analysis_cold_only = (
+        args.analysis_cold_only if getattr(args, "analysis_cold_only", None) is not None else None
+    )
     sub_args = argparse.Namespace(
         methods=args.methods,
-        seeds=str(args.seed),
+        seeds=str(run_seed),
         cold=args.cold,
         count=1,
         scenario_count=args.scenario_count,
@@ -498,8 +705,8 @@ def cmd_all(args: argparse.Namespace) -> None:
         query=args.query,
         max_items=args.max_items,
         limit=5,
-        seed=args.seed,
-        cold_only=args.cold,
+        seed=analysis_seed,
+        cold_only=analysis_cold_only,
     )
     cmd_generate(sub_args)
     cmd_scrape(sub_args)
@@ -510,24 +717,39 @@ def cmd_all(args: argparse.Namespace) -> None:
         target.unlink()
 
 
+def _prompt_seed_args(default_seeds: str = "200") -> list[str]:
+    """Prompt interactively for a seed, comma-separated seeds, or 'random'."""
+    raw = input(
+        f"Seed(s) [Enter={default_seeds}, 'random' for explicit random draw, or e.g. 201,202]: "
+    ).strip()
+    if not raw:
+        return ["--seeds", default_seeds]
+    low = raw.lower()
+    if low in {"random", "rand", "r"}:
+        drawn = _draw_explicit_seed()
+        print(f"[SEED] Drawn explicit random seed: {drawn}")
+        return ["--seeds", str(drawn)]
+    return ["--seeds", raw]
+
+
 def run_interactive_menu(parser: argparse.ArgumentParser) -> None:
     """Interactive numbered menu (1..N) when invoked without CLI subcommands."""
     default_db = str(_default_real_db_path())
-    actions: list[tuple[str, str, list[str]]] = [
-        ("Generate scenarios (real DB, require Ollama)", "generate", ["--db-path", default_db, "--require-ollama"]),
-        ("Scrape signals (real DB, seed records)", "scrape", ["--db-path", default_db]),
-        ("Scrape signals from GitHub (real DB)", "scrape", ["--db-path", default_db, "--github"]),
-        ("Read scenarios from DB", "read-scenarios", ["--db-path", default_db]),
-        ("Analyze signals & provenance", "analyze-signals", ["--db-path", default_db]),
-        ("Analyze scenarios, diversity & novelty", "analyze-scenarios", ["--db-path", default_db]),
-        ("Compare cohorts (baseline: speculative)", "compare-cohorts", ["--db-path", default_db]),
-        ("Analyze evolutionary runs", "analyze-evolution", ["--db-path", default_db]),
-        ("Run full pipeline (real DB, require Ollama)", "all", ["--db-path", default_db, "--require-ollama"]),
+    actions: list[tuple[str, str, list[str], bool]] = [
+        ("Generate scenarios (real DB, require Ollama)", "generate", ["--db-path", default_db, "--require-ollama"], True),
+        ("Scrape signals (real DB, seed records)", "scrape", ["--db-path", default_db], False),
+        ("Scrape signals from GitHub (real DB)", "scrape", ["--db-path", default_db, "--github"], False),
+        ("Read scenarios from DB", "read-scenarios", ["--db-path", default_db], False),
+        ("Analyze signals & provenance", "analyze-signals", ["--db-path", default_db], False),
+        ("Analyze scenarios, diversity & novelty", "analyze-scenarios", ["--db-path", default_db], False),
+        ("Compare cohorts (baseline: speculative)", "compare-cohorts", ["--db-path", default_db], False),
+        ("Analyze evolutionary runs", "analyze-evolution", ["--db-path", default_db], False),
+        ("Run full pipeline (real DB, require Ollama)", "all", ["--db-path", default_db, "--require-ollama"], True),
     ]
 
     while True:
         print("\n=== OASIOS Orchestrator Menu ===")
-        for idx, (label, _, _) in enumerate(actions, start=1):
+        for idx, (label, _, _, _) in enumerate(actions, start=1):
             print(f"  {idx}) {label}")
         print("  0) Exit")
 
@@ -538,7 +760,7 @@ def run_interactive_menu(parser: argparse.ArgumentParser) -> None:
             print("Invalid selection. Enter a number from the menu.")
             continue
 
-        _, subcmd, default_args = actions[int(choice) - 1]
+        _, subcmd, default_args, ask_seed = actions[int(choice) - 1]
         custom_db = input(f"DB path (Enter for {default_db}): ").strip()
         extra_args = list(default_args)
 
@@ -548,6 +770,14 @@ def run_interactive_menu(parser: argparse.ArgumentParser) -> None:
                 extra_args[idx_db + 1] = custom_db
             else:
                 extra_args.extend(["--db-path", custom_db])
+
+        if ask_seed:
+            seed_tokens = _prompt_seed_args("200")
+            if subcmd == "all":
+                # Convert "--seeds <val>" into "--seed <val>" for `all`
+                extra_args.extend(["--seed", seed_tokens[1]])
+            else:
+                extra_args.extend(seed_tokens)
 
         try:
             parsed = parser.parse_args([subcmd, *extra_args])
@@ -563,7 +793,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_gen = sub.add_parser("generate", help="Generate scenarios via ExecutionManager.")
     p_gen.add_argument("--methods", default="speculative")
-    p_gen.add_argument("--seeds", default="200")
+    p_gen.add_argument("--seeds", default="200", help="Comma-separated integer seeds or 'random'.")
     p_gen.add_argument("--count", type=int, default=1)
     p_gen.add_argument("--scenario-count", type=int, default=1)
     p_gen.add_argument("--cold", action="store_true", default=True)
@@ -589,8 +819,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_read.set_defaults(func=cmd_read_scenarios)
 
     p_asig = sub.add_parser("analyze-signals", help="Analyze signal provenance and ablations.")
-    p_asig.add_argument("--seed", type=int, default=200)
-    p_asig.add_argument("--cold-only", type=_parse_bool_flag, default=True)
+    p_asig.add_argument("--seed", type=int, default=None)
+    p_asig.add_argument("--cold-only", type=_parse_bool_flag, default=None)
     p_asig.add_argument("--db-path", default=default_db)
     p_asig.add_argument("--use-temp", action="store_true", default=False)
     p_asig.set_defaults(func=cmd_analyze_signals)
@@ -617,7 +847,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_all = sub.add_parser("all", help="Run generation, scraping, read, and analysis steps.")
     p_all.add_argument("--methods", default="speculative")
-    p_all.add_argument("--seed", type=int, default=200)
+    p_all.add_argument("--seed", default="200", help="Integer seed or 'random'.")
+    p_all.add_argument("--analysis-seed", type=int, default=None)
+    p_all.add_argument("--analysis-cold-only", type=_parse_bool_flag, default=None)
     p_all.add_argument("--scenario-count", type=int, default=1)
     p_all.add_argument("--cold", action="store_true", default=True)
     p_all.add_argument("--require-ollama", dest="require_ollama", action="store_true", default=True)
