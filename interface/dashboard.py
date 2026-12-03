@@ -96,7 +96,7 @@ def run_app(db_path: Optional[str] = None) -> None:
         key="oasios_nav",
     )
 
-    ctx = open_services(db_path=db_path, with_ollama=False)
+    ctx = open_services(db_path=db_path, with_ollama=(page == "Experiments"))
     try:
         if page == "Dashboard":
             render_overview(ctx)

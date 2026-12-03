@@ -1,4 +1,4 @@
-"""Signal exploration and trend visualization view."""
+"""Signal exploration, scraping, and trend visualization view."""
 
 from __future__ import annotations
 
@@ -6,6 +6,14 @@ from collections import Counter
 from typing import Any, Optional
 
 from interface import ServiceContext
+from signal_intelligence.connectors import (
+    ArXivConnector,
+    FeedConnector,
+    GitHubConnector,
+    HuggingFaceConnector,
+)
+from signal_intelligence.scraper import SignalScraper
+from signal_intelligence.signal_manager import SignalIntelligenceManager
 
 
 def load_signals_overview(
@@ -76,11 +84,230 @@ def load_signals_overview(
     }
 
 
+def run_signal_scrape(
+    ctx: ServiceContext,
+    *,
+    source: str = "github",
+    query: str = "AI alignment safety evaluation",
+    feed_urls: Optional[list[str]] = None,
+    max_items: int = 10,
+) -> dict[str, Any]:
+    """Collect and persist signals from a connector or seed records."""
+    scraper = SignalScraper(config=ctx.config, logger_manager=ctx.logger_manager)
+    sig_mgr = SignalIntelligenceManager(
+        database=ctx.database,
+        signal_repository=ctx.signals,
+        parameter_repository=ctx.parameters,
+        scenario_repository=ctx.scenarios,
+        config=ctx.config,
+        logger_manager=ctx.logger_manager,
+        scraper=scraper,
+    )
+
+    source_key = source.strip().lower()
+    if source_key == "seed_records":
+        records_to_process = [
+            {
+                "title": "Frontier AI Oversight Benchmark",
+                "summary": "Evaluation of alignment, safety evals, and capability scaling regimes.",
+                "source": "arxiv",
+                "signal_type": "research",
+            },
+            {
+                "title": "Open Weights Compute Governance Update",
+                "summary": "Policy and compute-threshold tracking across frontier training runs.",
+                "source": "policy_feed",
+                "signal_type": "governance",
+            },
+        ]
+    else:
+        if source_key == "github":
+            connector: Any = GitHubConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
+        elif source_key == "arxiv":
+            connector = ArXivConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
+        elif source_key == "huggingface":
+            connector = HuggingFaceConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
+        elif source_key == "feeds":
+            connector = FeedConnector(
+                feed_urls=feed_urls or [],
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
+        else:
+            raise ValueError(f"Unsupported signal source: {source!r}")
+
+        raw_items = scraper.collect_from_connectors(
+            [connector],
+            query=query,
+            max_items_per_connector=max_items,
+        )
+        records_to_process = [item.to_dict() for item in raw_items]
+
+    result = sig_mgr.process_records(records_to_process, persist=True)
+    return {
+        "source": source_key,
+        "collected_count": result.get("collected_count", 0),
+        "unique_count": result.get("unique_count", 0),
+        "persisted_count": result.get("persisted_count", 0),
+        "near_duplicate_count": result.get("near_duplicate_count", 0),
+        "exact_duplicate_skipped": result.get("exact_duplicate_skipped", 0),
+    }
+
+
+def build_signal_visualizations(data: dict[str, Any]) -> dict[str, Any]:
+    """Build datasets for the 3 signal visualizations."""
+    signals = data.get("signals") or []
+    class_rows = [
+        {"classification": k, "count": v}
+        for k, v in sorted((data.get("classification_counts") or {}).items())
+    ]
+    source_rows = [
+        {"source_name": k, "count": v}
+        for k, v in sorted((data.get("source_counts") or {}).items())
+    ]
+    scatter_rows = [
+        {
+            "title": s.get("title") or s.get("id"),
+            "classification": s.get("classification") or "unclassified",
+            "source_name": s.get("source_name") or "unknown",
+            "relevance_score": float(s.get("relevance_score") or 0.0),
+            "confidence_score": float(s.get("confidence_score") or 0.0),
+        }
+        for s in signals
+    ]
+    return {
+        "classification_distribution": class_rows,
+        "source_breakdown": source_rows,
+        "relevance_confidence_scatter": scatter_rows,
+    }
+
+
+def _render_signal_charts(st: Any, viz: dict[str, Any]) -> None:
+    """Render 3 signal visualizations using Plotly (with Streamlit native fallback)."""
+    try:
+        import plotly.express as px
+    except ImportError:
+        px = None
+
+    c1, c2 = st.columns(2)
+    with c1:
+        st.subheader("1. Classification Distribution")
+        rows = viz["classification_distribution"]
+        if rows:
+            if px is not None:
+                fig = px.bar(rows, x="classification", y="count", color="classification")
+                fig.update_layout(showlegend=False, margin=dict(t=10, b=10))
+                st.plotly_chart(fig, use_container_width=True)
+            else:
+                st.bar_chart({r["classification"]: r["count"] for r in rows})
+        else:
+            st.info("No classification data.")
+
+    with c2:
+        st.subheader("2. Source Breakdown")
+        rows = viz["source_breakdown"]
+        if rows:
+            if px is not None:
+                fig = px.bar(rows, x="source_name", y="count", color="source_name")
+                fig.update_layout(showlegend=False, margin=dict(t=10, b=10))
+                st.plotly_chart(fig, use_container_width=True)
+            else:
+                st.bar_chart({r["source_name"]: r["count"] for r in rows})
+        else:
+            st.info("No source data.")
+
+    st.subheader("3. Relevance vs. Confidence")
+    scatter_rows = viz["relevance_confidence_scatter"]
+    if scatter_rows:
+        if px is not None:
+            fig = px.scatter(
+                scatter_rows,
+                x="relevance_score",
+                y="confidence_score",
+                color="classification",
+                hover_data=["title", "source_name"],
+            )
+            fig.update_layout(margin=dict(t=10, b=10))
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.scatter_chart(
+                scatter_rows,
+                x="relevance_score",
+                y="confidence_score",
+                color="classification",
+            )
+    else:
+        st.info("No signals to plot.")
+
+
 def render(ctx: ServiceContext) -> None:
     """Render the Streamlit Signal Intelligence page."""
     import streamlit as st
 
     st.header("Signal Intelligence")
+
+    with st.expander("Run Signal Scraper", expanded=False):
+        s1, s2, s3 = st.columns(3)
+        with s1:
+            scrape_source = st.selectbox(
+                "Source connector",
+                ["github", "arxiv", "huggingface", "feeds", "seed_records"],
+                key="scrape_source",
+            )
+        with s2:
+            scrape_query = st.text_input(
+                "Search query",
+                value="AI alignment safety evaluation",
+                key="scrape_query",
+            )
+        with s3:
+            max_items = int(
+                st.number_input("Max items", min_value=1, max_value=50, value=10, key="scrape_max")
+            )
+
+        feed_urls_raw = ""
+        if scrape_source == "feeds":
+            feed_urls_raw = st.text_input(
+                "Feed URLs (comma-separated)",
+                value="",
+                key="scrape_feed_urls",
+            )
+
+        if st.button("Scrape & Ingest Signals"):
+            with st.spinner(f"Scraping signals from {scrape_source}..."):
+                try:
+                    feed_urls = [u.strip() for u in feed_urls_raw.split(",") if u.strip()]
+                    scrape_res = run_signal_scrape(
+                        ctx,
+                        source=scrape_source,
+                        query=scrape_query.strip(),
+                        feed_urls=feed_urls or None,
+                        max_items=max_items,
+                    )
+                    st.success(
+                        f"Scraped {scrape_res['collected_count']} items from {scrape_res['source']}: "
+                        f"persisted={scrape_res['persisted_count']}, "
+                        f"near_dups={scrape_res['near_duplicate_count']}, "
+                        f"exact_dups={scrape_res['exact_duplicate_skipped']}"
+                    )
+                except Exception as exc:
+                    st.error(f"Signal scraping failed: {exc}")
 
     baseline = load_signals_overview(ctx)
 
@@ -114,9 +341,8 @@ def render(ctx: ServiceContext) -> None:
     m2.metric("Filtered Signals", data["filtered_count"])
     m3.metric("Distinct Sources", len(data["source_counts"]))
 
-    if data["classification_counts"]:
-        st.subheader("Classification Distribution")
-        st.bar_chart(data["classification_counts"])
+    viz = build_signal_visualizations(data)
+    _render_signal_charts(st, viz)
 
-    st.subheader("Signals")
+    st.subheader("Signals Table")
     st.dataframe(data["signals"], use_container_width=True)

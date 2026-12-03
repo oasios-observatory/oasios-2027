@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any, Optional
 
 from interface import ServiceContext
@@ -14,7 +15,7 @@ def load_scenarios_list(
     method_filter: Optional[str] = None,
     status_filter: Optional[str] = None,
 ) -> list[dict[str, Any]]:
-    """Load scenario summaries filtered by experiment, method, or validation status."""
+    """Load scenario summaries enriched with horizon, narrative depth, and signal counts."""
     if experiment_id and experiment_id != "all":
         scenarios = ctx.scenarios.get_by_experiment(experiment_id)
     elif status_filter and status_filter != "all":
@@ -28,15 +29,27 @@ def load_scenarios_list(
             continue
         if status_filter and status_filter != "all" and sc.get("validation_status") != status_filter:
             continue
+
+        assembled = (sc.get("assembled_data") or {}).get("scenario") or {}
+        horizon = assembled.get("target_horizon_years")
+        emergence = assembled.get("emergence_profile") or {}
+        takeoff_speed = emergence.get("takeoff_speed")
+        narrative_text = sc.get("narrative") or ""
+        linked_signals = len(ctx.scenarios.get_signals(str(sc["id"])))
+
         rows.append(
             {
                 "id": str(sc["id"]),
                 "experiment_id": sc.get("experiment_id"),
                 "parameter_set_id": sc.get("parameter_set_id"),
                 "title": sc.get("title") or "(untitled)",
-                "generation_method": sc.get("generation_method"),
-                "validation_status": sc.get("validation_status"),
+                "generation_method": sc.get("generation_method") or "unknown",
+                "validation_status": sc.get("validation_status") or "pending",
                 "random_seed": sc.get("random_seed"),
+                "target_horizon_years": horizon,
+                "takeoff_speed": takeoff_speed,
+                "narrative_chars": len(narrative_text),
+                "linked_signals": linked_signals,
                 "model_name": sc.get("model_name"),
                 "created_at": sc.get("created_at"),
             }
@@ -56,6 +69,124 @@ def load_scenario_detail(ctx: ServiceContext, scenario_id: str) -> Optional[dict
         "signals": signals,
         "validation_results": validations,
     }
+
+
+def build_scenario_visualizations(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Build datasets for the 3 scenario visualizations."""
+    status_counts: Counter[tuple[str, str]] = Counter()
+    horizon_rows: list[dict[str, Any]] = []
+    depth_rows: list[dict[str, Any]] = []
+
+    for r in rows:
+        method = str(r.get("generation_method") or "unknown")
+        status = str(r.get("validation_status") or "pending")
+        status_counts[(method, status)] += 1
+
+        if isinstance(r.get("target_horizon_years"), (int, float)):
+            horizon_rows.append(
+                {
+                    "title": r.get("title"),
+                    "generation_method": method,
+                    "target_horizon_years": float(r["target_horizon_years"]),
+                    "takeoff_speed": r.get("takeoff_speed") or "unknown",
+                }
+            )
+
+        depth_rows.append(
+            {
+                "title": r.get("title"),
+                "generation_method": method,
+                "narrative_chars": int(r.get("narrative_chars") or 0),
+                "linked_signals": int(r.get("linked_signals") or 0),
+            }
+        )
+
+    status_by_method = [
+        {"generation_method": m, "validation_status": s, "count": cnt}
+        for (m, s), cnt in sorted(status_counts.items())
+    ]
+    return {
+        "status_by_method": status_by_method,
+        "horizon_distribution": horizon_rows,
+        "depth_vs_signals": depth_rows,
+    }
+
+
+def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
+    """Render 3 scenario visualizations using Plotly (with Streamlit native fallback)."""
+    try:
+        import plotly.express as px
+    except ImportError:
+        px = None
+
+    c1, c2 = st.columns(2)
+    with c1:
+        st.subheader("1. Validation Status by Method")
+        status_rows = viz["status_by_method"]
+        if status_rows:
+            if px is not None:
+                fig = px.bar(
+                    status_rows,
+                    x="generation_method",
+                    y="count",
+                    color="validation_status",
+                    barmode="group",
+                )
+                fig.update_layout(margin=dict(t=10, b=10))
+                st.plotly_chart(fig, use_container_width=True)
+            else:
+                agg: dict[str, int] = {}
+                for r in status_rows:
+                    key = f"{r['generation_method']}:{r['validation_status']}"
+                    agg[key] = r["count"]
+                st.bar_chart(agg)
+        else:
+            st.info("No scenario status data.")
+
+    with c2:
+        st.subheader("2. Target Horizon (Years) by Method")
+        horizon_rows = viz["horizon_distribution"]
+        if horizon_rows:
+            if px is not None:
+                fig = px.box(
+                    horizon_rows,
+                    x="generation_method",
+                    y="target_horizon_years",
+                    color="generation_method",
+                    points="all",
+                    hover_data=["title", "takeoff_speed"],
+                )
+                fig.update_layout(showlegend=False, margin=dict(t=10, b=10))
+                st.plotly_chart(fig, use_container_width=True)
+            else:
+                st.bar_chart(
+                    {r["title"][:24]: r["target_horizon_years"] for r in horizon_rows}
+                )
+        else:
+            st.info("No target horizon metadata available.")
+
+    st.subheader("3. Narrative Depth vs. Linked Signals")
+    depth_rows = viz["depth_vs_signals"]
+    if depth_rows:
+        if px is not None:
+            fig = px.scatter(
+                depth_rows,
+                x="linked_signals",
+                y="narrative_chars",
+                color="generation_method",
+                hover_data=["title"],
+            )
+            fig.update_layout(margin=dict(t=10, b=10))
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.scatter_chart(
+                depth_rows,
+                x="linked_signals",
+                y="narrative_chars",
+                color="generation_method",
+            )
+    else:
+        st.info("No scenario depth data.")
 
 
 def render(ctx: ServiceContext) -> None:
@@ -89,11 +220,16 @@ def render(ctx: ServiceContext) -> None:
         method_filter=method_filter,
         status_filter=status_filter,
     )
-    st.dataframe(rows, use_container_width=True)
 
     if not rows:
         st.info("No scenarios match the selected filters.")
         return
+
+    viz = build_scenario_visualizations(rows)
+    _render_scenario_charts(st, viz)
+
+    st.subheader("Scenarios Table")
+    st.dataframe(rows, use_container_width=True)
 
     selected_id = st.selectbox(
         "Inspect scenario",

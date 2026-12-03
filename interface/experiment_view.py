@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from core.execution_manager import ExecutionManager
+from core.ollama_client import OllamaClient
 from interface import ServiceContext
 
 
@@ -45,6 +46,30 @@ def load_experiments_overview(
     return rows
 
 
+def _ensure_ollama_client(
+    ctx: ServiceContext,
+    *,
+    model: Optional[str] = None,
+    cold: bool = False,
+) -> OllamaClient:
+    """Ensure an OllamaClient is attached to ctx and experiment_manager."""
+    desired_keep_alive = 0 if cold else None
+    client = ctx.ollama_client
+    if client is None or (model and getattr(client, "model", None) != model):
+        client = OllamaClient(
+            config=ctx.config,
+            logger_manager=ctx.logger_manager,
+            model=model,
+            keep_alive=desired_keep_alive,
+        )
+        ctx.ollama_client = client
+    elif cold:
+        client.keep_alive = 0
+
+    ctx.experiment_manager.ollama_client = client
+    return client
+
+
 def create_and_run_experiment(
     ctx: ServiceContext,
     *,
@@ -53,6 +78,8 @@ def create_and_run_experiment(
     scenario_count: int = 1,
     random_seed: Optional[int] = 200,
     description: Optional[str] = None,
+    model: Optional[str] = None,
+    cold: bool = False,
     population_size: Optional[int] = None,
     generations: Optional[int] = None,
     min_relevance: Optional[float] = None,
@@ -61,17 +88,22 @@ def create_and_run_experiment(
     require_ollama: bool = True,
 ) -> dict[str, Any]:
     """Create an experiment and execute it through ExecutionManager."""
+    if require_ollama:
+        _ensure_ollama_client(ctx, model=model, cold=cold)
+
     exp = ctx.experiment_manager.create_experiment(
         name=name,
         generation_method=generation_method,
         description=description,
         random_seed=random_seed,
+        configuration={"cold": cold, "ui": True},
     )
     executor = ExecutionManager(ctx.experiment_manager)
     result = executor.run_experiment(
         str(exp["id"]),
         scenario_count=scenario_count,
         require_ollama=require_ollama,
+        model=model,
         population_size=population_size,
         generations=generations,
         min_relevance=min_relevance,
@@ -116,13 +148,25 @@ def render(ctx: ServiceContext) -> None:
 
     with st.expander("Create & Run Experiment"):
         name = st.text_input("Experiment name", value="UI Experiment")
-        method = st.selectbox(
-            "Generation method",
-            ["speculative", "evidence_based", "genetic"],
-            key="new_exp_method",
-        )
-        seed = st.number_input("Base random seed", min_value=0, value=200, step=1)
-        count = st.number_input("Scenario count", min_value=1, max_value=20, value=1, step=1)
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            method = st.selectbox(
+                "Generation method",
+                ["speculative", "evidence_based", "genetic"],
+                key="new_exp_method",
+            )
+        with c2:
+            seed = st.number_input("Base random seed", min_value=0, value=200, step=1)
+        with c3:
+            count = st.number_input("Scenario count", min_value=1, max_value=20, value=1, step=1)
+
+        default_model = str(ctx.config.get("ollama.model", "Gemma3:4b"))
+        m1, m2 = st.columns(2)
+        with m1:
+            model_name = st.text_input("Ollama model", value=default_model)
+        with m2:
+            cold = st.checkbox("Cold start (keep_alive=0)", value=True)
+
         description = st.text_area("Description (optional)", value="")
 
         pop_size = None
@@ -141,26 +185,28 @@ def render(ctx: ServiceContext) -> None:
             sig_class = sig_class_raw.strip() or None
 
         if st.button("Run Experiment"):
-            if ctx.ollama_client is None:
-                st.warning("Ollama client is not initialized; running with require_ollama=False.")
-            try:
-                outcome = create_and_run_experiment(
-                    ctx,
-                    name=name,
-                    generation_method=method,
-                    scenario_count=int(count),
-                    random_seed=int(seed),
-                    description=description or None,
-                    population_size=pop_size,
-                    generations=gens,
-                    min_relevance=min_rel,
-                    max_signals=max_sig,
-                    classification=sig_class,
-                    require_ollama=ctx.ollama_client is not None,
-                )
-                st.success(
-                    f"Completed {outcome['experiment_id']}: "
-                    f"validated={outcome['validated']}, rejected={outcome['rejected']}, errors={outcome['errors']}"
-                )
-            except Exception as exc:
-                st.error(f"Execution failed: {exc}")
+            with st.spinner("Running experiment via Ollama..."):
+                try:
+                    outcome = create_and_run_experiment(
+                        ctx,
+                        name=name,
+                        generation_method=method,
+                        scenario_count=int(count),
+                        random_seed=int(seed),
+                        description=description or None,
+                        model=model_name.strip() or None,
+                        cold=bool(cold),
+                        population_size=pop_size,
+                        generations=gens,
+                        min_relevance=min_rel,
+                        max_signals=max_sig,
+                        classification=sig_class,
+                        require_ollama=True,
+                    )
+                    st.success(
+                        f"Completed {outcome['experiment_id']}: "
+                        f"validated={outcome['validated']}, rejected={outcome['rejected']}, "
+                        f"errors={outcome['errors']} ({outcome['duration_seconds']:.1f}s)"
+                    )
+                except Exception as exc:
+                    st.error(f"Execution failed: {exc}")
