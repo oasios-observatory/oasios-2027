@@ -183,11 +183,72 @@ class Database:
                 "PRAGMA foreign_keys = ON"
             )
 
+            self.migrate()
+
         except (sqlite3.Error, OSError) as exc:
 
             raise DatabaseError(
                 f"Database initialization failed: {exc}"
             ) from exc
+
+
+    def get_schema_version(self) -> int:
+        """Return highest applied migration version, or 0 if unversioned."""
+        connection = self._require_connection()
+        row = connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='schema_migrations'"
+        ).fetchone()
+        if row is None:
+            return 0
+        ver_row = connection.execute(
+            "SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations"
+        ).fetchone()
+        return int(ver_row["v"]) if ver_row is not None else 0
+
+    def migrate(self, migrations_dir: Optional[str | Path] = None) -> list[int]:
+        """Apply pending numbered SQL migrations in-place without data loss."""
+        connection = self._require_connection()
+        mig_root = (
+            Path(migrations_dir)
+            if migrations_dir is not None
+            else Path(__file__).resolve().parent / "migrations"
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS schema_migrations (
+                version INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+            )
+            """
+        )
+        if not mig_root.exists():
+            return []
+
+        applied_rows = connection.execute("SELECT version FROM schema_migrations").fetchall()
+        applied = {int(r["version"]) for r in applied_rows}
+
+        candidates: list[tuple[int, Path]] = []
+        for sql_file in sorted(mig_root.glob("*.sql")):
+            prefix = sql_file.stem.split("_", 1)[0]
+            if prefix.isdigit():
+                candidates.append((int(prefix), sql_file))
+        candidates.sort(key=lambda item: item[0])
+
+        newly_applied: list[int] = []
+        for version, sql_file in candidates:
+            if version in applied:
+                continue
+            sql_text = sql_file.read_text(encoding="utf-8")
+            # executescript commits any open transaction first, then runs statements atomically
+            connection.executescript(sql_text)
+            connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute(
+                "INSERT INTO schema_migrations (version, name) VALUES (?, ?)",
+                (version, sql_file.name),
+            )
+            newly_applied.append(version)
+        return newly_applied
 
     # --------------------------------------------------------
     # QUERY EXECUTION

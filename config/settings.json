@@ -26,5 +26,20 @@
         "enabled": true,
         "strength": 1.0,
         "categorical_overrides": true
+    },
+    "llm": {
+        "provider": "ollama",
+        "timeout_seconds": 120.0,
+        "max_tokens_budget": 0,
+        "vllm": {
+            "base_url": "http://localhost:8000/v1",
+            "model": "Gemma3:4b",
+            "api_key_env": "VLLM_API_KEY"
+        },
+        "openai_api": {
+            "base_url": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "api_key_env": "OPENAI_API_KEY"
+        }
     }
 }

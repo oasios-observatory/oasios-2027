@@ -371,6 +371,90 @@ class ExecutionManager:
         }
         return sorted_pop, sorted_scores, pool_meta
 
+    @property
+    def database(self) -> Any:
+        return getattr(self.experiment_manager, "database", None)
+
+    def _can_transact(self) -> bool:
+        db = self.database
+        if db is None or not hasattr(db, "transaction"):
+            return False
+        conn = getattr(db, "connection", None)
+        if conn is None:
+            return False
+        return not bool(getattr(conn, "in_transaction", False))
+
+    def _ensure_checkpoints_table(self) -> None:
+        db = self.database
+        if db is None or not hasattr(db, "execute"):
+            return
+        try:
+            db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS run_checkpoints (
+                    experiment_id TEXT NOT NULL,
+                    scenario_index INTEGER NOT NULL,
+                    seed INTEGER,
+                    parameter_set_id TEXT,
+                    scenario_id TEXT,
+                    status TEXT NOT NULL,
+                    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+                    PRIMARY KEY (experiment_id, scenario_index)
+                )
+                """
+            )
+        except Exception:
+            pass
+
+    def _completed_checkpoint_indices(self, experiment_id: str) -> set[int]:
+        db = self.database
+        if db is None or not hasattr(db, "fetchall"):
+            return set()
+        self._ensure_checkpoints_table()
+        try:
+            rows = db.fetchall(
+                """
+                SELECT scenario_index FROM run_checkpoints
+                WHERE experiment_id = ? AND status IN ('validated', 'rejected')
+                """,
+                (experiment_id,),
+            )
+            return {int(r["scenario_index"]) for r in rows}
+        except Exception:
+            return set()
+
+    def _record_checkpoint(
+        self,
+        *,
+        experiment_id: str,
+        index: int,
+        seed: Optional[int],
+        parameter_set_id: Optional[str],
+        scenario_id: Optional[str],
+        status: str,
+    ) -> None:
+        db = self.database
+        if db is None or not hasattr(db, "execute"):
+            return
+        self._ensure_checkpoints_table()
+        try:
+            db.execute(
+                """
+                INSERT INTO run_checkpoints (
+                    experiment_id, scenario_index, seed, parameter_set_id, scenario_id, status
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(experiment_id, scenario_index) DO UPDATE SET
+                    seed = excluded.seed,
+                    parameter_set_id = excluded.parameter_set_id,
+                    scenario_id = excluded.scenario_id,
+                    status = excluded.status,
+                    updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+                """,
+                (experiment_id, index, seed, parameter_set_id, scenario_id, status),
+            )
+        except Exception:
+            pass
+
     def _run_one(
         self,
         *,
@@ -387,7 +471,9 @@ class ExecutionManager:
         started = time.monotonic()
         seed = base_seed + index if base_seed is not None else None
         param_set_id: Optional[str] = None
-        try:
+
+        def _execute_candidate() -> tuple[Optional[str], Optional[str], str, Optional[Exception]]:
+            nonlocal param_set_id
             gen_version = getattr(parameter_generator, "VERSION", "0.1.0")
             gen_class = type(parameter_generator).__name__
 
@@ -493,7 +579,16 @@ class ExecutionManager:
             if max_correction_attempts is not None:
                 scen_kwargs["max_correction_attempts"] = max_correction_attempts
 
-            scen_record = scenario_gen.generate_scenario_from_parameters(**scen_kwargs)
+            try:
+                scen_record = scenario_gen.generate_scenario_from_parameters(**scen_kwargs)
+            except (ScenarioGenerationError, EngineScenarioGenerationError) as exc:
+                return (
+                    str(param_set_id),
+                    getattr(exc, "scenario_id", None),
+                    OUTCOME_REJECTED,
+                    exc,
+                )
+
             scen_id = (
                 scen_record["id"]
                 if isinstance(scen_record, dict)
@@ -521,34 +616,44 @@ class ExecutionManager:
                 if str(status).lower() == "rejected"
                 else OUTCOME_VALIDATED
             )
+            return (
+                str(param_set_id),
+                str(scen_id) if scen_id is not None else None,
+                outcome,
+                None,
+            )
+
+        try:
+            if self._can_transact():
+                with self.database.transaction():
+                    p_id, s_id, outcome, rejected_exc = _execute_candidate()
+            else:
+                p_id, s_id, outcome, rejected_exc = _execute_candidate()
+
             return ScenarioRunResult(
                 index=index,
                 seed=seed,
                 outcome=outcome,
                 duration_seconds=round(time.monotonic() - started, 4),
-                parameter_set_id=str(param_set_id),
-                scenario_id=str(scen_id) if scen_id is not None else None,
-            )
-        except (ScenarioGenerationError, EngineScenarioGenerationError) as exc:
-            return ScenarioRunResult(
-                index=index,
-                seed=seed,
-                outcome=OUTCOME_REJECTED,
-                duration_seconds=round(time.monotonic() - started, 4),
-                parameter_set_id=str(param_set_id) if param_set_id is not None else None,
-                scenario_id=getattr(exc, "scenario_id", None),
-                error=str(exc),
+                parameter_set_id=p_id,
+                scenario_id=s_id,
+                error=str(rejected_exc) if rejected_exc is not None else None,
             )
         except KeyboardInterrupt:
             raise
         except Exception as exc:  # noqa: BLE001
+            orig = (
+                exc.__cause__
+                if type(exc).__name__ == "DatabaseTransactionError" and exc.__cause__ is not None
+                else exc
+            )
             return ScenarioRunResult(
                 index=index,
                 seed=seed,
                 outcome=OUTCOME_ERROR,
                 duration_seconds=round(time.monotonic() - started, 4),
                 parameter_set_id=str(param_set_id) if param_set_id is not None else None,
-                error=f"{type(exc).__name__}: {exc}",
+                error=f"{type(orig).__name__}: {orig}",
             )
 
     def run_speculative_experiment(
@@ -589,6 +694,7 @@ class ExecutionManager:
         generations: Optional[int] = None,
         evidence_options: Optional[dict[str, Any]] = None,
         genetic_pool: Optional[tuple[list[dict[str, Any]], list[float], dict[str, Any]]] = None,
+        resume: bool = True,
         on_start: Optional[Callable[[int, Optional[int]], None]] = None,
         on_result: Optional[Callable[[ScenarioRunResult], None]] = None,
     ) -> ExecutionResult:
@@ -630,7 +736,15 @@ class ExecutionManager:
             else getattr(exp, "random_seed", None)
         )
 
-        if hasattr(self.experiment_manager, "start_experiment"):
+        exp_status = (
+            (exp.get("status") if isinstance(exp, dict) else getattr(exp, "status", "created"))
+            or "created"
+        )
+        completed_for_exp = self._completed_checkpoint_indices(experiment_id) if resume else set()
+        if resume and exp_status in ("failed", "cancelled", "running") and completed_for_exp:
+            if exp_status in ("failed", "cancelled") and hasattr(self.experiment_manager, "experiments"):
+                self.experiment_manager.experiments.update_status(experiment_id, "running")
+        elif hasattr(self.experiment_manager, "start_experiment"):
             self.experiment_manager.start_experiment(experiment_id)
 
         if ollama_client is not None and hasattr(ollama_client, "ensure_cold_start"):
@@ -669,6 +783,9 @@ class ExecutionManager:
         results: list[ScenarioRunResult] = []
         consecutive_errors = 0
 
+        completed_indices = (
+            self._completed_checkpoint_indices(experiment_id) if resume else set()
+        )
         self.resource_manager.snapshot("run_start")
         try:
             for offset in range(scenario_count):
@@ -683,6 +800,8 @@ class ExecutionManager:
                     except Exception:
                         pass
                 idx = start_index + offset
+                if idx in completed_indices:
+                    continue
                 seed = base_seed + idx if base_seed is not None else None
                 if on_start is not None:
                     on_start(idx, seed)
@@ -699,6 +818,15 @@ class ExecutionManager:
                     candidate_pos=offset,
                 )
                 results.append(res)
+                if res.outcome in (OUTCOME_VALIDATED, OUTCOME_REJECTED):
+                    self._record_checkpoint(
+                        experiment_id=experiment_id,
+                        index=idx,
+                        seed=seed,
+                        parameter_set_id=res.parameter_set_id,
+                        scenario_id=res.scenario_id,
+                        status=res.outcome,
+                    )
 
                 if on_result is not None:
                     on_result(res)

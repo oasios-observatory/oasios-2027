@@ -59,7 +59,7 @@ project_state:
 - unified_main_entrypoint
 
   testing:
-    latest_full_suite: "747 passed, 1 skipped, 0 failed (sandbox runner, 2026-12-04)"
+    latest_full_suite: "752 passed, 1 skipped, 0 failed (sandbox runner, 2026-12-04)"
     historical_full_suite: "701 passed, 1 skipped (243.78s, 2026-12-01)"
     scenario_repository: "101 passed (63.51s, 2026-12-01)"
     genetic_pipeline: "3 passed (0.27s, 2026-12-01)"
@@ -120,7 +120,7 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 | --- | --- | --- | --- |
 | Orchestrator full pipeline on `data/oasios.db` (`tools/cli_orchestrator.py` option `9`) | `1/1 validated` (`201.24s` inf.; `2` seed signals persisted; `14` exps / `22` scenarios read) | Verified (`Gemma3:4b`, `seed=200`, `speculative`, exp `546d5577-0fbb-43dc-9bd1-80c72f361d11`, scenario `bc017b37-5851-402d-9680-4f073ea5567c`, `0` errors) | `2026-12-03` |
 | Orchestrator live GitHub scrape on `data/oasios.db` (`tools/cli_orchestrator.py` option `3`) | `20/20 persisted` (`0.388s`, `0` duplicates) | Verified (`query="AI alignment safety evaluation"`, `temp=false`) | `2026-12-03` |
-| Latest full test suite (`tests/` + `tests/integration/`) | `747 passed, 1 skipped, 0 failed` | **GREEN** (sandbox `pytest`-compatible runner; includes `test_cli_orchestrator.py`, `test_interface.py`, `test_resource_manager.py`, `test_main_entrypoint.py`, and `SignalClassifier` delta tests) | `2026-12-04` |
+| Latest full test suite (`tests/` + `tests/integration/`) | `752 passed, 1 skipped, 0 failed` | **GREEN** (sandbox `pytest`-compatible runner; includes `test_cli_orchestrator.py`, `test_interface.py`, `test_resource_manager.py`, `test_main_entrypoint.py`, and `SignalClassifier` delta tests) | `2026-12-04` |
 | Historical full `pytest` suite | `701 passed, 1 skipped` (`243.78s`) | Historical baseline | `2026-12-01` |
 | Scenario Repository (`tests/test_scenario_repository.py`) | `101 passed` (`63.51s`) | Verified (`DatabaseError` wrapping `sqlite3.IntegrityError`, idempotent `add_signal`, `link_signals_from_parameter_set`) | `2026-12-01` |
 | Genetic Pipeline (`tests/test_genetic_pipeline.py`) | `3 passed` (`0.27s`) | Verified (deterministic operators, seed replay, multi-generation stepping) | `2026-12-01` |
@@ -182,7 +182,7 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 
 # 6. Known Limitations
 
-* **Testing:** `747 passed, 1 skipped, 0 failed` in sandbox verification (`tests/test_connectors.py` live arXiv check is opt-in).
+* **Testing:** `752 passed, 1 skipped, 0 failed` in sandbox verification (`tests/test_connectors.py` live arXiv check is opt-in).
 * **Scenario & provenance:** `InformationExtractor` and `ScenarioCorrector` are wired into `ScenarioGenerator`; `model_version` is recorded as `latest` unless configured otherwise; validation/correction history lives in `final` `execution_metadata`.
 * **Execution & hardware:** Failure after persisting a `parameter_set` leaves an orphaned parameter set without a `scenario`; reruns require manual `start_index`; `ExperimentManager.run_experiment` does not catch `KeyboardInterrupt` (handled in `ExecutionManager`); deterministic narrative replay requires `--cold` (`keep_alive=0`); CPU/RAM telemetry is unrecorded.
 * **Connectors & analysis:** Live verification covers `arXiv` and `GitHubConnector` (Hugging Face and feeds remain offline/fixture-tested); `analysis/` and `interface/` are implemented and tested against `data/fixture_oasios.db` and `data/oasios.db`.

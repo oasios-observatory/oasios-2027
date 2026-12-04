@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from core.execution_manager import ExecutionManager
+from analysis.statistical_runner import run_statistical_comparison
 from core.resource_manager import ResourceManager
 from interface import open_services
 from interface.signal_view import run_signal_scrape
@@ -52,6 +53,11 @@ def _build_parser() -> argparse.ArgumentParser:
     # analyze
     p_analyze = sub.add_parser("analyze", help="Run read-only comparative and provenance analysis.")
     p_analyze.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    # stats
+    p_stats = sub.add_parser("stats", help="Run statistical comparison (CIs, effect sizes, permutation tests).")
+    p_stats.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    p_stats.add_argument("--baseline", default="speculative", help="Baseline generation method.")
 
     # run
     p_run = sub.add_parser("run", help="Create and execute an OASIOS experiment.")
@@ -159,6 +165,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         ctx = open_services(db_path=args.db_path, with_ollama=False)
         try:
             report = ctx.analysis_manager.run_full_report()
+            print(json.dumps(report, indent=2, default=str))
+            return 0
+        finally:
+            ctx.close()
+
+    if args.command == "stats":
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            report = run_statistical_comparison(
+                ctx.experiments,
+                ctx.parameters,
+                ctx.signals,
+                ctx.scenarios,
+                baseline_method=args.baseline,
+            )
             print(json.dumps(report, indent=2, default=str))
             return 0
         finally:

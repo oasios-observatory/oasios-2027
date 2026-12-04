@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from collections import Counter
-from typing import Any, Optional
+from pathlib import Path
+from typing import Any, Optional, Sequence
 
 from interface import ServiceContext
 from signal_intelligence.connectors import (
@@ -16,6 +18,95 @@ from signal_intelligence.scraper import SignalScraper
 from signal_intelligence.signal_analyzer import SignalAnalyzer
 from signal_intelligence.signal_manager import SignalIntelligenceManager
 from signal_intelligence.trend_detector import TrendDetector
+
+
+
+_DEFAULT_FEEDS_PATH = Path(__file__).resolve().parent.parent / "config" / "feeds.json"
+
+
+def load_feed_catalog(feeds_path: Optional[Path] = None) -> dict[str, Any]:
+    """Load categorized RSS/web feed presets and sources from config/feeds.json."""
+    path = Path(feeds_path) if feeds_path is not None else _DEFAULT_FEEDS_PATH
+    if not path.exists():
+        return {"category": "AI_AGI_ASI", "description": "", "presets": {"Custom URLs Only": []}, "sources": []}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        return {"category": "AI_AGI_ASI", "description": "", "presets": {"Custom URLs Only": []}, "sources": []}
+    return data
+
+
+def save_custom_feed(
+    name: str,
+    url: str,
+    focus: Sequence[str] = (),
+    preset: str = "Custom Feeds",
+    feeds_path: Optional[Path] = None,
+) -> dict[str, Any]:
+    """Add or update a custom feed in config/feeds.json so it persists in the menu."""
+    clean_name = str(name or "").strip()
+    clean_url = str(url or "").strip()
+    if not clean_name or not clean_url:
+        raise ValueError("Both feed name and URL are required.")
+
+    path = Path(feeds_path) if feeds_path is not None else _DEFAULT_FEEDS_PATH
+    catalog = load_feed_catalog(path)
+    sources = list(catalog.get("sources") or [])
+    focus_list = [str(f).strip() for f in focus if str(f).strip()]
+
+    existing = next((s for s in sources if s.get("name") == clean_name or s.get("url") == clean_url), None)
+    entry = {"name": clean_name, "url": clean_url, "focus": focus_list}
+    if existing is not None:
+        existing.update(entry)
+    else:
+        sources.append(entry)
+    catalog["sources"] = sources
+
+    presets = dict(catalog.get("presets") or {})
+    for target_preset in ("All AI_AGI_ASI Sources", preset):
+        if target_preset:
+            plist = list(presets.get(target_preset) or [])
+            if clean_name not in plist:
+                plist.append(clean_name)
+            presets[target_preset] = plist
+    catalog["presets"] = presets
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+    return entry
+
+
+def resolve_preset_feed_urls(
+    preset_name: str,
+    *,
+    selected_sources: Optional[Sequence[str]] = None,
+    custom_urls: Optional[Sequence[str]] = None,
+    catalog: Optional[dict[str, Any]] = None,
+) -> list[str]:
+    """Resolve deduplicated feed URLs from a preset, selected source names, and custom URLs."""
+    cat = catalog if catalog is not None else load_feed_catalog()
+    by_name = {
+        str(s["name"]): str(s["url"])
+        for s in (cat.get("sources") or [])
+        if isinstance(s, dict) and s.get("name") and s.get("url")
+    }
+    if selected_sources is not None:
+        names = list(selected_sources)
+    else:
+        names = list((cat.get("presets") or {}).get(preset_name) or [])
+
+    urls: list[str] = []
+    seen: set[str] = set()
+    for name in names:
+        u = by_name.get(str(name))
+        if u and u not in seen:
+            seen.add(u)
+            urls.append(u)
+    for raw_u in custom_urls or ():
+        u = str(raw_u).strip()
+        if u and u not in seen:
+            seen.add(u)
+            urls.append(u)
+    return urls
 
 
 def load_signals_overview(
@@ -301,18 +392,78 @@ def render(ctx: ServiceContext) -> None:
                 st.number_input("Max items", min_value=1, max_value=50, value=10, key="scrape_max")
             )
 
-        feed_urls_raw = ""
+        resolved_feed_urls: list[str] = []
         if scrape_source == "feeds":
-            feed_urls_raw = st.text_input(
-                "Feed URLs (comma-separated)",
+            catalog = load_feed_catalog()
+            if catalog.get("description"):
+                st.caption(f"**{catalog.get('category', 'AI_AGI_ASI')}**: {catalog['description']}")
+            presets = catalog.get("presets") or {"Custom URLs Only": []}
+            preset_names = list(presets.keys())
+            default_preset_idx = preset_names.index("Frontier Labs") if "Frontier Labs" in preset_names else 0
+            selected_preset = st.selectbox(
+                "Topic / Source Preset",
+                preset_names,
+                index=default_preset_idx,
+                key="scrape_feed_preset",
+            )
+            all_sources = catalog.get("sources") or []
+            source_labels = {
+                str(s["name"]): f"{s['name']} ({', '.join(s.get('focus') or [])})"
+                for s in all_sources
+                if isinstance(s, dict) and s.get("name")
+            }
+            all_names = list(source_labels.keys())
+            preset_defaults = [n for n in (presets.get(selected_preset) or []) if n in source_labels]
+            selected_names = st.multiselect(
+                "Sources to scrape",
+                options=all_names,
+                default=preset_defaults,
+                format_func=lambda n: source_labels.get(n, n),
+                key="scrape_feed_sources",
+            )
+            feed_urls_raw = st.text_area(
+                "Additional / Custom Feed URLs (comma or newline separated)",
                 value="",
+                height=68,
                 key="scrape_feed_urls",
             )
+            custom_list = [
+                u.strip()
+                for part in feed_urls_raw.splitlines()
+                for u in part.split(",")
+                if u.strip()
+            ]
+            resolved_feed_urls = resolve_preset_feed_urls(
+                selected_preset,
+                selected_sources=selected_names,
+                custom_urls=custom_list,
+                catalog=catalog,
+            )
+
+            with st.container():
+                st.caption("Add a new RSS/Atom/web feed to save it into the preset menu:")
+                af1, af2, af3 = st.columns([2, 3, 2])
+                with af1:
+                    new_feed_name = st.text_input("New feed name", key="new_feed_name")
+                with af2:
+                    new_feed_url = st.text_input("New feed URL", key="new_feed_url")
+                with af3:
+                    new_feed_focus = st.text_input("Focus tags (comma-separated)", key="new_feed_focus")
+                if st.button("Add Feed to Presets", key="add_feed_btn"):
+                    try:
+                        added = save_custom_feed(
+                            new_feed_name,
+                            new_feed_url,
+                            focus=[t.strip() for t in new_feed_focus.split(",") if t.strip()],
+                        )
+                        st.success(f"Added feed '{added['name']}' ({added['url']}) to config/feeds.json.")
+                    except Exception as exc:
+                        st.error(f"Could not add feed: {exc}")
 
         if st.button("Scrape & Ingest Signals"):
             with st.spinner(f"Scraping signals from {scrape_source}..."):
                 try:
-                    feed_urls = [u.strip() for u in feed_urls_raw.split(",") if u.strip()]
+                    feed_urls = resolved_feed_urls
                     scrape_res = run_signal_scrape(
                         ctx,
                         source=scrape_source,

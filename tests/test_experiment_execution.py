@@ -418,7 +418,7 @@ class TestOutcomes:
         assert all(r.outcome == "error" for r in info.value.results)
         assert "ollama unavailable" in str(info.value)
         assert status_of(experiments, experiment) == "failed"
-        assert ParameterRepository(database).count(experiment_id=str(experiment["id"])) == 2
+        assert ParameterRepository(database).count(experiment_id=str(experiment["id"])) == 0
         assert ScenarioRepository(database).count(experiment_id=str(experiment["id"])) == 0
 
     def test_isolated_errors_do_not_abort(self, executor, experiments, experiment):
