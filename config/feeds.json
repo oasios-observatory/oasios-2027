@@ -1,0 +1,221 @@
+{
+  "category": "AI_AGI_ASI",
+  "description": "Weak signals for AI capability breakthroughs, AGI emergence, superintelligence, AI autonomy, alignment and technological discontinuities.",
+  "presets": {
+    "All AI_AGI_ASI Sources": [
+      "OpenAI",
+      "Google DeepMind",
+      "Google Research",
+      "Anthropic Alignment",
+      "Hugging Face",
+      "Alignment Forum",
+      "LessWrong",
+      "MIRI",
+      "Epoch AI",
+      "METR",
+      "Apollo Research",
+      "Redwood Research",
+      "arXiv AI",
+      "arXiv Machine Learning",
+      "arXiv NLP",
+      "Berkeley AI Research",
+      "Simon Willison",
+      "MIT Technology Review AI",
+      "The Decoder",
+      "TechCrunch AI",
+      "MarkTechPost",
+      "MIT News AI",
+      "NVIDIA",
+      "Microsoft Research",
+      "Future of Life Institute",
+      "Stanford HAI",
+      "Centre for the Governance of AI",
+      "UK AI Security Institute"
+    ],
+    "Frontier Labs": [
+      "OpenAI",
+      "Google DeepMind",
+      "Google Research",
+      "Anthropic Alignment",
+      "Hugging Face",
+      "Microsoft Research",
+      "NVIDIA"
+    ],
+    "Alignment & Safety Research": [
+      "Anthropic Alignment",
+      "Alignment Forum",
+      "LessWrong",
+      "MIRI",
+      "METR",
+      "Apollo Research",
+      "Redwood Research"
+    ],
+    "Academic & Technical Feeds": [
+      "arXiv AI",
+      "arXiv Machine Learning",
+      "arXiv NLP",
+      "Berkeley AI Research",
+      "Epoch AI",
+      "Simon Willison",
+      "MIT News AI"
+    ],
+    "AI Industry & Compute": [
+      "MIT Technology Review AI",
+      "The Decoder",
+      "TechCrunch AI",
+      "MarkTechPost",
+      "NVIDIA",
+      "Hugging Face"
+    ],
+    "Governance & Existential Risk": [
+      "Future of Life Institute",
+      "Stanford HAI",
+      "Centre for the Governance of AI",
+      "UK AI Security Institute",
+      "MIRI"
+    ],
+    "Custom URLs Only": []
+  },
+  "sources": [
+    {
+      "name": "OpenAI",
+      "url": "https://openai.com/news/rss.xml",
+      "focus": ["frontier_models", "AGI", "capabilities"]
+    },
+    {
+      "name": "Google DeepMind",
+      "url": "https://deepmind.google/blog/rss.xml",
+      "focus": ["AGI", "scientific_breakthroughs", "frontier_research"]
+    },
+    {
+      "name": "Google Research",
+      "url": "https://research.google/blog/rss/",
+      "focus": ["AI_research", "machine_learning", "breakthroughs"]
+    },
+    {
+      "name": "Anthropic Alignment",
+      "url": "https://alignment.anthropic.com/",
+      "focus": ["alignment", "interpretability", "AI_safety"]
+    },
+    {
+      "name": "Hugging Face",
+      "url": "https://huggingface.co/blog/feed.xml",
+      "focus": ["open_models", "AI_ecosystem", "capabilities"]
+    },
+    {
+      "name": "Alignment Forum",
+      "url": "https://www.alignmentforum.org/feed.xml",
+      "focus": ["AGI", "superintelligence", "alignment", "existential_risk"]
+    },
+    {
+      "name": "LessWrong",
+      "url": "https://www.lesswrong.com/feed.xml",
+      "focus": ["intelligence_explosion", "AGI", "forecasting", "AI_risk"]
+    },
+    {
+      "name": "MIRI",
+      "url": "https://intelligence.org/feed/",
+      "focus": ["superintelligence", "alignment", "existential_risk"]
+    },
+    {
+      "name": "Epoch AI",
+      "url": "https://epoch.ai/",
+      "focus": ["capability_trends", "compute", "AI_forecasting"]
+    },
+    {
+      "name": "METR",
+      "url": "https://metr.org/research",
+      "focus": ["AI_autonomy", "capability_evaluations", "agent_horizons"]
+    },
+    {
+      "name": "Apollo Research",
+      "url": "https://www.apolloresearch.ai/research",
+      "focus": ["deception", "autonomous_agents", "alignment"]
+    },
+    {
+      "name": "Redwood Research",
+      "url": "https://blog.redwoodresearch.org/",
+      "focus": ["AI_control", "interpretability", "safety"]
+    },
+    {
+      "name": "arXiv AI",
+      "url": "https://rss.arxiv.org/rss/cs.AI",
+      "focus": ["artificial_intelligence", "AGI_research"]
+    },
+    {
+      "name": "arXiv Machine Learning",
+      "url": "https://rss.arxiv.org/rss/cs.LG",
+      "focus": ["machine_learning", "novel_methods", "capabilities"]
+    },
+    {
+      "name": "arXiv NLP",
+      "url": "https://rss.arxiv.org/rss/cs.CL",
+      "focus": ["language_models", "reasoning", "cognition"]
+    },
+    {
+      "name": "Berkeley AI Research",
+      "url": "https://bair.berkeley.edu/blog/feed.xml",
+      "focus": ["robotics", "agents", "AI_research"]
+    },
+    {
+      "name": "Simon Willison",
+      "url": "https://simonwillison.net/atom/everything/",
+      "focus": ["LLMs", "agents", "emerging_capabilities"]
+    },
+    {
+      "name": "MIT Technology Review AI",
+      "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
+      "focus": ["AI_industry", "emerging_technologies", "societal_impact"]
+    },
+    {
+      "name": "The Decoder",
+      "url": "https://the-decoder.com/feed/",
+      "focus": ["frontier_models", "AI_industry", "breakthroughs"]
+    },
+    {
+      "name": "TechCrunch AI",
+      "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+      "focus": ["startups", "investment", "commercial_developments"]
+    },
+    {
+      "name": "MarkTechPost",
+      "url": "https://www.marktechpost.com/feed/",
+      "focus": ["AI_research", "technical_breakthroughs", "agents"]
+    },
+    {
+      "name": "MIT News AI",
+      "url": "https://news.mit.edu/topic/mitartificial-intelligence2-rss.xml",
+      "focus": ["scientific_discoveries", "AI_research"]
+    },
+    {
+      "name": "NVIDIA",
+      "url": "https://blogs.nvidia.com/feed/",
+      "focus": ["AI_compute", "hardware", "infrastructure"]
+    },
+    {
+      "name": "Microsoft Research",
+      "url": "https://www.microsoft.com/en-us/research/feed/",
+      "focus": ["AI_research", "foundation_models", "computing"]
+    },
+    {
+      "name": "Future of Life Institute",
+      "url": "https://futureoflife.org/",
+      "focus": ["existential_risk", "AI_governance", "superintelligence"]
+    },
+    {
+      "name": "Stanford HAI",
+      "url": "https://hai.stanford.edu/news",
+      "focus": ["AI_governance", "societal_impact", "research"]
+    },
+    {
+      "name": "Centre for the Governance of AI",
+      "url": "https://governance.ai/",
+      "focus": ["AI_governance", "geopolitics", "systemic_risk"]
+    },
+    {
+      "name": "UK AI Security Institute",
+      "url": "https://www.aisi.gov.uk/",
+      "focus": ["frontier_model_evaluations", "security", "systemic_risk"]
+    }
+  ]
+}
