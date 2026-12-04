@@ -138,6 +138,7 @@ class ScenarioGenerator:
         parameter_set_id: Optional[str] = None,
         random_seed: Optional[int] = None,
         max_correction_attempts: Optional[int] = None,
+        generation_method: Optional[str] = None,
     ) -> dict[str, Any]:
         """
         Generate, validate, correct, and persist a scenario from parameters.
@@ -158,10 +159,12 @@ class ScenarioGenerator:
         if parameter_set_id is None:
             raise ValueError("parameter_set_id is required to persist scenarios.")
 
+        effective_method = str(generation_method or self.GENERATION_METHOD)
+
         spec = self.mapper.map_to_scenario_specification(
             parameters=parameters,
             parameter_set_id=parameter_set_id,
-            generation_method=self.GENERATION_METHOD,
+            generation_method=effective_method,
             random_seed=random_seed,
         )
 
@@ -177,7 +180,7 @@ class ScenarioGenerator:
             parameters=parameters,
             metadata={
                 "parameter_set_id": parameter_set_id,
-                "generation_method": self.GENERATION_METHOD,
+                "generation_method": effective_method,
                 "random_seed": random_seed,
             },
             experiment_id=experiment_id,
@@ -190,7 +193,7 @@ class ScenarioGenerator:
         scenario = ScenarioAssembler.assemble(
             raw_output=final_payload if isinstance(final_payload, dict) else {},
             parameter_set_id=parameter_set_id,
-            generation_method=self.GENERATION_METHOD,
+            generation_method=effective_method,
             random_seed=random_seed,
         )
 
@@ -275,7 +278,7 @@ class ScenarioGenerator:
         record = self.scenario_repository.create(
             experiment_id=experiment_id,
             parameter_set_id=parameter_set_id,
-            generation_method=self.GENERATION_METHOD,
+            generation_method=effective_method,
             title=self._text_or_none(scenario.get("title")),
             summary=self._text_or_none(scenario.get("executive_summary")),
             narrative=narrative_text,

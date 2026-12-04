@@ -10,10 +10,17 @@ from typing import Any, Optional, Sequence
 from interface import ServiceContext
 from signal_intelligence.connectors import (
     ArXivConnector,
+    EpochAIConnector,
+    FederalRegisterConnector,
     FeedConnector,
+    ForecastingConnector,
     GitHubConnector,
     HuggingFaceConnector,
+    OpenAlexConnector,
+    SECEdgarConnector,
+    WikipediaPageviewsConnector,
 )
+from signal_intelligence.weak_signal_analytics import analyze_weak_signals
 from signal_intelligence.scraper import SignalScraper
 from signal_intelligence.signal_analyzer import SignalAnalyzer
 from signal_intelligence.signal_manager import SignalIntelligenceManager
@@ -179,6 +186,8 @@ def load_signals_overview(
         for t in trend_detector.detect_trends(filtered_raw, max_trends=10)
     ]
 
+    weak_analytics = analyze_weak_signals(filtered_raw)
+
     return {
         "total_count": len(all_signals),
         "filtered_count": len(filtered),
@@ -188,6 +197,7 @@ def load_signals_overview(
         "source_counts": dict(source_counts),
         "analysis_summary": analysis_summary,
         "trends": trends,
+        "weak_signal_analytics": weak_analytics,
         "signals": filtered,
     }
 
@@ -253,6 +263,48 @@ def run_signal_scrape(
         elif source_key == "feeds":
             connector = FeedConnector(
                 feed_urls=feed_urls or [],
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
+        elif source_key == "openalex":
+            connector = OpenAlexConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
+        elif source_key == "epoch_ai":
+            connector = EpochAIConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
+        elif source_key == "federal_register":
+            connector = FederalRegisterConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
+        elif source_key == "sec_edgar":
+            connector = SECEdgarConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
+        elif source_key in ("metaculus", "manifold"):
+            connector = ForecastingConnector(
+                platform=source_key,
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
+        elif source_key == "wikipedia_pageviews":
+            connector = WikipediaPageviewsConnector(
                 config=ctx.config,
                 logger_manager=ctx.logger_manager,
                 max_items=max_items,
@@ -378,7 +430,7 @@ def render(ctx: ServiceContext) -> None:
         with s1:
             scrape_source = st.selectbox(
                 "Source connector",
-                ["github", "arxiv", "huggingface", "feeds", "seed_records"],
+                ["github", "arxiv", "huggingface", "feeds", "openalex", "epoch_ai", "federal_register", "sec_edgar", "metaculus", "manifold", "wikipedia_pageviews", "seed_records"],
                 key="scrape_source",
             )
         with s2:
@@ -525,6 +577,20 @@ def render(ctx: ServiceContext) -> None:
         st.dataframe(trends, width="stretch")
     else:
         st.info("No recurring trends meet the minimum occurrence threshold for the current filter.")
+
+    wsa = data.get("weak_signal_analytics") or {}
+    st.subheader("Weak-Signal Analytics & Topic Rankings")
+    scurve = wsa.get("scurve") or {}
+    st.caption(
+        f"Ranks emerging topics by novelty, growth, source diversity, and credibility. "
+        f"S-curve stage: `{scurve.get('stage', 'embryonic')}` (R²={scurve.get('r2', 0.0)})."
+    )
+    if wsa.get("ranked_topics"):
+        st.dataframe(wsa["ranked_topics"], width="stretch")
+
+    st.subheader("Auditable Signal Strength Scores")
+    if wsa.get("audited_signals"):
+        st.dataframe(wsa["audited_signals"], width="stretch")
 
     st.subheader("Signals Table")
     st.dataframe(data["signals"], width="stretch")

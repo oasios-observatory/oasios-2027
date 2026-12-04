@@ -57,6 +57,8 @@ class FitnessEvaluator:
         self,
         weights: Optional[FitnessWeights] = None,
         numeric_bounds: Optional[dict[tuple[str, str], tuple[float, float]]] = None,
+        empty_regions: Optional[Sequence[dict[str, str]]] = None,
+        exploration_weight: float = 0.0,
     ) -> None:
         self.weights = weights if weights is not None else FitnessWeights()
         self.numeric_bounds = (
@@ -64,6 +66,8 @@ class FitnessEvaluator:
             if numeric_bounds is not None
             else dict(_DEFAULT_NUMERIC_BOUNDS)
         )
+        self.empty_regions = list(empty_regions or [])
+        self.exploration_weight = max(0.0, min(0.5, float(exploration_weight)))
 
     def _normalize_numeric(self, section: str, field_name: str, value: float) -> float:
         low, high = self.numeric_bounds.get((section, field_name), (0.0, 1.0))
@@ -220,6 +224,11 @@ class FitnessEvaluator:
             + w_pla * plausibility
             + w_str * strategic
         )
+        if self.empty_regions and self.exploration_weight > 0.0:
+            from analysis.archetype_analysis import underexplored_region_bonus
+
+            bonus = underexplored_region_bonus(individual, self.empty_regions)
+            total = (1.0 - self.exploration_weight) * total + self.exploration_weight * bonus
         return {
             "novelty": novelty,
             "diversity": diversity,

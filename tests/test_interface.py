@@ -310,3 +310,79 @@ def test_feed_presets_and_custom_feed_catalog(tmp_path):
     assert len(reloaded["sources"]) == 29
     assert "Custom AI Lab" in reloaded["presets"]["Custom Feeds"]
     assert "Custom AI Lab" in reloaded["presets"]["All AI_AGI_ASI Sources"]
+
+
+def test_list_installed_ollama_models_and_scenario_method(seeded_ctx):
+    class FakeClient:
+        model = "Gemma3:4b"
+
+        def get_model_names(self):
+            return ["qwen2.5:3b", "Gemma3:4b", "llama3.2:latest"]
+
+    seeded_ctx.ollama_client = FakeClient()
+    models = experiment_view.list_installed_ollama_models(seeded_ctx)
+    assert models == ["Gemma3:4b", "qwen2.5:3b", "llama3.2:latest"]
+
+    # Verify ExecutionManager forwards generation_method to ScenarioGenerator
+    from core.execution_manager import ExecutionManager
+    from parameter_engine.speculative_generator import SpeculativeParameterGenerator
+
+    exp = seeded_ctx.experiment_manager.create_experiment(
+        name="Evidence Method Check",
+        generation_method="evidence_based",
+        random_seed=200,
+    )
+    fake_payload = {
+        "title": "Evidence Method Scenario",
+        "executive_summary": "Scenario preserving evidence_based generation method across pipeline.",
+        "narrative_arcs": {
+            "catalyst": "Catalyst signals trigger focused safety and compute benchmarks.",
+            "acceleration": "Capability scaling accelerates under international oversight.",
+            "inflection_point": "Verifiable compute treaties stabilize frontier deployments.",
+            "stabilization": "Aligned systems support resilient governance.",
+        },
+        "implications": {
+            "geopolitical": "Treaties balance multipolar competition.",
+            "economic": "Compute dividends widen productivity benefits.",
+            "societal": "Public trust remains anchored in transparency.",
+            "alignment": "Corrigibility protocols contain deception risk.",
+        },
+        "wildcards": ["Unexpected interpretability breakthrough.", "Supply constraint."],
+    }
+
+    class FakeOllama:
+        model = "Gemma3:4b"
+        temperature = 0.7
+        keep_alive = 0
+
+        def require_connection(self):
+            return None
+
+        def ensure_cold_start(self):
+            return True
+
+        def get_model_digest(self, model=None):
+            return "sha256:test"
+
+        def generate_json(self, **kwargs):
+            return fake_payload
+
+    seeded_ctx.ollama_client = FakeOllama()
+    seeded_ctx.experiment_manager.ollama_client = FakeOllama()
+    from scenario_engine.scenario_generator import ScenarioGenerator
+
+    sg = ScenarioGenerator(
+        database=seeded_ctx.database,
+        config=seeded_ctx.config,
+        logger_manager=seeded_ctx.logger_manager,
+        ollama_client=FakeOllama(),
+        scenario_repository=seeded_ctx.scenarios,
+    )
+    exec_mgr = ExecutionManager(
+        experiment_manager=seeded_ctx.experiment_manager,
+        scenario_generator=sg,
+    )
+    res = exec_mgr.run_experiment(str(exp["id"]), scenario_count=1, require_ollama=True)
+    assert len(res.results) == 1
+    stored = seeded_ctx.scenarios.get_by_id(res.results[0].scenario_id)
+    assert stored["generation_method"] == "evidence_based"

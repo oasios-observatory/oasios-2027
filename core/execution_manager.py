@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import inspect
 import json
 import time
 from dataclasses import dataclass, field
@@ -578,6 +579,14 @@ class ExecutionManager:
             }
             if max_correction_attempts is not None:
                 scen_kwargs["max_correction_attempts"] = max_correction_attempts
+            try:
+                sig = inspect.signature(scenario_gen.generate_scenario_from_parameters)
+                if "generation_method" in sig.parameters or any(
+                    p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+                ):
+                    scen_kwargs["generation_method"] = generation_method
+            except (TypeError, ValueError):
+                pass
 
             try:
                 scen_record = scenario_gen.generate_scenario_from_parameters(**scen_kwargs)

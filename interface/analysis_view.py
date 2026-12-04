@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any, Optional
 
+from analysis.archetype_analysis import analyze_archetypes
+from analysis.evidence_sensitivity import run_evidence_sensitivity_study
 from interface import ServiceContext
 from parameter_engine.evidence_generator import _CLASSIFICATION_DELTAS, _UNIT_FLOAT_PATHS
 
@@ -50,9 +52,16 @@ def load_analysis_overview(
         seeds=seeds,
         cold_only=cold_only,
     )
+    archetypes = analyze_archetypes(
+        ctx.scenarios.get_all(),
+        ctx.parameters.get_all(),
+    )
+    sensitivity = run_evidence_sensitivity_study(ctx.signals.get_all())
     return {
         "full_report": report,
         "cohorts": cohorts,
+        "archetypes": archetypes,
+        "evidence_sensitivity": sensitivity,
     }
 
 
@@ -475,3 +484,61 @@ def render(ctx: ServiceContext) -> None:
         st.subheader("Top Novel Parameter Configurations")
         st.caption("Ranks parameter configurations with the highest pairwise distance from the rest of the corpus.")
         st.dataframe(top_novelty[:10], width="stretch")
+
+
+    archetypes = data.get("archetypes") or {}
+    st.subheader("Scenario Archetypes & Possibility-Space Coverage")
+    cov = archetypes.get("coverage") or {}
+    st.caption(
+        f"Clusters generated trajectories into parameter archetypes and highlights underexplored regions "
+        f"(coverage: {cov.get('covered_cells', 0)}/{cov.get('total_cells', 0)} cells, "
+        f"ratio={cov.get('coverage_ratio', 0.0):.2f})."
+    )
+    if archetypes.get("points"):
+        try:
+            import plotly.express as px
+        except ImportError:
+            px = None
+        if px is not None:
+            fig_arch = px.scatter(
+                archetypes["points"],
+                x="horizon_years",
+                y="productivity_multiplier",
+                color="archetype",
+                hover_data=["title", "generation_method"],
+            )
+            fig_arch.update_layout(margin=dict(t=10, b=10))
+            st.plotly_chart(fig_arch, width="stretch")
+    if archetypes.get("archetypes"):
+        st.dataframe(archetypes["archetypes"], width="stretch")
+    if cov.get("empty_regions"):
+        with st.expander(f"Underexplored / Empty Regions ({len(cov['empty_regions'])})", expanded=False):
+            st.dataframe(cov["empty_regions"], width="stretch")
+
+    sens = data.get("evidence_sensitivity") or {}
+    st.subheader("Evidence Sensitivity Study (Switchable Influence Model)")
+    st.caption(
+        f"Measures per-category parameter shifts against an overrides-off baseline across {sens.get('n_seeds', 5)} seeds "
+        f"(dead signals: {sens.get('dead_signal_count', 0)}/{sens.get('total_signals', 0)})."
+    )
+    if sens.get("tornado_rows"):
+        try:
+            import plotly.express as px
+        except ImportError:
+            px = None
+        top_tornado = sens["tornado_rows"][:15]
+        if px is not None:
+            fig_t = px.bar(
+                top_tornado,
+                x="mean_delta",
+                y="parameter",
+                color="classification",
+                orientation="h",
+                hover_data=["cohens_d", "ci_95"],
+            )
+            fig_t.update_layout(margin=dict(t=10, b=10))
+            st.plotly_chart(fig_t, width="stretch")
+        st.dataframe(top_tornado, width="stretch")
+    if sens.get("dead_signals"):
+        with st.expander(f"Identified Dead Signals ({len(sens['dead_signals'])})", expanded=False):
+            st.dataframe(sens["dead_signals"], width="stretch")

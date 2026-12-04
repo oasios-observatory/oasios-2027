@@ -46,6 +46,37 @@ def load_experiments_overview(
     return rows
 
 
+def list_installed_ollama_models(ctx: ServiceContext) -> list[str]:
+    """Return installed Ollama model names, falling back to the configured default."""
+    default_model = str(ctx.config.get("ollama.model", "Gemma3:4b"))
+    names: list[str] = []
+    client = ctx.ollama_client
+    created_temp = False
+    try:
+        if client is None:
+            client = OllamaClient(config=ctx.config, logger_manager=ctx.logger_manager)
+            created_temp = True
+        fetched = client.get_model_names()
+        if isinstance(fetched, list):
+            names = [str(n).strip() for n in fetched if str(n).strip()]
+    except Exception:
+        names = []
+    finally:
+        if created_temp and client is not None and hasattr(client, "close"):
+            try:
+                client.close()
+            except Exception:
+                pass
+
+    ordered: list[str] = []
+    seen: set[str] = set()
+    for candidate in [default_model, *names]:
+        if candidate and candidate not in seen:
+            seen.add(candidate)
+            ordered.append(candidate)
+    return ordered or ["Gemma3:4b"]
+
+
 def _ensure_ollama_client(
     ctx: ServiceContext,
     *,
@@ -160,10 +191,15 @@ def render(ctx: ServiceContext) -> None:
         with c3:
             count = st.number_input("Scenario count", min_value=1, max_value=20, value=1, step=1)
 
-        default_model = str(ctx.config.get("ollama.model", "Gemma3:4b"))
+        installed_models = list_installed_ollama_models(ctx)
         m1, m2 = st.columns(2)
         with m1:
-            model_name = st.text_input("Ollama model", value=default_model)
+            model_name = st.selectbox(
+                "Ollama model",
+                options=installed_models,
+                index=0,
+                key="new_exp_model",
+            )
         with m2:
             cold = st.checkbox("Cold start (keep_alive=0)", value=True)
 

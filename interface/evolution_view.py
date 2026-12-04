@@ -104,8 +104,13 @@ def render(ctx: ServiceContext) -> None:
         with c4:
             g_gens = int(st.number_input("Generations", min_value=1, max_value=20, value=2, step=1, key="evo_run_gens"))
         with c5:
-            default_model = str(ctx.config.get("ollama.model", "Gemma3:4b"))
-            g_model = st.text_input("Ollama model", value=default_model, key="evo_run_model")
+            installed_models = experiment_view.list_installed_ollama_models(ctx)
+            g_model = st.selectbox(
+                "Ollama model",
+                options=installed_models,
+                index=0,
+                key="evo_run_model",
+            )
         with c6:
             g_cold = st.checkbox("Cold start (keep_alive=0)", value=True, key="evo_run_cold")
 
