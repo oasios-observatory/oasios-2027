@@ -37,6 +37,9 @@ class GenerationSummary:
     best_fitness: float
     mean_fitness: float
     best_individual: dict[str, Any] = field(default_factory=dict)
+    parent_indices: list[tuple[Optional[int], Optional[int]]] = field(default_factory=list)
+    individual_ids: list[str] = field(default_factory=list)
+    parent_lineage_ids: list[tuple[Optional[str], Optional[str]]] = field(default_factory=list)
 
 
 @dataclass
@@ -101,24 +104,44 @@ class EvolutionManager:
         population: Sequence[dict[str, Any]],
         fitness_scores: Sequence[float],
         rng: random.Random,
-    ) -> dict[str, Any]:
+    ) -> tuple[dict[str, Any], Optional[int], Optional[int]]:
         for _ in range(self.max_validation_retries):
-            parent_a = self.selector.tournament_select(
-                population=population,
-                fitness_scores=fitness_scores,
-                tournament_size=self.tournament_size,
-                rng=rng,
-            )
-            parent_b = self.selector.tournament_select(
-                population=population,
-                fitness_scores=fitness_scores,
-                tournament_size=self.tournament_size,
-                rng=rng,
-            )
+            if hasattr(self.selector, "tournament_select_index"):
+                idx_a = self.selector.tournament_select_index(
+                    population=population,
+                    fitness_scores=fitness_scores,
+                    tournament_size=self.tournament_size,
+                    rng=rng,
+                )
+                idx_b = self.selector.tournament_select_index(
+                    population=population,
+                    fitness_scores=fitness_scores,
+                    tournament_size=self.tournament_size,
+                    rng=rng,
+                )
+                parent_a = copy.deepcopy(population[idx_a])
+                parent_b = copy.deepcopy(population[idx_b])
+            else:
+                parent_a = self.selector.tournament_select(
+                    population=population,
+                    fitness_scores=fitness_scores,
+                    tournament_size=self.tournament_size,
+                    rng=rng,
+                )
+                parent_b = self.selector.tournament_select(
+                    population=population,
+                    fitness_scores=fitness_scores,
+                    tournament_size=self.tournament_size,
+                    rng=rng,
+                )
+                idx_a = next((i for i, p in enumerate(population) if p == parent_a), None)
+                idx_b = next((i for i, p in enumerate(population) if p == parent_b), None)
+            if idx_b is not None and idx_b == idx_a:
+                idx_b = None
             child, _ = self.crossover.uniform_crossover(parent_a, parent_b, rng=rng)
             child = self.mutation.mutate(child, rng=rng)
             if self.validator.validate(child).valid:
-                return child
+                return child, idx_a, idx_b
 
         raise EvolutionError(
             f"Failed to generate a valid offspring within {self.max_validation_retries} retries."
@@ -144,6 +167,13 @@ class EvolutionManager:
         )
 
         history: list[GenerationSummary] = []
+        current_ids: list[str] = [f"g0-{i}" for i in range(len(current_pop))]
+        current_parents: list[tuple[Optional[int], Optional[int]]] = [
+            (None, None) for _ in current_pop
+        ]
+        current_parent_ids: list[tuple[Optional[str], Optional[str]]] = [
+            (None, None) for _ in current_pop
+        ]
 
         for gen_idx in range(generations):
             evaluations = self.fitness_evaluator.evaluate_population(current_pop)
@@ -162,6 +192,9 @@ class EvolutionManager:
                     best_fitness=best_score,
                     mean_fitness=mean_score,
                     best_individual=best_ind,
+                    parent_indices=list(current_parents),
+                    individual_ids=list(current_ids),
+                    parent_lineage_ids=list(current_parent_ids),
                 )
             )
 
@@ -173,16 +206,41 @@ class EvolutionManager:
             )
 
             if gen_idx < generations - 1:
-                elites = self.selector.select_elites(
-                    population=current_pop,
-                    fitness_scores=scores,
-                    elite_count=min(self.elite_count, len(current_pop)),
-                )
+                elite_k = min(self.elite_count, len(current_pop))
+                if hasattr(self.selector, "select_elite_indices"):
+                    elite_idx_list = self.selector.select_elite_indices(
+                        population=current_pop,
+                        fitness_scores=scores,
+                        elite_count=elite_k,
+                    )
+                    elites = [copy.deepcopy(current_pop[i]) for i in elite_idx_list]
+                    elite_parents = [(i, None) for i in elite_idx_list]
+                else:
+                    elites = self.selector.select_elites(
+                        population=current_pop,
+                        fitness_scores=scores,
+                        elite_count=elite_k,
+                    )
+                    elite_parents = [
+                        (next((i for i, p in enumerate(current_pop) if p == el), None), None)
+                        for el in elites
+                    ]
                 needed_offspring = max(0, len(current_pop) - len(elites))
-                offspring = [
+                produced = [
                     self._produce_valid_offspring(current_pop, scores, rng)
                     for _ in range(needed_offspring)
                 ]
+                offspring = [item[0] for item in produced]
+                offspring_parents = [(item[1], item[2]) for item in produced]
+                current_parents = (elite_parents + offspring_parents)[: len(current_pop)]
+                current_parent_ids = [
+                    (
+                        current_ids[p1] if p1 is not None and 0 <= p1 < len(current_ids) else None,
+                        current_ids[p2] if p2 is not None and 0 <= p2 < len(current_ids) else None,
+                    )
+                    for p1, p2 in current_parents
+                ]
+                current_ids = [f"g{gen_idx + 1}-{i}" for i in range(len(current_pop))]
                 current_pop = self.population_manager.build_next_generation(
                     offspring=offspring,
                     target_size=len(current_pop),

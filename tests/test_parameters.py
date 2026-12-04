@@ -374,3 +374,32 @@ class TestEvidenceParameterGenerator:
         assert linked_ids == {sig1["id"]}
         assert sig2["id"] not in linked_ids
         assert persisted["generation_metadata"]["influencing_signal_ids"] == [sig1["id"]]
+    @pytest.mark.parametrize(
+        "classification,section,field_name",
+        [
+            ("alignment_and_safety", "alignment_and_control", "alignment_maturity"),
+            ("compute_and_hardware", "ai_capability_progression", "recursive_self_improvement_rate"),
+            ("governance_and_policy", "governance_regime", "enforcement_capacity"),
+            ("geopolitics_and_security", "geopolitical_competition", "race_intensity"),
+            ("economic_and_labor", "economic_transformation", "automation_displacement"),
+            ("ai_capability", "ai_capability_progression", "recursive_self_improvement_rate"),
+        ],
+    )
+    def test_signal_classifier_labels_shift_parameters(
+        self, classification, section, field_name
+    ):
+        ev_gen = EvidenceParameterGenerator()
+        baseline = ev_gen.generate_parameters(random_seed=200, signals=[])
+        shifted = ev_gen.generate_parameters(
+            random_seed=200,
+            signals=[
+                {
+                    "id": "sig-cls-test",
+                    "classification": classification,
+                    "relevance_score": 0.9,
+                    "confidence_score": 0.8,
+                }
+            ],
+            evidence_weight=0.65,
+        )
+        assert shifted[section][field_name] > baseline[section][field_name]

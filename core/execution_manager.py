@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from core.experiment_manager import ExperimentManager
+from core.resource_manager import ResourceManager
 from genetic_algorithm.evolution_manager import EvolutionManager
 from parameter_engine.evidence_generator import EvidenceParameterGenerator
 from parameter_engine.genetic_generator import GeneticParameterGenerator
@@ -93,6 +94,7 @@ class ExecutionManager:
         signal_repository: Any = None,
         scenario_generator: Any = None,
         evolution_manager: Any = None,
+        resource_manager: Optional[ResourceManager] = None,
     ) -> None:
         if not isinstance(experiment_manager, ExperimentManager):
             raise TypeError(
@@ -105,6 +107,7 @@ class ExecutionManager:
             experiment_manager, "signals", None
         )
         self.evolution_manager = evolution_manager
+        self.resource_manager = resource_manager or ResourceManager()
         self.scenario_generator = scenario_generator or self._resolve_scenario_generator(
             experiment_manager
         )
@@ -284,6 +287,7 @@ class ExecutionManager:
         param_repo = getattr(self.experiment_manager, "parameters", None)
 
         if experiment_id is not None and evo_repo is not None and param_repo is not None:
+            prev_gen_individual_ids: list[str] = []
             for gen_summary in evo_result.generations:
                 gen_row = evo_repo.create_generation(
                     experiment_id=experiment_id,
@@ -307,10 +311,23 @@ class ExecutionManager:
                     reverse=True,
                 )
                 ranks = {idx: rank + 1 for rank, idx in enumerate(ranked_indices)}
+                parent_pairs = getattr(gen_summary, "parent_indices", [])
+                curr_gen_individual_ids: list[str] = []
 
                 for i, ind_params in enumerate(gen_summary.population):
                     score = float(gen_summary.fitness_scores[i])
                     rank = ranks[i]
+                    p1_id = None
+                    p2_id = None
+                    if prev_gen_individual_ids and i < len(parent_pairs):
+                        p1_idx, p2_idx = parent_pairs[i]
+                        if p1_idx is not None and 0 <= p1_idx < len(prev_gen_individual_ids):
+                            p1_id = prev_gen_individual_ids[p1_idx]
+                        if p2_idx is not None and 0 <= p2_idx < len(prev_gen_individual_ids):
+                            p2_id = prev_gen_individual_ids[p2_idx]
+                        if p2_id == p1_id:
+                            p2_id = None
+
                     pset_row = param_repo.create(
                         experiment_id=experiment_id,
                         generation_method="genetic",
@@ -323,13 +340,18 @@ class ExecutionManager:
                         },
                         random_seed=base_seed,
                     )
-                    evo_repo.create_individual(
+                    ind_row = evo_repo.create_individual(
                         generation_id=str(gen_row["id"]),
                         parameter_set_id=str(pset_row["id"]),
+                        parent_1_id=p1_id,
+                        parent_2_id=p2_id,
                         fitness={"fitness": score},
                         rank=rank,
                     )
+                    curr_gen_individual_ids.append(str(ind_row["id"]))
                     persisted_ind_count += 1
+
+                prev_gen_individual_ids = curr_gen_individual_ids
 
         paired = sorted(
             zip(evo_result.final_population, evo_result.final_fitness_scores),
@@ -647,8 +669,19 @@ class ExecutionManager:
         results: list[ScenarioRunResult] = []
         consecutive_errors = 0
 
+        self.resource_manager.snapshot("run_start")
         try:
             for offset in range(scenario_count):
+                if (
+                    offset > 0
+                    and ollama_client is not None
+                    and hasattr(ollama_client, "ensure_cold_start")
+                    and self.resource_manager.should_unload_model()
+                ):
+                    try:
+                        ollama_client.ensure_cold_start()
+                    except Exception:
+                        pass
                 idx = start_index + offset
                 seed = base_seed + idx if base_seed is not None else None
                 if on_start is not None:
@@ -701,6 +734,10 @@ class ExecutionManager:
                 summary = self.experiment_manager.get_experiment_summary(experiment_id)
             except Exception:
                 summary = {}
+
+        self.resource_manager.snapshot("run_end")
+        if isinstance(summary, dict):
+            summary["resource_telemetry"] = self.resource_manager.summary()
 
         return ExecutionResult(
             experiment_id=experiment_id,

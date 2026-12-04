@@ -1,10 +1,10 @@
-"""Evolutionary progress visualization view."""
+"""Evolutionary progress visualization and genetic experiment runner view."""
 
 from __future__ import annotations
 
 from typing import Any, Optional
 
-from interface import ServiceContext
+from interface import ServiceContext, experiment_view
 
 
 def load_evolution_overview(
@@ -61,7 +61,12 @@ def load_evolution_overview(
 
     return {
         "genetic_experiments": [
-            {"id": str(e["id"]), "name": e.get("name"), "random_seed": e.get("random_seed")}
+            {
+                "id": str(e["id"]),
+                "name": e.get("name"),
+                "random_seed": e.get("random_seed"),
+                "status": e.get("status"),
+            }
             for e in genetic_experiments
         ],
         "selected_experiment_id": selected_id,
@@ -76,18 +81,68 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Evolutionary Populations")
+    st.caption(
+        "Explore how genetic parameter populations evolve across generations—tracking "
+        "best/mean fitness, individual rankings, and parent-child lineage—or launch a new genetic run."
+    )
+
+    with st.expander("Run Genetic Evolution Experiment", expanded=False):
+        st.caption(
+            "Evolves structured parameter configurations over multiple generations using "
+            "tournament selection, crossover, and mutation, then generates validated scenarios from the top candidates."
+        )
+        g_name = st.text_input("Experiment name", value="UI Genetic Evolution", key="evo_run_name")
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            g_seed = int(st.number_input("Base random seed", min_value=0, value=200, step=1, key="evo_run_seed"))
+        with c2:
+            g_count = int(st.number_input("Scenarios to generate", min_value=1, max_value=20, value=1, step=1, key="evo_run_count"))
+        with c3:
+            g_pop = int(st.number_input("Population size", min_value=2, max_value=50, value=6, step=1, key="evo_run_pop"))
+
+        c4, c5, c6 = st.columns(3)
+        with c4:
+            g_gens = int(st.number_input("Generations", min_value=1, max_value=20, value=2, step=1, key="evo_run_gens"))
+        with c5:
+            default_model = str(ctx.config.get("ollama.model", "Gemma3:4b"))
+            g_model = st.text_input("Ollama model", value=default_model, key="evo_run_model")
+        with c6:
+            g_cold = st.checkbox("Cold start (keep_alive=0)", value=True, key="evo_run_cold")
+
+        if st.button("Run Genetic Experiment", key="evo_run_btn"):
+            with st.spinner("Running genetic evolution and scenario generation..."):
+                try:
+                    outcome = experiment_view.create_and_run_experiment(
+                        ctx,
+                        name=g_name,
+                        generation_method="genetic",
+                        scenario_count=g_count,
+                        random_seed=g_seed,
+                        model=g_model.strip() or None,
+                        cold=bool(g_cold),
+                        population_size=g_pop,
+                        generations=g_gens,
+                        require_ollama=True,
+                    )
+                    st.success(
+                        f"Completed {outcome['experiment_id']}: "
+                        f"validated={outcome['validated']}, rejected={outcome['rejected']}, "
+                        f"errors={outcome['errors']} ({outcome['duration_seconds']:.1f}s)"
+                    )
+                except Exception as exc:
+                    st.error(f"Genetic execution failed: {exc}")
 
     initial = load_evolution_overview(ctx)
     exps = initial["genetic_experiments"]
     if not exps:
-        st.info("No genetic experiments recorded yet.")
+        st.info("No genetic experiments recorded yet. Use 'Run Genetic Evolution Experiment' above to start one.")
         return
 
     selected_id = st.selectbox(
-        "Genetic Experiment",
+        "Inspect Genetic Experiment",
         [e["id"] for e in exps],
         format_func=lambda eid: next(
-            (f"{e['name']} (seed={e['random_seed']})" for e in exps if e["id"] == eid),
+            (f"{e['name']} (seed={e['random_seed']}, status={e.get('status')})" for e in exps if e["id"] == eid),
             eid,
         ),
         key="evo_exp_select",
@@ -101,10 +156,19 @@ def render(ctx: ServiceContext) -> None:
     c2.metric("Individuals", len(data["individuals"]))
     c3.metric("Best Fitness", agg.get("best_fitness_max") or 0.0)
 
-    if data["generations"]:
-        st.subheader("Generation Trajectory")
-        st.dataframe(data["generations"], use_container_width=True)
+    if not data["generations"]:
+        st.info(
+            "This genetic experiment has no persisted evolutionary generation rows "
+            "(for example, it was created before EvolutionRepository lineage persistence was enabled or did not finish evolving). "
+            "Run a new genetic experiment above to inspect generation trajectories and parent-child lineage."
+        )
+        return
+
+    st.subheader("Generation Trajectory")
+    st.caption("Summarizes population size, best fitness, and mean fitness at each evolutionary generation.")
+    st.dataframe(data["generations"], width="stretch")
 
     if data["individuals"]:
         st.subheader("Ranked Individuals")
-        st.dataframe(data["individuals"], use_container_width=True)
+        st.caption("Lists each individual's parameter set, fitness score, rank within its generation, and parent IDs.")
+        st.dataframe(data["individuals"], width="stretch")

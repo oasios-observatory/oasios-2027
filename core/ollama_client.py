@@ -88,6 +88,7 @@ class OllamaModel(BaseModel):
     name: str
     size: Optional[int] = None
     modified_at: Optional[str] = None
+    digest: Optional[str] = None
 
 
 # ==========================================================
@@ -948,6 +949,25 @@ class OllamaClient:
             return True
 
         return False
+
+    def get_model_digest(self, model: Optional[str] = None) -> Optional[str]:
+        """Return the Ollama SHA-256 digest for the active or requested model, if available."""
+        target = model or self.model
+        cache = getattr(self, "_model_digests", None)
+        if cache is None:
+            cache = {}
+            self._model_digests = cache
+        if target in cache:
+            return cache[target]
+        try:
+            for item in self.list_models():
+                if item.name == target or item.name.split(":")[0] == target.split(":")[0]:
+                    if item.digest:
+                        cache[target] = str(item.digest)
+                        return cache[target]
+        except Exception:
+            return None
+        return None
 
     def get_model_names(self) -> list[str]:
         """Return installed model names."""

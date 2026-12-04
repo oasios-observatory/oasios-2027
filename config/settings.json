@@ -2,7 +2,7 @@
     "_description": "General application settings.",
     "application": {
         "name": "OASIOS",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "environment": "development"
     },
     "logging": {
@@ -20,5 +20,11 @@
         "consistency": {
             "strategic_decisiveness_tolerance": 0.05
         }
+    },
+    "evidence_influence": {
+        "model_version": "influence-v1.0",
+        "enabled": true,
+        "strength": 1.0,
+        "categorical_overrides": true
     }
 }

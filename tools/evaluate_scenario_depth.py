@@ -170,7 +170,13 @@ def evaluate_database(db_path: Path) -> dict[str, Any]:
 
 
 def main() -> None:
-    db_arg = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/calibration.db")
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Evaluate stored OASIOS scenario depth and fidelity.")
+    parser.add_argument("positional_db", nargs="?", default=None)
+    parser.add_argument("--db-path", default=None)
+    args = parser.parse_args()
+    db_arg = Path(args.db_path or args.positional_db or "data/oasios.db")
     report = evaluate_database(db_arg)
     print(json.dumps(report, indent=2))
 

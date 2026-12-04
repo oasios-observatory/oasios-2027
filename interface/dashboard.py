@@ -14,6 +14,7 @@ if "interface" in sys.modules:
     if _mod_file and str(PROJECT_ROOT) not in str(Path(_mod_file).resolve()):
         del sys.modules["interface"]
 
+from core.resource_manager import ResourceManager
 from interface import (
     ServiceContext,
     analysis_view,
@@ -34,9 +35,15 @@ def load_dashboard_overview(ctx: ServiceContext) -> dict[str, Any]:
         reverse=True,
     )[:10]
 
+    snap = ResourceManager().snapshot("dashboard")
     return {
         "db_path": str(ctx.db_path),
         "model": ctx.config.get("ollama.model", "Gemma3:4b"),
+        "resource_telemetry": {
+            "process_rss_mb": snap.process_rss_mb,
+            "system_available_mb": snap.system_available_mb,
+            "load_avg_1m": snap.load_avg_1m,
+        },
         "counts": {
             "experiments": ctx.experiments.count(),
             "parameter_sets": ctx.parameters.count(),
@@ -66,6 +73,19 @@ def render_overview(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("OASIOS Observatory Overview")
+    st.markdown(
+        "The **Open Artificial Superintelligence Ontologies and Scenarios Observatory (OASIOS)** "
+        "is a modular, experiment-driven research platform for exploring alternative trajectories of "
+        "Artificial Superintelligence (ASI). Rather than acting as a predictive forecasting engine, "
+        "OASIOS systematically maps the possibility space across technological, economic, geopolitical, "
+        "governance, and alignment dimensions using local LLM inference (`Gemma3:4b` via Ollama) "
+        "under reproducible CPU-only execution.\n\n"
+        "Scenarios are generated from validated structured parameter configurations produced through "
+        "three complementary pathways—**Speculative** (randomized sampling), **Evidence-Based** "
+        "(shaped by collected weak signals with end-to-end provenance), and **Genetic** "
+        "(multi-generation evolutionary search)—and must pass structural, semantic, and consistency "
+        "validation before entering the validated collection."
+    )
     overview = load_dashboard_overview(ctx)
     counts = overview["counts"]
 
@@ -77,9 +97,17 @@ def render_overview(ctx: ServiceContext) -> None:
     c3.metric("Signals", counts["signals"])
     c4.metric("Evolution Generations", counts["evolution_generations"])
 
+    telem = overview.get("resource_telemetry") or {}
+    r1, r2, r3 = st.columns(3)
+    r1.metric("Process RSS (MB)", f"{telem.get('process_rss_mb', 0.0):.1f}")
+    avail_mb = telem.get("system_available_mb")
+    r2.metric("System Available RAM (MB)", f"{avail_mb:.1f}" if avail_mb is not None else "n/a")
+    load_1m = telem.get("load_avg_1m")
+    r3.metric("CPU Load (1m)", f"{load_1m:.2f}" if load_1m is not None else "n/a")
+
     st.subheader("Recent Experiments")
     if overview["recent_experiments"]:
-        st.dataframe(overview["recent_experiments"], use_container_width=True)
+        st.dataframe(overview["recent_experiments"], width="stretch")
     else:
         st.info("No experiments recorded yet.")
 

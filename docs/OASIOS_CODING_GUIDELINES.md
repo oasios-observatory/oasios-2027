@@ -1,7 +1,7 @@
 # OASIOS Observatory — Coding Guidelines
 
 **Project:** Open Artificial Superintelligence Ontologies and Scenarios Observatory\
-**Version:** 0.1.0\
+**Version:** 0.2.0\
 **Document Type:** Development Guidelines
 
 ## 1\. Purpose

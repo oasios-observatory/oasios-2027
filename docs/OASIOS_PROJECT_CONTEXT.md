@@ -4,7 +4,7 @@
 **Project:** Open Artificial Superintelligence Ontologies and Scenarios Observatory  
 **Version:** 0.2.0  
 **Project Type:** Experimental Research Platform  
-**Last Updated:** 3 December 2026
+**Last Updated:** 4 December 2026
 
 ---
 
@@ -78,10 +78,9 @@ The Evolution Repository provides:
 
 The following higher-level components and investigations remain active or planned:
 
-- Comparing parameter-level deltas (`parameters_json`) across the completed `seed=200` cold ablation runs, adding automated unit/integration tests for `scenario_signals` propagation, genetic execution/CLI flags, and `tools/cli_orchestrator.py` (and triaging the 1 remaining failure in the `701 passed, 1 skipped` pytest baseline), and expanding signal-filtering ablations across broader connector sources.
+- Re-running the `seed=200` cold signal sensitivity ablations now that `EvidenceParameterGenerator._CLASSIFICATION_DELTAS` is aligned with `SignalClassifier` labels (`alignment_and_safety`, `compute_and_hardware`, `governance_and_policy`, `geopolitics_and_security`, `economic_and_labor`, `ai_capability`).
+- Expanding live signal-filtering ablations across broader connector sources (`HuggingFaceConnector`, `FeedConnector`).
 - Broader end-to-end regression and multi-generation verification of Genetic Algorithm execution (`genetic_algorithm/` and `parameter_engine/genetic_generator.py`) within experiment orchestration.
-- Comparative and parameter-sensitivity analysis (`analysis/`).
-- Streamlit interface (`interface/`).
 - Resource monitoring (`core/resource_manager.py`).
 
 Detailed implementation progress and verification results are maintained in `docs/OASIOS_IMPLEMENTATION_STATUS.md`.
@@ -702,10 +701,9 @@ Default `Gemma3:4b` standardization, `tests/test_select_model.py` fixes (`701 pa
 
 **Active development priority:**
 
-* Compare parameter-level values (`parameters_json`) across the completed `seed=200` cold ablation runs.
-* Add automated unit/integration tests for `scenario_signals` propagation, genetic execution/CLI flags, and `tools/cli_orchestrator.py` (and triage the 1 remaining failing/non-passing test in the `701 passed, 1 skipped` suite).
-* Expand signal-filtering ablations across broader connector sources.
-* Broaden end-to-end verification of Genetic Algorithm execution.
+* Re-run `seed=200` cold signal sensitivity ablations with the aligned `EvidenceParameterGenerator._CLASSIFICATION_DELTAS` mapping (`736 passed, 1 skipped, 0 failed` test baseline, with `analysis/` and `interface/` implemented and tested).
+* Expand live connector verification (`HuggingFaceConnector`, `FeedConnector`) and multi-source signal ablations.
+* Broaden end-to-end verification of Genetic Algorithm execution and implement `core/resource_manager.py`.
 
 The authoritative development roadmap and implementation progress are maintained in `docs/OASIOS_IMPLEMENTATION_STATUS.md`.
 
@@ -770,6 +768,6 @@ The following rules establish documentation authority:
 
 **OASIOS — Exploring the possibility space of Artificial Superintelligence.**
 
-**Current Development Priority:** Compare parameter-level deltas across the completed `seed=200` cold ablation runs, add automated tests for `scenario_signals` propagation, genetic execution, and `tools/cli_orchestrator.py` (and triage the 1 remaining non-passing item in the `701 passed, 1 skipped` suite), expand multi-source signal ingestion, and broaden Genetic Algorithm verification (`genetic_algorithm/` and `parameter_engine/genetic_generator.py`).
+**Current Development Priority:** Re-run `seed=200` cold signal sensitivity ablations with aligned `SignalClassifier` parameter deltas, expand multi-source live connector ingestion, broaden Genetic Algorithm verification, and implement `core/resource_manager.py`.
 
 **Next Functional Milestone:** Parameter-level sensitivity analysis of `evidence_based` scenarios, automated test coverage for end-to-end signal provenance and orchestrator workflows, and integrated Genetic Algorithm verification.

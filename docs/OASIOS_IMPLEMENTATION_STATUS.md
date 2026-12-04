@@ -1,6 +1,6 @@
 # OASIOS Observatory — Implementation Status
 
-**Version:** `0.2.0` | **Previous:** `0.1.0` | **Last Verified:** `2026-12-03`  
+**Version:** `0.2.0` | **Previous:** `0.1.0` | **Last Verified:** `2026-12-04`  
 **Related Docs:** `OASIOS_PROJECT_CONTEXT.md` (research/architecture) | `OASIOS_PROJECT_STRUCTURE.md` (directory layout)
 
 ---
@@ -11,7 +11,7 @@
 project_state:
   version: "0.2.0"
   previous_version: "0.1.0"
-  last_verified: "2026-12-03"
+  last_verified: "2026-12-04"
 
   development_stage:
 - experiment_management
@@ -50,11 +50,16 @@ project_state:
 - multi_connector_live_verification
 - live_streamlit_server_rendering
 
-  planned:
-- complete_application_integration
+  implemented_additions_2026_12_04:
+- resource_manager_telemetry
+- information_extractor_and_corrector_wiring
+- evidence_horizon_and_categorical_priors
+- genetic_parent_lineage_tracking
+- signal_view_trend_detection
+- unified_main_entrypoint
 
   testing:
-    latest_full_suite: "727 passed, 1 skipped, 0 failed (sandbox runner, 2026-12-03)"
+    latest_full_suite: "747 passed, 1 skipped, 0 failed (sandbox runner, 2026-12-04)"
     historical_full_suite: "701 passed, 1 skipped (243.78s, 2026-12-01)"
     scenario_repository: "101 passed (63.51s, 2026-12-01)"
     genetic_pipeline: "3 passed (0.27s, 2026-12-01)"
@@ -93,15 +98,15 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 | Database & Repositories | `Integration Tested` | Yes | Yes | Yes | 9-table SQLite schema (`database/database.py`, `schema.sql`, 17 tests); `ExperimentRepository` (40), `ParameterRepository` (43), `ScenarioRepository` (101 passed 1 Dec 2026), `SignalRepository` (53), `EvolutionRepository` (43); 25 + 9 integration tests |
 | `EvolutionRepository` Wiring | `Integration Tested` | Yes | Yes | N/A | Repository implemented (43 tests); `_prepare_genetic_pool` persists generations/individuals + `stage="evolution_population"` records and `_run_one` persists evolved scenario candidates (`tests/test_genetic_execution.py`, 4/4 passed) |
 | Speculative Parameter Engine | `Externally Verified` | Yes | Yes | Yes | `SpeculativeParameterGenerator`, `ParameterValidator`, `ParameterMapper` (`tests/test_parameters.py`) |
-| Evidence Parameter Generator | `Externally Verified` | Yes | Yes | Yes | `EvidenceParameterGenerator` (`tests/test_parameters.py`, 10/10); weighted adjustments + `parameter_set_signals` linking |
+| Evidence Parameter Generator | `Externally Verified` | Yes | Yes | Yes | `EvidenceParameterGenerator` (`tests/test_parameters.py`, 16/16); `_CLASSIFICATION_DELTAS` aligned with `SignalClassifier` labels + `parameter_set_signals` linking |
 | Genetic Algorithm & Generator | `Externally Verified` | Yes | Partial | Yes | `EvolutionManager` (`genetic_algorithm/evolution_manager.py`) + `GeneticParameterGenerator` (`parameter_engine/genetic_generator.py`, `v0.1.0`); `3/3` in `tests/test_genetic_pipeline.py` + `1/1` `--cold` `Gemma3:4b` smoke run; LLM/SQL-free operators |
 | Scenario Engine | `Externally Verified` | Yes | Yes | Yes | `NarrativeGenerator` (`prompts/speculative_narrative.txt`, `v1.1`), `ScenarioAssembler`, `ProvenanceManager`, `ScenarioCorrector`, `ScenarioGenerator`, `ScenarioManager` |
 | Validation System | `Externally Verified` | Yes | Yes | Yes | `tests/test_validation.py` (112 tests); `StructuralValidator`, `SemanticValidator`, `ConsistencyValidator`, `ValidationManager` (deterministic field repair + bounded LLM correction + atomic `finalize_validation`) |
 | Signal Intelligence & Connectors | `Externally Verified` (arXiv, GitHub) | Yes | Partial | Partial | `tests/test_signals.py` (5/5), `tests/test_connectors.py` (5 offline + 1 live arXiv smoke test); live `GitHubConnector` scraping verified on `data/oasios.db` (`20` signals, 3 Dec 2026); Hugging Face and feeds tested offline/pre-supplied only |
 | Signal Provenance Chain | `Externally Verified` | Yes | Yes | Yes | End-to-end `signals` $\rightarrow$ `parameter_set_signals` $\rightarrow$ `scenario_signals` via `ScenarioRepository.link_signals_from_parameter_set` and `ExecutionManager._propagate_scenario_signals` |
 | Comparative Analysis (`analysis/`) | `Integration Tested` | Yes | Yes | N/A | Read-only modules implemented (`analysis_manager.py`, `comparative_analysis.py`, `diversity_analysis.py`, `evidence_analysis.py`, `evolutionary_analysis.py`, `novelty_analysis.py`, `parameter_analysis.py`); `16` tests passing across 5 test files + verified on `data/oasios.db` |
-| Streamlit Interface (`interface/`) | `Integration Tested` | Yes | Yes | No | Service-backed views implemented (`__init__.py`, `dashboard.py`, `experiment_view.py`, `scenario_view.py`, `signal_view.py`, `evolution_view.py`, `analysis_view.py`); `tests/test_interface.py` (`2/2` with mocked `streamlit`) + read-only loaders verified on `data/oasios.db` |
-| Complete Application Integration | `Planned` | No | No | No | End-to-end cross-method workflow and CPU telemetry not yet verified as a unified system |
+| Streamlit Interface (`interface/`) | `Integration Tested` | Yes | Yes | Yes | Service-backed 6-view UI (`tests/test_interface.py`, `5/5`); live Streamlit scraping & Ollama execution verified; includes 3 scenario charts, 3 signal charts, and Signal -> Scenario Links (Sankey, Tornado, Influence Matrix) |
+| Complete Application Integration | `Integration Tested` | Yes | Yes | Partial | Unified `main.py` CLI/dashboard entry point (`health`, `scrape`, `analyze`, `run`, `dashboard`), `ResourceManager` telemetry on `dashboard.py`, and `TrendDetector`/`SignalAnalyzer` in `signal_view.py` |
 
 *Qualification:* Consolidates verification through 3 December 2026; no new code changes occurred during this documentation merge.
 
@@ -115,7 +120,7 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 | --- | --- | --- | --- |
 | Orchestrator full pipeline on `data/oasios.db` (`tools/cli_orchestrator.py` option `9`) | `1/1 validated` (`201.24s` inf.; `2` seed signals persisted; `14` exps / `22` scenarios read) | Verified (`Gemma3:4b`, `seed=200`, `speculative`, exp `546d5577-0fbb-43dc-9bd1-80c72f361d11`, scenario `bc017b37-5851-402d-9680-4f073ea5567c`, `0` errors) | `2026-12-03` |
 | Orchestrator live GitHub scrape on `data/oasios.db` (`tools/cli_orchestrator.py` option `3`) | `20/20 persisted` (`0.388s`, `0` duplicates) | Verified (`query="AI alignment safety evaluation"`, `temp=false`) | `2026-12-03` |
-| Latest full test suite (`tests/` + `tests/integration/`) | `727 passed, 1 skipped, 0 failed` | **GREEN** (sandbox `pytest`-compatible runner; includes `test_cli_orchestrator.py` & `test_interface.py`) | `2026-12-03` |
+| Latest full test suite (`tests/` + `tests/integration/`) | `747 passed, 1 skipped, 0 failed` | **GREEN** (sandbox `pytest`-compatible runner; includes `test_cli_orchestrator.py`, `test_interface.py`, `test_resource_manager.py`, `test_main_entrypoint.py`, and `SignalClassifier` delta tests) | `2026-12-04` |
 | Historical full `pytest` suite | `701 passed, 1 skipped` (`243.78s`) | Historical baseline | `2026-12-01` |
 | Scenario Repository (`tests/test_scenario_repository.py`) | `101 passed` (`63.51s`) | Verified (`DatabaseError` wrapping `sqlite3.IntegrityError`, idempotent `add_signal`, `link_signals_from_parameter_set`) | `2026-12-01` |
 | Genetic Pipeline (`tests/test_genetic_pipeline.py`) | `3 passed` (`0.27s`) | Verified (deterministic operators, seed replay, multi-generation stepping) | `2026-12-01` |
@@ -170,17 +175,17 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 
 * **Attractor stability vs. dispersion (`seeds 200..202`):** `evidence_based` runs concentrated around shared regimes (`horizon_years` `13..17`, `productivity_multiplier` `3.69..4.64`, `moderate_years` takeoff, `oligopoly` with `4` actors), whereas `speculative` runs spanned broad ranges (`horizon_years` `8..38`, `takeoff_speed` `acute_days` to `soft_multi_decade`, `market_structure` `oligopoly` to `decentralized_mesh` up to `27` actors).
 * **Provenance narrowing & depth:** Signal links propagated `1:1` (`4` $\rightarrow$ `2` $\rightarrow$ `1`) with `0` validation repairs. `Gemma3:4b` produced `1,333..1,823` narrative chars (`517..661` summary) vs. `qwen2.5:3b` (`350..580` narrative; `107..187` summary), with `1,759` / `625` chars invariant across the filtered `seed=200` cold runs.
-* **Parameter delta check (`2026-12-03`):** Inspecting `parameters_json` across all four `ablate_cold_*_s200` cells in `data/oasios.db` showed `0` parameter differences (`horizon_years=13`, `productivity_multiplier=4.63`) despite provenance narrowing (`4 -> 2 -> 1`).
+* **Parameter delta check & fix (`2026-12-03` → `2026-12-04`):** Inspecting `parameters_json` across the `2026-12-01` `ablate_cold_*_s200` cells in `data/oasios.db` showed `0` parameter differences (`horizon_years=13`, `productivity_multiplier=4.63`) because `SignalClassifier` outputs (`alignment_and_safety`, `compute_and_hardware`, `governance_and_policy`, `geopolitics_and_security`, `economic_and_labor`, `ai_capability`) did not match `_CLASSIFICATION_DELTAS` keys (`alignment_safety`, etc.). `_CLASSIFICATION_DELTAS` was updated on `2026-12-04`, reducing dead signals on `data/oasios.db` from `27/27` to `1/27` (`general_weak_signal` only).
 * **Caveat:** Based on a 4-signal corpus on `Gemma3:4b`; ingesting broader multi-source signals and tuning evidence-weight sensitivity are required before drawing quantitative conclusions.
 
 ---
 
 # 6. Known Limitations
 
-* **Testing:** `701 passed, 1 skipped` full suite; dedicated `genetic` orchestration/CLI tests, `tools/cli_orchestrator.py` tests, and `EvolutionRepository` integration tests are pending.
-* **Scenario & provenance:** `InformationExtractor` is not invoked by `ScenarioGenerator`; `ScenarioCorrector` uses inline prompts rather than `prompts/scenario_correction.txt` and lacks full scenario context on degenerate output; `model_version` is recorded as `latest`; validation/correction history lives in `final` `execution_metadata`.
+* **Testing:** `747 passed, 1 skipped, 0 failed` in sandbox verification (`tests/test_connectors.py` live arXiv check is opt-in).
+* **Scenario & provenance:** `InformationExtractor` and `ScenarioCorrector` are wired into `ScenarioGenerator`; `model_version` is recorded as `latest` unless configured otherwise; validation/correction history lives in `final` `execution_metadata`.
 * **Execution & hardware:** Failure after persisting a `parameter_set` leaves an orphaned parameter set without a `scenario`; reruns require manual `start_index`; `ExperimentManager.run_experiment` does not catch `KeyboardInterrupt` (handled in `ExecutionManager`); deterministic narrative replay requires `--cold` (`keep_alive=0`); CPU/RAM telemetry is unrecorded.
-* **Connectors & analysis:** Live verification covers `arXiv` and `GitHubConnector` (Hugging Face and feeds remain offline/fixture-tested); `analysis/` and `interface/` are not yet implemented.
+* **Connectors & analysis:** Live verification covers `arXiv` and `GitHubConnector` (Hugging Face and feeds remain offline/fixture-tested); `analysis/` and `interface/` are implemented and tested against `data/fixture_oasios.db` and `data/oasios.db`.
 
 ---
 

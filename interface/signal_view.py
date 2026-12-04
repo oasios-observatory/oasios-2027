@@ -13,7 +13,9 @@ from signal_intelligence.connectors import (
     HuggingFaceConnector,
 )
 from signal_intelligence.scraper import SignalScraper
+from signal_intelligence.signal_analyzer import SignalAnalyzer
 from signal_intelligence.signal_manager import SignalIntelligenceManager
+from signal_intelligence.trend_detector import TrendDetector
 
 
 def load_signals_overview(
@@ -34,6 +36,7 @@ def load_signals_overview(
     )
 
     filtered: list[dict[str, Any]] = []
+    filtered_raw: list[dict[str, Any]] = []
     class_counts: Counter[str] = Counter()
     source_counts: Counter[str] = Counter()
 
@@ -59,6 +62,10 @@ def load_signals_overview(
         class_counts[cls_name] += 1
         source_counts[src_name] += 1
 
+        sig_dict = dict(sig)
+        if "source" not in sig_dict:
+            sig_dict["source"] = src_name
+        filtered_raw.append(sig_dict)
         filtered.append(
             {
                 "id": str(sig["id"]),
@@ -73,6 +80,14 @@ def load_signals_overview(
             }
         )
 
+    analyzer = SignalAnalyzer(config=ctx.config)
+    trend_detector = TrendDetector(config=ctx.config)
+    analysis_summary = analyzer.analyze(filtered_raw).to_dict()
+    trends = [
+        t.to_dict()
+        for t in trend_detector.detect_trends(filtered_raw, max_trends=10)
+    ]
+
     return {
         "total_count": len(all_signals),
         "filtered_count": len(filtered),
@@ -80,6 +95,8 @@ def load_signals_overview(
         "available_sources": sources,
         "classification_counts": dict(class_counts),
         "source_counts": dict(source_counts),
+        "analysis_summary": analysis_summary,
+        "trends": trends,
         "signals": filtered,
     }
 
@@ -208,12 +225,13 @@ def _render_signal_charts(st: Any, viz: dict[str, Any]) -> None:
     c1, c2 = st.columns(2)
     with c1:
         st.subheader("1. Classification Distribution")
+        st.caption("Counts collected weak signals by domain classification to show which themes dominate the current corpus.")
         rows = viz["classification_distribution"]
         if rows:
             if px is not None:
                 fig = px.bar(rows, x="classification", y="count", color="classification")
                 fig.update_layout(showlegend=False, margin=dict(t=10, b=10))
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
             else:
                 st.bar_chart({r["classification"]: r["count"] for r in rows})
         else:
@@ -221,18 +239,20 @@ def _render_signal_charts(st: Any, viz: dict[str, Any]) -> None:
 
     with c2:
         st.subheader("2. Source Breakdown")
+        st.caption("Shows how many signals came from each connector or feed, helping spot single-source bias.")
         rows = viz["source_breakdown"]
         if rows:
             if px is not None:
                 fig = px.bar(rows, x="source_name", y="count", color="source_name")
                 fig.update_layout(showlegend=False, margin=dict(t=10, b=10))
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
             else:
                 st.bar_chart({r["source_name"]: r["count"] for r in rows})
         else:
             st.info("No source data.")
 
     st.subheader("3. Relevance vs. Confidence")
+    st.caption("Plots signal relevance against confidence by category; upper-right signals carry the strongest weight in evidence-based runs.")
     scatter_rows = viz["relevance_confidence_scatter"]
     if scatter_rows:
         if px is not None:
@@ -244,7 +264,7 @@ def _render_signal_charts(st: Any, viz: dict[str, Any]) -> None:
                 hover_data=["title", "source_name"],
             )
             fig.update_layout(margin=dict(t=10, b=10))
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
         else:
             st.scatter_chart(
                 scatter_rows,
@@ -344,5 +364,16 @@ def render(ctx: ServiceContext) -> None:
     viz = build_signal_visualizations(data)
     _render_signal_charts(st, viz)
 
+    st.subheader("Emerging Signal Trends")
+    st.caption(
+        "Highlights recurring terms and mean relevance across the filtered signal corpus "
+        "to surface dominant themes before evidence-based parameter generation."
+    )
+    trends = data.get("trends") or []
+    if trends:
+        st.dataframe(trends, width="stretch")
+    else:
+        st.info("No recurring trends meet the minimum occurrence threshold for the current filter.")
+
     st.subheader("Signals Table")
-    st.dataframe(data["signals"], use_container_width=True)
+    st.dataframe(data["signals"], width="stretch")

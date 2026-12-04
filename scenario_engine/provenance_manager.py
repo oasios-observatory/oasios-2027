@@ -6,6 +6,9 @@ Manages provenance metadata and generation lineage for scenarios.
 
 from __future__ import annotations
 
+import hashlib
+import subprocess
+from pathlib import Path
 from typing import Any, Optional
 
 
@@ -36,6 +39,29 @@ class ProvenanceManager:
         self.default_generator_class: Optional[str] = kwargs.get("generator_class")
         self.default_generator_version: str = kwargs.get("generator_version", "0.1.0")
         self.default_random_seed: Optional[int] = kwargs.get("random_seed")
+
+    @staticmethod
+    def hash_text(text: str) -> str:
+        """Return SHA-256 hex digest of a rendered prompt or artifact."""
+        return hashlib.sha256(str(text).encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def get_git_commit(repo_root: Optional[Path] = None) -> Optional[str]:
+        """Return the current short git commit SHA, or None if unavailable."""
+        cwd = str(repo_root or Path(__file__).resolve().parent.parent)
+        try:
+            res = subprocess.run(
+                ["git", "rev-parse", "--short", "HEAD"],
+                cwd=cwd,
+                capture_output=True,
+                text=True,
+                timeout=2,
+                check=False,
+            )
+            sha = (res.stdout or "").strip()
+            return sha if res.returncode == 0 and sha else None
+        except Exception:
+            return None
 
     @staticmethod
     def build_metadata(

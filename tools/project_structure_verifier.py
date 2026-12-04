@@ -1,4 +1,3 @@
-python
 """
 ============================================================
 OASIOS PROJECT STRUCTURE DOCUMENTATION GENERATOR

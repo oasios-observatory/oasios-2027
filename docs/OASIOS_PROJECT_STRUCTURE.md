@@ -2,7 +2,7 @@
 
 **Project:** Open Artificial Superintelligence Ontologies and Scenarios Observatory  
 **Version:** 0.2.0  
-**Last Updated:** 3 December 2026
+**Last Updated:** 4 December 2026
 
 ---
 
@@ -182,6 +182,7 @@ OASIOS/
 │   ├── __init__.py
 │   ├── conftest.py
 │   ├── test_analysis_manager.py
+│   ├── test_cli_orchestrator.py
 │   ├── test_config_manager.py
 │   ├── test_connectors.py
 │   ├── test_database.py
@@ -195,6 +196,7 @@ OASIOS/
 │   ├── test_genetic_algorithm.py
 │   ├── test_genetic_execution.py
 │   ├── test_genetic_pipeline.py
+│   ├── test_interface.py
 │   ├── test_logging_manager.py
 │   ├── test_narrative_generator.py
 │   ├── test_ollama_client.py
@@ -328,12 +330,6 @@ Contains foundational infrastructure and application orchestration.
 * Validation.
 * Persistence.
 * Automatic signal provenance propagation to `scenario_signals` through `_propagate_scenario_signals` inside `ExperimentManager.run_experiment`.
-
-#### Planned modules
-
-| Module | Responsibility |
-| --- | --- |
-| `resource_manager.py` | Resource monitoring and management |
 
 #### Experiment and execution management boundaries
 
@@ -526,18 +522,19 @@ Integration, experiment orchestration, and test verification status must be conf
 
 ### 3.8. `interface/`
 
-Contains the Streamlit user interface.
+Contains the service-backed Streamlit user interface (`streamlit run interface/dashboard.py`).
 
-#### Planned views
+#### Implemented modules
 
 | Module | Responsibility |
 | --- | --- |
-| `dashboard.py` | System overview |
-| `experiment_view.py` | Experiment management |
-| `scenario_view.py` | Scenario exploration |
-| `signal_view.py` | Signal intelligence |
-| `evolution_view.py` | Evolutionary population exploration |
-| `analysis_view.py` | Research visualization |
+| `__init__.py` | `ServiceContext` and `open_services()` repository/manager wiring |
+| `dashboard.py` | System overview and multi-view sidebar router |
+| `experiment_view.py` | Experiment filtering, creation, and Ollama-backed execution |
+| `scenario_view.py` | Scenario browsing, detail inspection, and 3 scenario visualizations |
+| `signal_view.py` | Signal filtering, connector scraping, and 3 signal visualizations |
+| `evolution_view.py` | Evolutionary generation trajectories and ranked individuals |
+| `analysis_view.py` | Comparative cohort analysis and Signal -> Scenario Links (Sankey, Tornado, Influence Matrix) |
 
 The interface should communicate with application services rather than directly executing SQL or implementing research logic.
 
@@ -698,6 +695,7 @@ Testing is organized around infrastructure, repositories, application functional
 | Test | Status |
 | --- | --- |
 | `test_analysis_manager.py` | Implemented |
+| `test_cli_orchestrator.py` | Implemented |
 | `test_connectors.py` | Implemented (offline unit tests + opt-in live arXiv smoke test) |
 | `test_diversity_and_novelty.py` | Implemented |
 | `test_evidence_analysis.py` | Implemented |
@@ -717,6 +715,7 @@ Testing is organized around infrastructure, repositories, application functional
 | `test_genetic_algorithm.py` | Implemented (unverified end-to-end) |
 | `test_genetic_execution.py` | Implemented (unverified end-to-end) |
 | `test_genetic_pipeline.py` | Implemented (unverified end-to-end) |
+| `test_interface.py` | Implemented |
 | `test_validation.py` | Implemented |
 
 #### Integration tests
@@ -1034,11 +1033,10 @@ Key activities:
 
 With `EvidenceParameterGenerator`, `evidence_based` execution, end-to-end signal provenance, `ablation_suite.py`, `tools/cli_orchestrator.py`, and initial `genetic_algorithm/` + `parameter_engine/genetic_generator.py` modules implemented, remaining architectural priorities are:
 
-1. Verify and integrate Genetic Algorithm operations (`genetic_algorithm/`) and `parameter_engine/genetic_generator.py` into experiment execution and test suites.
-2. Expand comparative and statistical analysis (`analysis/`) and automated reporting.
-3. Implement the Streamlit interface (`interface/`).
-4. Implement resource monitoring (`core/resource_manager.py`).
-5. Complete system integration, performance optimization, and reproducibility testing.
+1. Re-run `seed=200` cold signal ablations with aligned `SignalClassifier` parameter deltas and expand live connector verification (`HuggingFaceConnector`, `FeedConnector`).
+2. Verify multi-generation Genetic Algorithm operations (`genetic_algorithm/`) and `parameter_engine/genetic_generator.py` end-to-end.
+3. Implement resource monitoring (`core/resource_manager.py`).
+4. Complete system integration, performance optimization, and reproducibility testing.
 
 ---
 

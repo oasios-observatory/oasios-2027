@@ -14,6 +14,12 @@ def load_scenarios_list(
     experiment_id: Optional[str] = None,
     method_filter: Optional[str] = None,
     status_filter: Optional[str] = None,
+    search_text: Optional[str] = None,
+    takeoff_filter: Optional[str] = None,
+    min_horizon: Optional[int] = None,
+    max_horizon: Optional[int] = None,
+    min_signals: int = 0,
+    seed_filter: Optional[int] = None,
 ) -> list[dict[str, Any]]:
     """Load scenario summaries enriched with horizon, narrative depth, and signal counts."""
     if experiment_id and experiment_id != "all":
@@ -27,7 +33,8 @@ def load_scenarios_list(
     for sc in scenarios:
         if method_filter and method_filter != "all" and sc.get("generation_method") != method_filter:
             continue
-        if status_filter and status_filter != "all" and sc.get("validation_status") != status_filter:
+        sc_status = sc.get("status") or sc.get("validation_status") or "draft"
+        if status_filter and status_filter != "all" and sc_status != status_filter:
             continue
 
         assembled = (sc.get("assembled_data") or {}).get("scenario") or {}
@@ -37,6 +44,29 @@ def load_scenarios_list(
         narrative_text = sc.get("narrative") or ""
         linked_signals = len(ctx.scenarios.get_signals(str(sc["id"])))
 
+        if seed_filter is not None and sc.get("random_seed") != seed_filter:
+            continue
+        if takeoff_filter and takeoff_filter != "all" and (takeoff_speed or "unknown") != takeoff_filter:
+            continue
+        if min_horizon is not None and (horizon is None or int(horizon) < min_horizon):
+            continue
+        if max_horizon is not None and (horizon is None or int(horizon) > max_horizon):
+            continue
+        if min_signals > 0 and linked_signals < min_signals:
+            continue
+        if search_text and search_text.strip():
+            q = search_text.strip().lower()
+            haystack = " ".join(
+                [
+                    str(sc.get("id") or ""),
+                    str(sc.get("title") or ""),
+                    str(sc.get("summary") or ""),
+                    narrative_text,
+                ]
+            ).lower()
+            if q not in haystack:
+                continue
+
         rows.append(
             {
                 "id": str(sc["id"]),
@@ -44,7 +74,7 @@ def load_scenarios_list(
                 "parameter_set_id": sc.get("parameter_set_id"),
                 "title": sc.get("title") or "(untitled)",
                 "generation_method": sc.get("generation_method") or "unknown",
-                "validation_status": sc.get("validation_status") or "pending",
+                "validation_status": sc_status,
                 "random_seed": sc.get("random_seed"),
                 "target_horizon_years": horizon,
                 "takeoff_speed": takeoff_speed,
@@ -79,7 +109,7 @@ def build_scenario_visualizations(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
     for r in rows:
         method = str(r.get("generation_method") or "unknown")
-        status = str(r.get("validation_status") or "pending")
+        status = str(r.get("validation_status") or "draft")
         status_counts[(method, status)] += 1
 
         if isinstance(r.get("target_horizon_years"), (int, float)):
@@ -122,6 +152,7 @@ def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
     c1, c2 = st.columns(2)
     with c1:
         st.subheader("1. Validation Status by Method")
+        st.caption("Shows how many scenarios passed, failed, or remain pending validation across each generation method.")
         status_rows = viz["status_by_method"]
         if status_rows:
             if px is not None:
@@ -133,7 +164,7 @@ def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
                     barmode="group",
                 )
                 fig.update_layout(margin=dict(t=10, b=10))
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
             else:
                 agg: dict[str, int] = {}
                 for r in status_rows:
@@ -145,6 +176,7 @@ def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
 
     with c2:
         st.subheader("2. Target Horizon (Years) by Method")
+        st.caption("Compares projected ASI emergence timelines (in years) across speculative, evidence-based, and genetic runs.")
         horizon_rows = viz["horizon_distribution"]
         if horizon_rows:
             if px is not None:
@@ -157,7 +189,7 @@ def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
                     hover_data=["title", "takeoff_speed"],
                 )
                 fig.update_layout(showlegend=False, margin=dict(t=10, b=10))
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
             else:
                 st.bar_chart(
                     {r["title"][:24]: r["target_horizon_years"] for r in horizon_rows}
@@ -166,6 +198,7 @@ def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
             st.info("No target horizon metadata available.")
 
     st.subheader("3. Narrative Depth vs. Linked Signals")
+    st.caption("Plots narrative length against linked weak-signal count to check whether evidence grounding changes output detail.")
     depth_rows = viz["depth_vs_signals"]
     if depth_rows:
         if px is not None:
@@ -177,7 +210,7 @@ def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
                 hover_data=["title"],
             )
             fig.update_layout(margin=dict(t=10, b=10))
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
         else:
             st.scatter_chart(
                 depth_rows,
@@ -210,15 +243,38 @@ def render(ctx: ServiceContext) -> None:
     with c3:
         status_filter = st.selectbox(
             "Validation status",
-            ["all", "validated", "rejected", "pending", "archived"],
+            ["all", "validated", "rejected", "draft", "archived"],
             key="sc_status_filter",
         )
+
+    with st.expander("More Search Parameters", expanded=False):
+        f1, f2, f3 = st.columns(3)
+        with f1:
+            search_text = st.text_input("Keyword / Title / ID", value="", key="sc_search_text")
+            takeoff_filter = st.selectbox(
+                "Takeoff speed",
+                ["all", "acute_days", "hard_months", "moderate_years", "soft_multi_decade", "unknown"],
+                key="sc_takeoff_filter",
+            )
+        with f2:
+            min_horizon = int(st.number_input("Min horizon (years)", min_value=0, max_value=50, value=0, step=1, key="sc_min_h"))
+            max_horizon = int(st.number_input("Max horizon (years)", min_value=1, max_value=50, value=50, step=1, key="sc_max_h"))
+        with f3:
+            min_signals = int(st.number_input("Min linked signals", min_value=0, max_value=50, value=0, step=1, key="sc_min_sig"))
+            seed_raw = st.text_input("Random seed (optional)", value="", key="sc_seed_filter")
+            seed_filter = int(seed_raw.strip()) if seed_raw.strip().isdigit() else None
 
     rows = load_scenarios_list(
         ctx,
         experiment_id=exp_filter,
         method_filter=method_filter,
         status_filter=status_filter,
+        search_text=search_text,
+        takeoff_filter=takeoff_filter,
+        min_horizon=min_horizon if min_horizon > 0 else None,
+        max_horizon=max_horizon if max_horizon < 50 else None,
+        min_signals=min_signals,
+        seed_filter=seed_filter,
     )
 
     if not rows:
@@ -229,7 +285,7 @@ def render(ctx: ServiceContext) -> None:
     _render_scenario_charts(st, viz)
 
     st.subheader("Scenarios Table")
-    st.dataframe(rows, use_container_width=True)
+    st.dataframe(rows, width="stretch")
 
     selected_id = st.selectbox(
         "Inspect scenario",
@@ -269,8 +325,8 @@ def render(ctx: ServiceContext) -> None:
 
     if detail["signals"]:
         with st.expander(f"Linked Signals ({len(detail['signals'])})"):
-            st.dataframe(detail["signals"], use_container_width=True)
+            st.dataframe(detail["signals"], width="stretch")
 
     if detail["validation_results"]:
         with st.expander(f"Validation History ({len(detail['validation_results'])})"):
-            st.dataframe(detail["validation_results"], use_container_width=True)
+            st.dataframe(detail["validation_results"], width="stretch")

@@ -2,9 +2,28 @@
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 from typing import Any, Optional, Sequence
+
+
+_DEFAULT_NUMERIC_BOUNDS: dict[tuple[str, str], tuple[float, float]] = {
+    ("ai_capability_progression", "recursive_self_improvement_rate"): (0.0, 1.0),
+    ("ai_capability_progression", "horizon_years"): (1.0, 50.0),
+    ("technological_development", "algorithmic_efficiency_gain"): (0.0, 1.0),
+    ("ai_architecture", "agentic_autonomy"): (0.0, 1.0),
+    ("ai_architecture", "interpretability_level"): (0.0, 1.0),
+    ("economic_transformation", "automation_displacement"): (0.0, 1.0),
+    ("economic_transformation", "productivity_multiplier"): (1.0, 20.0),
+    ("governance_regime", "enforcement_capacity"): (0.0, 1.0),
+    ("alignment_and_control", "alignment_maturity"): (0.0, 1.0),
+    ("alignment_and_control", "deception_risk"): (0.0, 1.0),
+    ("geopolitical_competition", "race_intensity"): (0.0, 1.0),
+    ("human_ai_relationship", "human_agency_preservation"): (0.0, 1.0),
+    ("human_ai_relationship", "societal_trust"): (0.0, 1.0),
+    ("technological_concentration", "open_source_viability"): (0.0, 1.0),
+    ("technological_concentration", "frontier_actor_count"): (1.0, 100.0),
+    ("asi_emergence", "strategic_decisiveness"): (0.0, 1.0),
+}
 
 
 @dataclass(frozen=True)
@@ -34,60 +53,89 @@ class FitnessWeights:
 class FitnessEvaluator:
     """Computes reproducible multi-criteria fitness scores over parameter sets."""
 
-    def __init__(self, weights: Optional[FitnessWeights] = None) -> None:
+    def __init__(
+        self,
+        weights: Optional[FitnessWeights] = None,
+        numeric_bounds: Optional[dict[tuple[str, str], tuple[float, float]]] = None,
+    ) -> None:
         self.weights = weights if weights is not None else FitnessWeights()
+        self.numeric_bounds = (
+            dict(numeric_bounds)
+            if numeric_bounds is not None
+            else dict(_DEFAULT_NUMERIC_BOUNDS)
+        )
 
-    @staticmethod
-    def _extract_numeric_vector(params: dict[str, Any]) -> list[float]:
-        values: list[float] = []
-        for section_val in params.values():
-            if not isinstance(section_val, dict):
-                continue
-            for key in sorted(section_val.keys()):
-                field_val = section_val[key]
-                if isinstance(field_val, (int, float)) and not isinstance(field_val, bool):
-                    values.append(float(field_val))
-        return values
-
-    @staticmethod
-    def _euclidean_distance(vec_a: Sequence[float], vec_b: Sequence[float]) -> float:
-        if not vec_a or not vec_b or len(vec_a) != len(vec_b):
+    def _normalize_numeric(self, section: str, field_name: str, value: float) -> float:
+        low, high = self.numeric_bounds.get((section, field_name), (0.0, 1.0))
+        span = high - low
+        if span <= 0.0:
             return 0.0
-        sq_sum = sum((a - b) ** 2 for a, b in zip(vec_a, vec_b))
-        return math.sqrt(sq_sum) / math.sqrt(len(vec_a))
+        scaled = (float(value) - low) / span
+        return min(1.0, max(0.0, scaled))
+
+    def gower_distance(self, ind_a: dict[str, Any], ind_b: dict[str, Any]) -> float:
+        """Compute mixed numeric (min-max scaled) + categorical Gower distance in [0, 1]."""
+        diffs: list[float] = []
+        for section in sorted(set(ind_a.keys()) & set(ind_b.keys())):
+            sec_a = ind_a.get(section)
+            sec_b = ind_b.get(section)
+            if not isinstance(sec_a, dict) or not isinstance(sec_b, dict):
+                continue
+            for key in sorted(set(sec_a.keys()) & set(sec_b.keys())):
+                va = sec_a[key]
+                vb = sec_b[key]
+                if (
+                    isinstance(va, (int, float))
+                    and not isinstance(va, bool)
+                    and isinstance(vb, (int, float))
+                    and not isinstance(vb, bool)
+                ):
+                    na = self._normalize_numeric(section, key, float(va))
+                    nb = self._normalize_numeric(section, key, float(vb))
+                    diffs.append(abs(na - nb))
+                elif isinstance(va, str) and isinstance(vb, str):
+                    diffs.append(0.0 if va == vb else 1.0)
+                elif isinstance(va, bool) and isinstance(vb, bool):
+                    diffs.append(0.0 if va == vb else 1.0)
+        if not diffs:
+            return 0.0
+        return sum(diffs) / len(diffs)
 
     def score_novelty(
         self,
         individual: dict[str, Any],
         reference_population: Optional[Sequence[dict[str, Any]]] = None,
     ) -> float:
-        """Mean normalized distance from reference configurations in [0.0, 1.0]."""
+        """Mean normalized Gower distance from reference configurations in [0.0, 1.0]."""
         if not reference_population:
             return 0.5
-        vec = self._extract_numeric_vector(individual)
-        if not vec:
-            return 0.0
         distances: list[float] = []
         for other in reference_population:
             if other is individual:
                 continue
-            other_vec = self._extract_numeric_vector(other)
-            if len(other_vec) == len(vec):
-                distances.append(min(1.0, self._euclidean_distance(vec, other_vec)))
+            distances.append(self.gower_distance(individual, other))
         if not distances:
             return 0.5
         return round(min(1.0, max(0.0, sum(distances) / len(distances))), 6)
 
-    def score_diversity(self, individual: dict[str, Any]) -> float:
-        """Within-individual spread across bounded numeric traits in [0.0, 1.0]."""
-        vec = self._extract_numeric_vector(individual)
-        if len(vec) < 2:
-            return 0.0
-        clamped = [min(1.0, max(0.0, x)) for x in vec]
-        mean_val = sum(clamped) / len(clamped)
-        variance = sum((x - mean_val) ** 2 for x in clamped) / len(clamped)
-        # Max variance on [0, 1] is 0.25 (two values at 0 and 1).
-        return round(min(1.0, max(0.0, variance / 0.25)), 6)
+    def score_diversity(
+        self,
+        individual: dict[str, Any],
+        reference_population: Optional[Sequence[dict[str, Any]]] = None,
+    ) -> float:
+        """Population-level mean pairwise Gower distance in [0.0, 1.0]."""
+        if not reference_population:
+            return 0.5
+        distances: list[float] = []
+        skipped_self = False
+        for other in reference_population:
+            if other is individual and not skipped_self:
+                skipped_self = True
+                continue
+            distances.append(self.gower_distance(individual, other))
+        if not distances:
+            return 0.5
+        return round(min(1.0, max(0.0, sum(distances) / len(distances))), 6)
 
     @staticmethod
     def score_consistency(individual: dict[str, Any]) -> float:
@@ -160,7 +208,7 @@ class FitnessEvaluator:
         """Compute individual fitness sub-scores and weighted total fitness."""
         w_nov, w_div, w_con, w_pla, w_str = self.weights.normalized()
         novelty = self.score_novelty(individual, reference_population=reference_population)
-        diversity = self.score_diversity(individual)
+        diversity = self.score_diversity(individual, reference_population=reference_population)
         consistency = self.score_consistency(individual)
         plausibility = self.score_plausibility(individual)
         strategic = self.score_strategic_significance(individual)
@@ -184,9 +232,11 @@ class FitnessEvaluator:
     def evaluate_population(
         self,
         population: Sequence[dict[str, Any]],
+        archive_population: Optional[Sequence[dict[str, Any]]] = None,
     ) -> list[dict[str, float]]:
-        """Evaluate every individual in a population against the rest of the population."""
+        """Evaluate every individual against the population and optional historical archive."""
+        ref_pop = list(population) + (list(archive_population) if archive_population else [])
         return [
-            self.evaluate(ind, reference_population=population)
+            self.evaluate(ind, reference_population=ref_pop)
             for ind in population
         ]

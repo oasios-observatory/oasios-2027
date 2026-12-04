@@ -25,6 +25,23 @@ class ParentSelection:
             raise SelectionError("fitness_scores length must match population length.")
         return [float(score) for score in fitness_scores]
 
+    def tournament_select_index(
+        self,
+        population: Sequence[dict[str, Any]],
+        fitness_scores: Sequence[float],
+        tournament_size: int = 3,
+        rng: Optional[random.Random] = None,
+    ) -> int:
+        """Select and return the population index of one individual via k-way tournament."""
+        scores = self._validate_inputs(population, fitness_scores)
+        if tournament_size < 1:
+            raise SelectionError("tournament_size must be >= 1.")
+
+        active_rng = rng if rng is not None else random.Random()
+        k = min(tournament_size, len(population))
+        sampled_indices = active_rng.sample(range(len(population)), k=k)
+        return max(sampled_indices, key=lambda idx: scores[idx])
+
     def tournament_select(
         self,
         population: Sequence[dict[str, Any]],
@@ -33,14 +50,12 @@ class ParentSelection:
         rng: Optional[random.Random] = None,
     ) -> dict[str, Any]:
         """Select one individual via k-way tournament selection."""
-        scores = self._validate_inputs(population, fitness_scores)
-        if tournament_size < 1:
-            raise SelectionError("tournament_size must be >= 1.")
-
-        active_rng = rng if rng is not None else random.Random()
-        k = min(tournament_size, len(population))
-        sampled_indices = active_rng.sample(range(len(population)), k=k)
-        winner_idx = max(sampled_indices, key=lambda idx: scores[idx])
+        winner_idx = self.tournament_select_index(
+            population=population,
+            fitness_scores=fitness_scores,
+            tournament_size=tournament_size,
+            rng=rng,
+        )
         return copy.deepcopy(population[winner_idx])
 
     def roulette_select(
@@ -67,12 +82,12 @@ class ParentSelection:
         return copy.deepcopy(population[-1])
 
     @staticmethod
-    def select_elites(
+    def select_elite_indices(
         population: Sequence[dict[str, Any]],
         fitness_scores: Sequence[float],
         elite_count: int,
-    ) -> list[dict[str, Any]]:
-        """Return deep copies of the top-scoring individuals."""
+    ) -> list[int]:
+        """Return population indices of the top-scoring individuals."""
         if elite_count < 0:
             raise SelectionError("elite_count must be >= 0.")
         if elite_count == 0 or not population:
@@ -86,5 +101,19 @@ class ParentSelection:
             key=lambda idx: scores[idx],
             reverse=True,
         )
-        top_indices = ranked_indices[: min(elite_count, len(population))]
+        return ranked_indices[: min(elite_count, len(population))]
+
+    @classmethod
+    def select_elites(
+        cls,
+        population: Sequence[dict[str, Any]],
+        fitness_scores: Sequence[float],
+        elite_count: int,
+    ) -> list[dict[str, Any]]:
+        """Return deep copies of the top-scoring individuals."""
+        top_indices = cls.select_elite_indices(
+            population=population,
+            fitness_scores=fitness_scores,
+            elite_count=elite_count,
+        )
         return [copy.deepcopy(population[idx]) for idx in top_indices]

@@ -144,7 +144,7 @@ def render(ctx: ServiceContext) -> None:
         method_filter=method_filter,
         status_filter=status_filter,
     )
-    st.dataframe(rows, use_container_width=True)
+    st.dataframe(rows, width="stretch")
 
     with st.expander("Create & Run Experiment"):
         name = st.text_input("Experiment name", value="UI Experiment")

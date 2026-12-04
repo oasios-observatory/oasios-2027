@@ -95,29 +95,46 @@ _UNIT_FLOAT_PATHS: tuple[tuple[str, str], ...] = (
     ("asi_emergence", "strategic_decisiveness"),
 )
 
+_ALIGNMENT_DELTAS: dict[tuple[str, str], float] = {
+    ("alignment_and_control", "alignment_maturity"): 0.14,
+    ("alignment_and_control", "deception_risk"): -0.08,
+    ("ai_architecture", "interpretability_level"): 0.10,
+}
+_COMPUTE_DELTAS: dict[tuple[str, str], float] = {
+    ("ai_capability_progression", "recursive_self_improvement_rate"): 0.10,
+    ("economic_transformation", "automation_displacement"): 0.08,
+    ("technological_concentration", "open_source_viability"): -0.06,
+}
+_GOVERNANCE_DELTAS: dict[tuple[str, str], float] = {
+    ("governance_regime", "enforcement_capacity"): 0.14,
+    ("human_ai_relationship", "human_agency_preservation"): 0.08,
+}
+_GEOPOLITICS_DELTAS: dict[tuple[str, str], float] = {
+    ("geopolitical_competition", "race_intensity"): 0.14,
+    ("technological_concentration", "open_source_viability"): -0.08,
+}
+_ECONOMIC_DELTAS: dict[tuple[str, str], float] = {
+    ("economic_transformation", "automation_displacement"): 0.14,
+    ("human_ai_relationship", "societal_trust"): -0.05,
+}
+_CAPABILITY_DELTAS: dict[tuple[str, str], float] = {
+    ("ai_capability_progression", "recursive_self_improvement_rate"): 0.14,
+    ("technological_development", "algorithmic_efficiency_gain"): 0.10,
+    ("ai_architecture", "agentic_autonomy"): 0.08,
+}
+
 _CLASSIFICATION_DELTAS: dict[str, dict[tuple[str, str], float]] = {
-    "alignment_safety": {
-        ("alignment_and_control", "alignment_maturity"): 0.14,
-        ("alignment_and_control", "deception_risk"): -0.08,
-        ("ai_architecture", "interpretability_level"): 0.10,
-    },
-    "compute_hardware": {
-        ("ai_capability_progression", "recursive_self_improvement_rate"): 0.10,
-        ("economic_transformation", "automation_displacement"): 0.08,
-        ("technological_concentration", "open_source_viability"): -0.06,
-    },
-    "governance_policy": {
-        ("governance_regime", "enforcement_capacity"): 0.14,
-        ("human_ai_relationship", "human_agency_preservation"): 0.08,
-    },
-    "geopolitics_security": {
-        ("geopolitical_competition", "race_intensity"): 0.14,
-        ("technological_concentration", "open_source_viability"): -0.08,
-    },
-    "economic_labor": {
-        ("economic_transformation", "automation_displacement"): 0.14,
-        ("human_ai_relationship", "societal_trust"): -0.05,
-    },
+    "alignment_safety": _ALIGNMENT_DELTAS,
+    "alignment_and_safety": _ALIGNMENT_DELTAS,
+    "compute_hardware": _COMPUTE_DELTAS,
+    "compute_and_hardware": _COMPUTE_DELTAS,
+    "governance_policy": _GOVERNANCE_DELTAS,
+    "governance_and_policy": _GOVERNANCE_DELTAS,
+    "geopolitics_security": _GEOPOLITICS_DELTAS,
+    "geopolitics_and_security": _GEOPOLITICS_DELTAS,
+    "economic_labor": _ECONOMIC_DELTAS,
+    "economic_and_labor": _ECONOMIC_DELTAS,
+    "ai_capability": _CAPABILITY_DELTAS,
 }
 
 
@@ -269,6 +286,41 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
         ):
             cap["horizon_years"] = 10
 
+    def _resolve_influence_settings(
+        self,
+        *,
+        influence_enabled: Optional[bool] = None,
+        influence_strength: Optional[float] = None,
+        categorical_overrides: Optional[bool] = None,
+        influence_model_version: Optional[str] = None,
+    ) -> dict[str, Any]:
+        enabled = (
+            bool(influence_enabled)
+            if influence_enabled is not None
+            else bool(self.config.get("evidence_influence.enabled", True))
+        )
+        strength = float(
+            influence_strength
+            if influence_strength is not None
+            else self.config.get("evidence_influence.strength", 1.0)
+        )
+        strength = max(0.0, min(2.0, strength))
+        cat_overrides = (
+            bool(categorical_overrides)
+            if categorical_overrides is not None
+            else bool(self.config.get("evidence_influence.categorical_overrides", True))
+        )
+        version = str(
+            influence_model_version
+            or self.config.get("evidence_influence.model_version", "influence-v1.0")
+        )
+        return {
+            "model_version": version,
+            "enabled": enabled,
+            "strength": strength,
+            "categorical_overrides": cat_overrides,
+        }
+
     def generate_parameters(
         self,
         random_seed: Optional[int] = None,
@@ -278,10 +330,21 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
         min_relevance: Optional[float] = None,
         max_signals: Optional[int] = None,
         evidence_weight: Optional[float] = None,
+        influence_enabled: Optional[bool] = None,
+        influence_strength: Optional[float] = None,
+        categorical_overrides: Optional[bool] = None,
+        influence_model_version: Optional[str] = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Generate a parameter configuration shaped by relevant signals."""
         rng = self._create_rng(random_seed)
+        influence_settings = self._resolve_influence_settings(
+            influence_enabled=influence_enabled,
+            influence_strength=influence_strength,
+            categorical_overrides=categorical_overrides,
+            influence_model_version=influence_model_version,
+        )
+        self._last_influence_settings = dict(influence_settings)
 
         weight_factor = float(
             evidence_weight
@@ -314,7 +377,7 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
             max(1, min(50, 12 + rng.randint(-3, 5)))
         )
 
-        if selected:
+        if selected and influence_settings["enabled"]:
             deltas: dict[tuple[str, str], float] = {
                 path: 0.0 for path in _UNIT_FLOAT_PATHS
             }
@@ -334,13 +397,66 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
                         for path, delta in domain_deltas.items():
                             deltas[path] += delta * sig_weight
 
-            if total_weight > 0.0:
+            domain_scores: dict[str, float] = {
+                "alignment": 0.0,
+                "compute": 0.0,
+                "governance": 0.0,
+                "geopolitics": 0.0,
+                "economic": 0.0,
+                "capability": 0.0,
+            }
+            for sig in selected:
+                rel_raw = sig.get("relevance_score")
+                conf_raw = sig.get("confidence_score")
+                rel = 0.5 if rel_raw is None else float(rel_raw)
+                conf = 0.7 if conf_raw is None else float(conf_raw)
+                sig_w = max(0.05, rel * max(0.1, conf))
+                lbl = str(sig.get("classification") or "").lower()
+                if "alignment" in lbl:
+                    domain_scores["alignment"] += sig_w
+                if "compute" in lbl or "hardware" in lbl:
+                    domain_scores["compute"] += sig_w
+                if "governance" in lbl or "policy" in lbl:
+                    domain_scores["governance"] += sig_w
+                if "geopolitic" in lbl or "security" in lbl:
+                    domain_scores["geopolitics"] += sig_w
+                if "economic" in lbl or "labor" in lbl:
+                    domain_scores["economic"] += sig_w
+                if "capability" in lbl:
+                    domain_scores["capability"] += sig_w
+
+            eff_strength = weight_factor * float(influence_settings["strength"])
+            if total_weight > 0.0 and eff_strength > 0.0:
                 for path, weighted_delta in deltas.items():
                     section, field_name = path
                     adjusted = float(params[section][field_name]) + (
-                        (weighted_delta / total_weight) * weight_factor
+                        (weighted_delta / total_weight) * eff_strength
                     )
                     params[section][field_name] = self._clamp_unit(adjusted)
+
+                # Signal-driven horizon_years shift
+                accel_share = (domain_scores["capability"] + domain_scores["compute"] + domain_scores["geopolitics"]) / total_weight
+                safety_share = (domain_scores["alignment"] + domain_scores["governance"]) / total_weight
+                horizon_shift = round((safety_share - accel_share) * 4.0 * eff_strength)
+                base_h = int(params["ai_capability_progression"]["horizon_years"])
+                params["ai_capability_progression"]["horizon_years"] = max(1, min(50, base_h + horizon_shift))
+
+                # Categorical regime priors driven by dominant signal domain
+                if influence_settings["categorical_overrides"] and eff_strength >= 0.35:
+                    dominant = max(domain_scores, key=lambda k: domain_scores[k])
+                    if domain_scores[dominant] > 0.0:
+                        if dominant in ("capability", "compute"):
+                            params["ai_capability_progression"]["pace"] = "rapid"
+                            params["technological_development"]["compute_scaling"] = "exponential"
+                        elif dominant == "governance":
+                            params["governance_regime"]["regulatory_model"] = "international_treaty"
+                            params["governance_regime"]["international_coordination"] = "global_consensus"
+                        elif dominant == "alignment":
+                            params["alignment_and_control"]["corrigibility"] = "verified_corrigible"
+                        elif dominant == "geopolitics":
+                            params["geopolitical_competition"]["polarity"] = "bipolar"
+                        elif dominant == "economic":
+                            params["technological_concentration"]["market_structure"] = "competitive_ecosystem"
 
         self._enforce_consistency_invariants(params)
         self.validator.validate_or_raise(params)
@@ -374,9 +490,16 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
         )
         signal_ids = [str(s["id"]) for s in selected if s.get("id")]
 
+        influence_settings = self._resolve_influence_settings(
+            influence_enabled=kwargs.get("influence_enabled"),
+            influence_strength=kwargs.get("influence_strength"),
+            categorical_overrides=kwargs.get("categorical_overrides"),
+            influence_model_version=kwargs.get("influence_model_version"),
+        )
         extra_meta = dict(metadata) if metadata else {}
         extra_meta["influencing_signal_ids"] = signal_ids
         extra_meta["signal_count"] = len(signal_ids)
+        extra_meta["influence_model"] = influence_settings
 
         record = super().generate_and_persist(
             experiment_id=experiment_id,

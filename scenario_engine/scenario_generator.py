@@ -17,6 +17,7 @@ from core.logging_manager import LoggingManager, logging_manager
 from core.ollama_client import OllamaClient
 from database.repositories.scenario_repository import ScenarioRepository
 from parameter_engine.parameter_mapper import ParameterMapper
+from scenario_engine.information_extractor import InformationExtractor
 from scenario_engine.narrative_generator import NarrativeGenerator
 from scenario_engine.provenance_manager import ProvenanceManager
 from scenario_engine.scenario_assembler import ScenarioAssembler
@@ -193,10 +194,54 @@ class ScenarioGenerator:
             random_seed=random_seed,
         )
 
+        raw_rendered = (
+            self.narrative_generator._build_prompt(spec["prompt_context"])
+            if hasattr(self.narrative_generator, "_build_prompt")
+            else spec["prompt_context"]
+        )
+        rendered_prompt = (
+            raw_rendered if isinstance(raw_rendered, str) else str(spec["prompt_context"])
+        )
+        prompt_hash = ProvenanceManager.hash_text(rendered_prompt)
+        raw_digest = (
+            self.ollama_client.get_model_digest()
+            if hasattr(self.ollama_client, "get_model_digest")
+            else None
+        )
+        model_digest = (
+            raw_digest.strip()
+            if isinstance(raw_digest, str) and raw_digest.strip()
+            else None
+        )
+        code_commit = ProvenanceManager.get_git_commit()
+        raw_model = getattr(self.ollama_client, "model", None)
+        raw_temp = getattr(self.ollama_client, "temperature", None)
+        raw_ka = getattr(self.ollama_client, "keep_alive", None)
+        sampling_parameters = {
+            "model": raw_model if isinstance(raw_model, str) else str(raw_model),
+            "model_digest": model_digest,
+            "seed": random_seed,
+            "temperature": (
+                float(raw_temp)
+                if isinstance(raw_temp, (int, float)) and not isinstance(raw_temp, bool)
+                else None
+            ),
+            "keep_alive": (
+                raw_ka
+                if isinstance(raw_ka, (int, float, str)) and not isinstance(raw_ka, bool)
+                else None
+            ),
+        }
         provenance = ProvenanceManager.build_metadata(
             generator_class=self.__class__.__name__,
             generator_version=self.GENERATOR_VERSION,
             random_seed=random_seed,
+            extra={
+                "prompt_hash": prompt_hash,
+                "model_digest": model_digest,
+                "sampling_parameters": sampling_parameters,
+                "code_commit": code_commit,
+            },
         )
 
         arcs = scenario.get("narrative_arcs")
@@ -209,11 +254,13 @@ class ScenarioGenerator:
             if arcs.get(stage)
         )
 
+        extracted_insights = InformationExtractor.extract_structured_insights(scenario)
         assembled_payload = {
             "scenario": scenario,
             "provenance": provenance,
             "correction_attempts": outcome.llm_attempts,
             "validation": outcome.summary(),
+            "extracted_insights": extracted_insights,
         }
 
         if self.scenario_repository is None:
@@ -235,7 +282,7 @@ class ScenarioGenerator:
             structured_data=parameters,
             assembled_data=assembled_payload,
             model_name=self.ollama_client.model,
-            model_version="latest",
+            model_version=model_digest or "unpinned",
             prompt_version=self._prompt_version(),
             schema_version=str(
                 self.config.get("experiments.schema_version", "0.1.0")
