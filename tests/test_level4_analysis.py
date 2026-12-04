@@ -1,0 +1,189 @@
+"""Tests for Level 4 new analysis modules and first-wave signal connectors."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from analysis.archetype_analysis import analyze_archetypes
+from analysis.evidence_sensitivity import run_evidence_sensitivity_study
+from database.database import Database
+from database.repositories.experiment_repository import ExperimentRepository
+from database.repositories.parameter_repository import ParameterRepository
+from database.repositories.scenario_repository import ScenarioRepository
+from database.repositories.signal_repository import SignalRepository
+from genetic_algorithm.fitness import FitnessEvaluator
+from parameter_engine.speculative_generator import SpeculativeParameterGenerator
+from signal_intelligence.connectors import (
+    EpochAIConnector,
+    FederalRegisterConnector,
+    ForecastingConnector,
+    OpenAlexConnector,
+    SECEdgarConnector,
+    WikipediaPageviewsConnector,
+    compute_story_fingerprint,
+)
+from signal_intelligence.weak_signal_analytics import analyze_weak_signals, fit_scurve
+
+
+def test_first_wave_connectors_and_credibility_dedup():
+    oa = OpenAlexConnector()
+    oa.fetch_json = lambda url: {
+        "results": [
+            {
+                "id": "https://openalex.org/W1",
+                "title": "Frontier AI Oversight Benchmark",
+                "abstract_inverted_index": {"Alignment": [0], "benchmark": [1]},
+                "publication_date": "2026-11-01",
+                "cited_by_count": 12,
+            }
+        ]
+    }
+    oa_items = oa.fetch_signals(max_items=5)
+    assert len(oa_items) == 1
+    assert oa_items[0].metadata["source_credibility"] == 0.92
+
+    ep = EpochAIConnector()
+    ep.fetch_text = lambda url: (
+        "Model,Domain,Organization,Training compute (FLOP),Publication date,Link\n"
+        "Frontier-X,Language,OpenLab,1e26,2026-10-01,https://epoch.ai/m1\n"
+    )
+    ep_items = ep.fetch_signals(max_items=5)
+    assert len(ep_items) == 1
+    assert ep_items[0].metadata["source_credibility"] == 0.92
+
+    fr = FederalRegisterConnector()
+    fr.fetch_json = lambda url: {
+        "results": [
+            {
+                "title": "Compute Reporting Rule",
+                "abstract": "Proposed reporting thresholds for frontier AI training clusters.",
+                "html_url": "https://www.federalregister.gov/d/1",
+                "publication_date": "2026-11-10",
+                "document_number": "2026-1234",
+                "type": "Rule",
+            }
+        ]
+    }
+    fr_items = fr.fetch_signals(max_items=5)
+    assert len(fr_items) == 1
+    assert fr_items[0].metadata["source_credibility"] == 0.95
+
+    sec = SECEdgarConnector()
+    sec.fetch_json = lambda url: {
+        "hits": {
+            "hits": [
+                {
+                    "_id": "0001",
+                    "_source": {
+                        "display_names": ["ComputeCorp Inc."],
+                        "form": "10-K",
+                        "file_date": "2026-10-15",
+                        "adsh": "000123-26-000001",
+                    },
+                }
+            ]
+        }
+    }
+    sec_items = sec.fetch_signals(max_items=5)
+    assert len(sec_items) == 1
+    assert sec_items[0].metadata["source_credibility"] == 0.94
+
+    mc = ForecastingConnector(platform="metaculus")
+    mc.fetch_json = lambda url: {
+        "results": [{"id": 99, "title": "AGI by 2035?", "community_prediction": {"full": {"q2": 0.42}}}]
+    }
+    assert len(mc.fetch_signals(max_items=5)) == 1
+
+    mf = ForecastingConnector(platform="manifold")
+    mf.fetch_json = lambda url: [{"id": "m1", "question": "Superintelligence evals?", "probability": 0.35, "url": "https://manifold.markets/m1"}]
+    assert len(mf.fetch_signals(max_items=5)) == 1
+
+    wp = WikipediaPageviewsConnector(articles=["Artificial_general_intelligence"])
+    wp.fetch_json = lambda url: {"items": [{"views": 1000}, {"views": 1500}, {"views": 3000}]}
+    wp_items = wp.fetch_signals(max_items=1)
+    assert len(wp_items) == 1
+    assert wp_items[0].metadata["spike_ratio"] > 1.0
+
+    # Repost of same story across sources gets identical story_fingerprint
+    assert compute_story_fingerprint("Frontier AI Oversight Benchmark!") == oa_items[0].metadata["story_fingerprint"]
+
+
+def test_weak_signal_analytics_and_scurve():
+    signals = [
+        {"id": "1", "title": "Alignment Oversight Eval", "content": "Safety eval scaling", "classification": "alignment_and_safety", "source_name": "arxiv", "relevance_score": 0.9},
+        {"id": "2", "title": "Alignment Interpretability Probe", "content": "Safety interpretability", "classification": "alignment_and_safety", "source_name": "openalex", "relevance_score": 0.85},
+        {"id": "3", "title": "Compute Cluster Scaling", "content": "Hardware FLOP cluster", "classification": "compute_and_hardware", "source_name": "epoch_ai", "relevance_score": 0.88},
+        {"id": "4", "title": "Compute Cluster Scaling", "content": "Reposted hardware FLOP", "classification": "compute_and_hardware", "source_name": "github", "relevance_score": 0.7},
+    ]
+    res = analyze_weak_signals(signals)
+    assert res["total_signals"] == 4
+    assert res["unique_stories"] == 3
+    assert len(res["ranked_topics"]) >= 2
+    assert len(res["audited_signals"]) == 4
+    assert all(0.0 <= s["strength_score"] <= 1.0 for s in res["audited_signals"])
+
+    sc = fit_scurve([1, 2, 5, 11, 18, 22])
+    assert sc["r2"] >= 0.7
+    assert sc["stage"] in {"embryonic", "emerging", "accelerating", "saturating"}
+
+
+def test_archetype_clustering_and_empty_region_steering():
+    gen = SpeculativeParameterGenerator()
+    db = Database(database_path=":memory:")
+    db.initialize()
+    try:
+        exps = ExperimentRepository(db)
+        params_repo = ParameterRepository(db)
+        scen_repo = ScenarioRepository(db)
+        exp = exps.create(name="arch", generation_method="speculative", random_seed=200)
+        for i, h in enumerate((5, 8, 15, 20)):
+            p = gen.generate_parameters(random_seed=200 + i)
+            p["ai_capability_progression"]["horizon_years"] = h
+            p["asi_emergence"]["takeoff_speed"] = "moderate_years"
+            pr = params_repo.create(experiment_id=exp["id"], generation_method="speculative", parameters=p, random_seed=200 + i)
+            scen_repo.create(
+                experiment_id=exp["id"],
+                parameter_set_id=pr["id"],
+                generation_method="speculative",
+                title=f"Archetype {i}",
+                summary="Summary.",
+                narrative="Narrative.",
+                structured_data=p,
+                model_name="Gemma3:4b",
+                model_version="sha256:test",
+                prompt_version="v1.1",
+                random_seed=200 + i,
+            )
+
+        out = analyze_archetypes(scen_repo.get_all(), params_repo.get_all(), k=2)
+        assert out["cluster_count"] == 2
+        assert len(out["coverage"]["empty_regions"]) > 0
+
+        # Empty-region steering boosts an individual placed in an empty region
+        empty_reg = out["coverage"]["empty_regions"][0]
+        target = gen.generate_parameters(random_seed=200)
+        target["ai_capability_progression"]["horizon_years"] = 45
+        target["asi_emergence"]["takeoff_speed"] = empty_reg["takeoff_speed"]
+
+        fe_plain = FitnessEvaluator()
+        fe_steered = FitnessEvaluator(empty_regions=out["coverage"]["empty_regions"], exploration_weight=0.25)
+        assert fe_steered.evaluate(target)["fitness"] > fe_plain.evaluate(target)["fitness"]
+    finally:
+        db.close()
+
+
+def test_evidence_sensitivity_study_tornado_and_dead_signals():
+    signals = [
+        {"id": "s1", "title": "Compute Breakthrough", "classification": "compute_and_hardware", "relevance_score": 0.9, "confidence_score": 0.9},
+        {"id": "s2", "title": "Alignment Probe", "classification": "alignment_and_safety", "relevance_score": 0.9, "confidence_score": 0.9},
+        {"id": "s3", "title": "Misc Note", "classification": "general_weak_signal", "relevance_score": 0.5, "confidence_score": 0.5},
+    ]
+    study = run_evidence_sensitivity_study(signals, n_seeds=4)
+    assert len(study["tornado_rows"]) > 0
+    assert study["dead_signal_count"] == 1
+    assert study["dead_signals"][0]["classification"] == "general_weak_signal"
