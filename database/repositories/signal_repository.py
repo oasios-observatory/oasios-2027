@@ -49,6 +49,10 @@ class SignalRepository:
         "classification",
         "relevance_score",
         "confidence_score",
+        "classification_confidence",
+        "review_status_at_collection",
+        "excluded",
+        "excluded_reason",
         "content",
         "metadata",
         "content_hash",
@@ -132,6 +136,8 @@ class SignalRepository:
                 "Invalid JSON data in signal database record."
             ) from exc
 
+        if "classification_confidence" in signal and "confidence_score" not in signal:
+            signal["confidence_score"] = signal["classification_confidence"]
         return signal
 
     @staticmethod
@@ -228,8 +234,12 @@ class SignalRepository:
         classification: Optional[str] = None,
         relevance_score: Optional[float] = None,
         confidence_score: Optional[float] = None,
+        classification_confidence: Optional[float] = None,
         content: Optional[str] = None,
         metadata: Optional[dict] = None,
+        review_status_at_collection: str = "unreviewed",
+        excluded: int = 0,
+        excluded_reason: Optional[str] = None,
     ) -> dict:
         """
         Create a new signal.
@@ -250,9 +260,14 @@ class SignalRepository:
             "relevance_score",
         )
 
+        eff_confidence = (
+            classification_confidence
+            if classification_confidence is not None
+            else confidence_score
+        )
         self._validate_score(
-            confidence_score,
-            "confidence_score",
+            eff_confidence,
+            "classification_confidence",
         )
 
         if content is not None and not isinstance(content, str):
@@ -300,13 +315,16 @@ class SignalRepository:
                 signal_type,
                 classification,
                 relevance_score,
-                confidence_score,
+                classification_confidence,
                 content,
                 metadata_json,
-                content_hash
+                content_hash,
+                review_status_at_collection,
+                excluded,
+                excluded_reason
             )
             VALUES (
-                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             )
             """,
             (
@@ -320,10 +338,13 @@ class SignalRepository:
                 signal_type,
                 classification,
                 relevance_score,
-                confidence_score,
+                eff_confidence,
                 content,
                 metadata_json,
                 content_hash,
+                str(review_status_at_collection or "unreviewed"),
+                int(bool(excluded)),
+                excluded_reason,
             ),
         )
 
@@ -440,6 +461,8 @@ class SignalRepository:
         self,
         limit: Optional[int] = None,
         offset: int = 0,
+        include_excluded: bool = False,
+        reviewed_only: bool = False,
     ) -> list:
         """Retrieve all signals with optional pagination."""
 
@@ -465,9 +488,16 @@ class SignalRepository:
                 "offset cannot be negative."
             )
 
-        query = """
+        where_clauses = []
+        if not include_excluded:
+            where_clauses.append("COALESCE(excluded, 0) = 0")
+        if reviewed_only:
+            where_clauses.append("review_status_at_collection = 'reviewed'")
+        where_sql = (" WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
+
+        query = f"""
             SELECT *
-            FROM signals
+            FROM signals{where_sql}
             ORDER BY created_at DESC, id
         """
 
@@ -622,6 +652,11 @@ class SignalRepository:
                 updates["confidence_score"],
                 "confidence_score",
             )
+        if "classification_confidence" in updates:
+            self._validate_score(
+                updates["classification_confidence"],
+                "classification_confidence",
+            )
 
         if "content" in updates:
 
@@ -653,7 +688,11 @@ class SignalRepository:
             "signal_type": "signal_type",
             "classification": "classification",
             "relevance_score": "relevance_score",
-            "confidence_score": "confidence_score",
+            "confidence_score": "classification_confidence",
+            "classification_confidence": "classification_confidence",
+            "review_status_at_collection": "review_status_at_collection",
+            "excluded": "excluded",
+            "excluded_reason": "excluded_reason",
             "content": "content",
             "metadata": "metadata_json",
             "content_hash": "content_hash",
@@ -896,11 +935,17 @@ class SignalRepository:
         classification: Optional[str] = None,
         signal_type: Optional[str] = None,
         source_name: Optional[str] = None,
+        include_excluded: bool = False,
+        reviewed_only: bool = False,
     ) -> int:
         """Count signals with optional filters."""
 
         conditions = []
         parameters = []
+        if not include_excluded:
+            conditions.append("COALESCE(excluded, 0) = 0")
+        if reviewed_only:
+            conditions.append("review_status_at_collection = 'reviewed'")
 
         if classification is not None:
 

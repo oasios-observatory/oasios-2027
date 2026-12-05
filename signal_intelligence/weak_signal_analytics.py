@@ -216,9 +216,35 @@ def analyze_weak_signals(signals: Iterable[dict[str, Any]]) -> dict[str, Any]:
         })
 
     audited.sort(key=lambda a: a["strength_score"], reverse=True)
+    timeline_counts: Counter[str] = Counter()
+    for sig in items:
+        meta = sig.get("metadata") if isinstance(sig.get("metadata"), dict) else {}
+        raw_dt = (
+            sig.get("collection_date")
+            or sig.get("collected_at")
+            or meta.get("collected_at")
+            or sig.get("created_at")
+            or sig.get("publication_date")
+            or sig.get("published_at")
+            or ""
+        )
+        day_str = str(raw_dt).strip()[:10]
+        if len(day_str) == 10 and day_str[4] == "-" and day_str[7] == "-":
+            timeline_counts[day_str] += 1
+
+    ordered_dates = sorted(timeline_counts.keys())
+    if ordered_dates:
+        cum_by_date: list[float] = []
+        run_sum = 0
+        for d in ordered_dates:
+            run_sum += timeline_counts[d]
+            cum_by_date.append(float(run_sum))
+        scurve = fit_scurve(cum_by_date)
+
     return {
         "total_signals": len(items),
         "unique_stories": len(seen_fps),
+        "timeline_counts": dict(sorted(timeline_counts.items())),
         "bursts": bursts,
         "ranked_topics": topics,
         "scurve": scurve,

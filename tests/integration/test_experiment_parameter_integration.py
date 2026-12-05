@@ -149,7 +149,7 @@ def create_signal(database: Database) -> str:
             description,
             source_name,
             relevance_score,
-            confidence_score,
+            classification_confidence,
             metadata_json
         )
         VALUES (?, ?, ?, ?, ?, ?, ?)

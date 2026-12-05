@@ -127,8 +127,8 @@ def tag_signal_credibility(
 
     url = str(enriched.get("url") or enriched.get("source_url") or "")
     fingerprint = compute_story_fingerprint(title, url=url)
-    # Reposts of the same story share the exact same independence_group so they count once
-    independence_group = f"story:{fingerprint}"
+    # Distinct sources get distinct independence_groups unless explicitly tagged as repost
+    independence_group = f"story:{fingerprint}" if evidence_type == "repost" else f"{src}:{fingerprint}"
     taxonomy_category = str(
         enriched.get("taxonomy_category")
         or classify_asi_taxonomy(title, raw_summary, src)
@@ -193,36 +193,181 @@ def to_raw_item(tagged: dict[str, Any]):
     )
 
 
-def count_corroboration_by_group(signals: Sequence[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Count independent corroborating sources per story independence_group (reposts count once)."""
-    groups: dict[str, dict[str, Any]] = {}
-    for sig in signals:
-        meta = sig.get("metadata") if isinstance(sig.get("metadata"), dict) else {}
-        group_id = str(
-            sig.get("independence_group")
-            or meta.get("independence_group")
-            or f"story:{compute_story_fingerprint(str(sig.get('title') or ''))}"
+_DOI_RE = re.compile(r"10\.\d{4,9}/[-._;()/:a-z0-9]+", re.IGNORECASE)
+_ARXIV_RE = re.compile(r"(?:arxiv[:\s/]+)?(\d{4}\.\d{4,5}(?:v\d+)?)", re.IGNORECASE)
+_TITLE_STOPWORDS: frozenset[str] = frozenset({
+    "the", "and", "for", "with", "that", "from", "this", "into", "about",
+    "new", "repo", "github", "paper", "arxiv", "news", "blog", "post", "update",
+    "implementation", "official", "introducing", "announcing", "on", "of", "in", "to", "a", "an",
+})
+
+
+def _normalize_url(raw_url: str) -> str:
+    if not raw_url:
+        return ""
+    parsed = urlparse(str(raw_url).strip())
+    host = parsed.netloc.lower().lstrip("www.")
+    path = parsed.path.rstrip("/").lower()
+    if not host and not path:
+        return ""
+    return f"{host}{path}"
+
+
+def _extract_identifiers(sig: dict[str, Any]) -> set[str]:
+    ids: set[str] = set()
+    meta = sig.get("metadata") if isinstance(sig.get("metadata"), dict) else {}
+    blob = " ".join(
+        str(x or "")
+        for x in (
+            sig.get("title"),
+            sig.get("content"),
+            sig.get("summary"),
+            sig.get("source_url"),
+            sig.get("url"),
+            sig.get("uri"),
+            meta.get("source_uri"),
+            meta.get("doi"),
+            meta.get("arxiv_id"),
         )
-        src = str(sig.get("source_name") or sig.get("source") or "unknown").lower()
-        ev_type = str(sig.get("evidence_type") or meta.get("evidence_type") or "commentary")
-        entry = groups.setdefault(
-            group_id,
-            {"independence_group": group_id, "sources": set(), "raw_mentions": 0, "has_non_repost": False},
-        )
-        entry["raw_mentions"] += 1
-        if ev_type != "repost":
-            entry["sources"].add(src)
-            entry["has_non_repost"] = True
+    )
+    for m in _DOI_RE.findall(blob):
+        ids.add(f"doi:{m.lower().rstrip('.')}")
+    for m in _ARXIV_RE.findall(blob):
+        base_id = re.sub(r"v\d+$", "", m.lower())
+        ids.add(f"arxiv:{base_id}")
+    norm_u = _normalize_url(str(sig.get("source_url") or sig.get("url") or sig.get("uri") or ""))
+    if norm_u:
+        ids.add(f"url:{norm_u}")
+    return ids
+
+
+def _title_tokens(title: str) -> set[str]:
+    cleaned = _NON_ALNUM_RE.sub(" ", (title or "").lower())
+    return {t for t in cleaned.split() if len(t) > 2 and t not in _TITLE_STOPWORDS}
+
+
+def _trigram_cosine(a: str, b: str) -> float:
+    sa = " " + _WS_RE.sub(" ", _NON_ALNUM_RE.sub(" ", (a or "").lower())).strip() + " "
+    sb = " " + _WS_RE.sub(" ", _NON_ALNUM_RE.sub(" ", (b or "").lower())).strip() + " "
+    if len(sa) < 4 or len(sb) < 4:
+        return 0.0
+    ga = {sa[i : i + 3] for i in range(len(sa) - 2)}
+    gb = {sb[i : i + 3] for i in range(len(sb) - 2)}
+    if not ga or not gb:
+        return 0.0
+    return len(ga & gb) / ((len(ga) * len(gb)) ** 0.5)
+
+
+def _stories_match_reason(sig_a: dict[str, Any], sig_b: dict[str, Any], *, sim_threshold: float = 0.55) -> Optional[str]:
+    ids_a = _extract_identifiers(sig_a)
+    ids_b = _extract_identifiers(sig_b)
+    shared = sorted(ids_a & ids_b)
+    if shared:
+        kind = shared[0].split(":", 1)[0]
+        return f"shared_{kind} ({shared[0]})"
+    ta = _title_tokens(str(sig_a.get("title") or ""))
+    tb = _title_tokens(str(sig_b.get("title") or ""))
+    if ta and tb:
+        jacc = len(ta & tb) / len(ta | tb)
+        if jacc >= sim_threshold:
+            return f"title_jaccard ({jacc:.2f})"
+    cos = _trigram_cosine(str(sig_a.get("title") or ""), str(sig_b.get("title") or ""))
+    if cos >= max(0.68, sim_threshold):
+        return f"trigram_cosine ({cos:.2f})"
+    return None
+
+
+def _stories_match(sig_a: dict[str, Any], sig_b: dict[str, Any], *, sim_threshold: float = 0.55) -> bool:
+    return _stories_match_reason(sig_a, sig_b, sim_threshold=sim_threshold) is not None
+
+
+def count_corroboration_by_group(
+    signals: Sequence[dict[str, Any]],
+    *,
+    similarity_threshold: float = 0.55,
+) -> dict[str, dict[str, Any]]:
+    """Symmetrically cluster near-duplicate stories and count distinct non-repost groups with match reasons."""
+    items = [dict(s) for s in signals]
+    n = len(items)
+    parent = list(range(n))
+    pair_reasons: dict[tuple[int, int], str] = {}
+
+    def _find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def _union(a: int, b: int) -> None:
+        ra, rb = _find(a), _find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    for i in range(n):
+        for j in range(i + 1, n):
+            reason = _stories_match_reason(items[i], items[j], sim_threshold=similarity_threshold)
+            if reason:
+                _union(i, j)
+                pair_reasons[(i, j)] = reason
+                pair_reasons[(j, i)] = reason
+
+    comp: dict[int, list[int]] = defaultdict(list)
+    for i in range(n):
+        comp[_find(i)].append(i)
 
     out: dict[str, dict[str, Any]] = {}
-    for gid, info in groups.items():
-        ind_count = len(info["sources"]) if info["has_non_repost"] else 1
-        out[gid] = {
-            "independence_group": gid,
+    for idxs in comp.values():
+        cluster = [items[i] for i in idxs]
+        rep = cluster[0]
+        rep_meta = rep.get("metadata") if isinstance(rep.get("metadata"), dict) else {}
+        group_id = str(
+            rep.get("independence_group")
+            or rep_meta.get("independence_group")
+            or f"story:{compute_story_fingerprint(str(rep.get('title') or ''))}"
+        )
+        ind_groups: set[str] = set()
+        sources: set[str] = set()
+        raw_mentions = 0
+        has_non_repost = False
+        members_info: list[dict[str, Any]] = []
+        for idx in idxs:
+            sig = items[idx]
+            raw_mentions += 1
+            meta = sig.get("metadata") if isinstance(sig.get("metadata"), dict) else {}
+            src = str(sig.get("source_name") or sig.get("source") or "unknown").lower()
+            ev_type = str(sig.get("evidence_type") or meta.get("evidence_type") or "commentary").lower()
+            sig_ind = str(sig.get("independence_group") or meta.get("independence_group") or f"src:{src}")
+            if ev_type != "repost":
+                ind_groups.add(sig_ind)
+                sources.add(src)
+                has_non_repost = True
+            matched_with = [
+                {
+                    "id": str(items[other].get("id") or ""),
+                    "source": str(items[other].get("source_name") or items[other].get("source") or "unknown").lower(),
+                    "title": str(items[other].get("title") or ""),
+                    "match_reason": pair_reasons[(idx, other)],
+                }
+                for other in idxs
+                if other != idx and (idx, other) in pair_reasons
+            ]
+            members_info.append({
+                "id": str(sig.get("id") or ""),
+                "source": src,
+                "title": str(sig.get("title") or ""),
+                "evidence_type": ev_type,
+                "partners": matched_with,
+            })
+
+        ind_count = len(ind_groups) if has_non_repost else 1
+        out[group_id] = {
+            "independence_group": group_id,
             "independent_source_count": ind_count,
-            "raw_mentions": info["raw_mentions"],
+            "raw_mentions": raw_mentions,
             "corroborated": ind_count >= 2,
-            "sources": sorted(info["sources"]),
+            "sources": sorted(sources),
+            "titles": [str(s.get("title") or "") for s in cluster],
+            "members": members_info,
         }
     return out
 
@@ -230,6 +375,11 @@ def count_corroboration_by_group(signals: Sequence[dict[str, Any]]) -> dict[str,
 def coverage_report_by_source(signals: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     """Produce a per-source coverage report with attribution, unique stories, and corroboration."""
     corrob = count_corroboration_by_group(signals)
+    title_to_corrob: dict[str, bool] = {}
+    for info in corrob.values():
+        for t in info.get("titles", []):
+            title_to_corrob[t] = bool(info.get("corroborated"))
+
     by_src: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for sig in signals:
         src = str(sig.get("source_name") or sig.get("source") or "unknown").lower()
@@ -248,12 +398,12 @@ def coverage_report_by_source(signals: Sequence[dict[str, Any]]) -> list[dict[st
                 or f"story:{compute_story_fingerprint(str(it.get('title') or ''))}"
             )
             groups.add(gid)
-            if corrob.get(gid, {}).get("corroborated"):
+            if title_to_corrob.get(str(it.get("title") or ""), False):
                 corroborated_groups.add(gid)
         reg = registry.get(src)
         rows.append({
             "source": src,
-            "access_class": reg.access_class if reg else "LEGACY",
+            "access_class": reg.access_class if reg else "CONDITIONAL",
             "attribution": reg.attribution if reg else src,
             "total_signals": len(items),
             "unique_groups": len(groups),

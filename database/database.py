@@ -248,7 +248,32 @@ class Database:
                 (version, sql_file.name),
             )
             newly_applied.append(version)
+        self._ensure_schema_upgrades()
         return newly_applied
+
+    def _ensure_schema_upgrades(self) -> None:
+        """Apply idempotent column renames and additions for existing databases."""
+        connection = self._require_connection()
+        sig_cols = {r["name"] for r in connection.execute("PRAGMA table_info(signals)").fetchall()}
+        if sig_cols:
+            if "confidence_score" in sig_cols and "classification_confidence" not in sig_cols:
+                connection.execute("ALTER TABLE signals RENAME COLUMN confidence_score TO classification_confidence")
+                sig_cols.add("classification_confidence")
+            if "review_status_at_collection" not in sig_cols:
+                connection.execute("ALTER TABLE signals ADD COLUMN review_status_at_collection TEXT NOT NULL DEFAULT 'unreviewed'")
+            if "excluded" not in sig_cols:
+                connection.execute("ALTER TABLE signals ADD COLUMN excluded INTEGER NOT NULL DEFAULT 0")
+            if "excluded_reason" not in sig_cols:
+                connection.execute("ALTER TABLE signals ADD COLUMN excluded_reason TEXT")
+
+        for tbl in ("parameter_sets", "scenarios"):
+            t_cols = {r["name"] for r in connection.execute(f"PRAGMA table_info({tbl})").fetchall()}
+            if t_cols:
+                if "excluded" not in t_cols:
+                    connection.execute(f"ALTER TABLE {tbl} ADD COLUMN excluded INTEGER NOT NULL DEFAULT 0")
+                if "excluded_reason" not in t_cols:
+                    connection.execute(f"ALTER TABLE {tbl} ADD COLUMN excluded_reason TEXT")
+
 
     # --------------------------------------------------------
     # QUERY EXECUTION

@@ -74,6 +74,10 @@ CREATE TABLE IF NOT EXISTS parameter_sets (
 
     generation_metadata_json TEXT NOT NULL DEFAULT '{}',
 
+    excluded INTEGER NOT NULL DEFAULT 0,
+
+    excluded_reason TEXT,
+
     random_seed INTEGER,
 
     created_at TEXT NOT NULL DEFAULT
@@ -123,13 +127,19 @@ CREATE TABLE IF NOT EXISTS signals (
 
     relevance_score REAL,
 
-    confidence_score REAL,
+    classification_confidence REAL,
 
     content TEXT,
 
     metadata_json TEXT NOT NULL DEFAULT '{}',
 
     content_hash TEXT,
+
+    review_status_at_collection TEXT NOT NULL DEFAULT 'unreviewed',
+
+    excluded INTEGER NOT NULL DEFAULT 0,
+
+    excluded_reason TEXT,
 
     created_at TEXT NOT NULL DEFAULT
         (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
@@ -140,8 +150,8 @@ CREATE TABLE IF NOT EXISTS signals (
     ),
 
     CHECK (
-        confidence_score IS NULL
-        OR confidence_score BETWEEN 0.0 AND 1.0
+        classification_confidence IS NULL
+        OR classification_confidence BETWEEN 0.0 AND 1.0
     ),
 
     CHECK (json_valid(metadata_json))
@@ -198,6 +208,10 @@ CREATE TABLE IF NOT EXISTS scenarios (
     structured_data_json TEXT NOT NULL DEFAULT '{}',
 
     assembled_data_json TEXT NOT NULL DEFAULT '{}',
+
+    excluded INTEGER NOT NULL DEFAULT 0,
+
+    excluded_reason TEXT,
 
     generation_method TEXT NOT NULL,
 

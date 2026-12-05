@@ -383,6 +383,7 @@ class ScenarioRepository:
         self,
         limit: Optional[int] = None,
         offset: int = 0,
+        include_excluded: bool = False,
     ) -> list:
         """Retrieve all scenarios with optional pagination."""
 
@@ -396,9 +397,10 @@ class ScenarioRepository:
                 "offset cannot be negative."
             )
 
-        query = """
+        where_sql = "" if include_excluded else " WHERE COALESCE(excluded, 0) = 0"
+        query = f"""
             SELECT *
-            FROM scenarios
+            FROM scenarios{where_sql}
             ORDER BY created_at DESC, id
         """
 
@@ -1162,10 +1164,11 @@ class ScenarioRepository:
         self,
         experiment_id: Optional[str] = None,
         status: Optional[str] = None,
+        include_excluded: bool = False,
     ) -> int:
         """Count scenarios with optional filters."""
 
-        conditions = []
+        conditions = [] if include_excluded else ["COALESCE(excluded, 0) = 0"]
         parameters = []
 
         if experiment_id is not None:

@@ -129,11 +129,66 @@ def underexplored_region_bonus(
     return 0.0
 
 
+def _run_kmeans(items: Sequence[dict[str, Any]], k_val: int, seed: int) -> tuple[list[int], float]:
+    n = len(items)
+    k_eff = max(1, min(k_val, n))
+    rng = random.Random(seed)
+    centroids = [dict(items[i]["vec"]) for i in rng.sample(range(n), k=k_eff)]
+    assignments = [0] * n
+    for _ in range(15):
+        changed = False
+        for idx, it in enumerate(items):
+            best_c = min(range(k_eff), key=lambda c: _euclidean(it["vec"], centroids[c]))
+            if assignments[idx] != best_c:
+                assignments[idx] = best_c
+                changed = True
+        for c in range(k_eff):
+            members = [items[i]["vec"] for i, a in enumerate(assignments) if a == c]
+            if members:
+                all_keys = sorted({key for m in members for key in m.keys()})
+                centroids[c] = {
+                    key: sum(m.get(key, 0.0) for m in members) / len(members)
+                    for key in all_keys
+                }
+        if not changed:
+            break
+
+    # Compute mean silhouette score when k_eff >= 2 and n > k_eff
+    unique_clusters = {a for a in assignments}
+    if len(unique_clusters) < 2 or n <= len(unique_clusters):
+        return assignments, 0.0
+
+    sil_vals: list[float] = []
+    for i in range(n):
+        c_i = assignments[i]
+        same = [j for j in range(n) if j != i and assignments[j] == c_i]
+        a_i = (
+            sum(_euclidean(items[i]["vec"], items[j]["vec"]) for j in same) / len(same)
+            if same
+            else 0.0
+        )
+        b_i = float("inf")
+        for c_other in unique_clusters:
+            if c_other == c_i:
+                continue
+            others = [j for j in range(n) if assignments[j] == c_other]
+            if others:
+                dist = sum(_euclidean(items[i]["vec"], items[j]["vec"]) for j in others) / len(others)
+                if dist < b_i:
+                    b_i = dist
+        if not math.isfinite(b_i) or max(a_i, b_i) <= 1e-12:
+            sil_vals.append(0.0)
+        else:
+            sil_vals.append((b_i - a_i) / max(a_i, b_i))
+    mean_sil = sum(sil_vals) / len(sil_vals) if sil_vals else 0.0
+    return assignments, round(mean_sil, 4)
+
+
 def analyze_archetypes(
     scenarios: Sequence[dict[str, Any]],
     parameter_sets: Sequence[dict[str, Any]],
     *,
-    k: int = 4,
+    k: int | None = None,
     seed: int = 42,
 ) -> dict[str, Any]:
     """Cluster parameter/scenario records into archetypes and compute space coverage."""
@@ -156,31 +211,40 @@ def analyze_archetypes(
             })
 
     if not items:
-        return {"cluster_count": 0, "archetypes": [], "points": [], "coverage": compute_space_coverage([])}
+        return {
+            "method": "k-means (normalized [0,1] parameter space)",
+            "k": 0,
+            "k_selection": "n=0 (no scenarios)",
+            "silhouette_score": 0.0,
+            "cluster_count": 0,
+            "archetypes": [],
+            "points": [],
+            "coverage": compute_space_coverage([]),
+        }
 
     n = len(items)
-    k_eff = max(1, min(k, n))
-    rng = random.Random(seed)
-    centroids = [dict(items[i]["vec"]) for i in rng.sample(range(n), k=k_eff)]
-    assignments = [0] * n
-
-    for _ in range(12):
-        changed = False
-        for idx, it in enumerate(items):
-            best_c = min(range(k_eff), key=lambda c: _euclidean(it["vec"], centroids[c]))
-            if assignments[idx] != best_c:
-                assignments[idx] = best_c
-                changed = True
-        for c in range(k_eff):
-            members = [items[i]["vec"] for i, a in enumerate(assignments) if a == c]
-            if members:
-                all_keys = sorted({key for m in members for key in m.keys()})
-                centroids[c] = {
-                    key: sum(m.get(key, 0.0) for m in members) / len(members)
-                    for key in all_keys
-                }
-        if not changed:
-            break
+    if k is not None:
+        k_eff = max(1, min(int(k), n))
+        assignments, best_sil = _run_kmeans(items, k_eff, seed)
+        k_selection = f"fixed k={k_eff}"
+    elif n < 3:
+        k_eff = 1
+        assignments, best_sil = _run_kmeans(items, k_eff, seed)
+        k_selection = "single cluster (n < 3)"
+    else:
+        max_k = min(6, n - 1)
+        best_k = 2
+        best_sil = -2.0
+        best_assign = [0] * n
+        for cand_k in range(2, max_k + 1):
+            cand_assign, cand_sil = _run_kmeans(items, cand_k, seed)
+            if cand_sil > best_sil:
+                best_sil = cand_sil
+                best_k = cand_k
+                best_assign = cand_assign
+        k_eff = best_k
+        assignments = best_assign
+        k_selection = f"silhouette maximization over k=2..{max_k}"
 
     clusters: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for idx, it in enumerate(items):
@@ -210,6 +274,10 @@ def analyze_archetypes(
 
     coverage = compute_space_coverage([it["parameters"] for it in items])
     return {
+        "method": "k-means (normalized [0,1] parameter space)",
+        "k": k_eff,
+        "k_selection": k_selection,
+        "silhouette_score": best_sil,
         "cluster_count": len(archetypes),
         "archetypes": archetypes,
         "points": points,

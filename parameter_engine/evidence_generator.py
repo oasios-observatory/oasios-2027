@@ -185,6 +185,7 @@ _TAXONOMY_15_DELTAS: dict[str, dict[tuple[str, str], float]] = {
     },
 }
 _CLASSIFICATION_DELTAS.update(_TAXONOMY_15_DELTAS)
+_EXPLICIT_NO_DELTA_CATEGORIES: frozenset[str] = frozenset({"unclassified"})
 
 
 class EvidenceParameterGenerator(BaseParameterGenerator):
@@ -441,6 +442,8 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
                 total_weight += sig_weight
 
                 label = str(sig.get("classification") or "").lower()
+                if "counter_evidence" in label:
+                    continue
                 for domain_key, domain_deltas in _CLASSIFICATION_DELTAS.items():
                     if domain_key in label:
                         for path, delta in domain_deltas.items():
@@ -474,7 +477,14 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
                 if "capability" in lbl:
                     domain_scores["capability"] += sig_w
 
-            eff_strength = weight_factor * float(influence_settings["strength"])
+            counter_weight = sum(
+                max(0.05, (0.5 if s.get("relevance_score") is None else float(s["relevance_score"])) * max(0.1, 0.7 if s.get("confidence_score") is None else float(s["confidence_score"])))
+                for s in selected
+                if "counter_evidence" in str(s.get("classification") or "").lower()
+            )
+            # counter_evidence attenuates (reduces, never increases) shifts from other categories
+            attenuation = max(0.0, 1.0 - (counter_weight / max(1e-9, total_weight))) if total_weight > 0.0 else 1.0
+            eff_strength = weight_factor * float(influence_settings["strength"]) * attenuation
             if total_weight > 0.0 and eff_strength > 0.0:
                 for path, weighted_delta in deltas.items():
                     section, field_name = path

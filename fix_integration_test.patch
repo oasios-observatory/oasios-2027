@@ -1,0 +1,13 @@
+diff --git a/tests/integration/test_experiment_parameter_integration.py b/tests/integration/test_experiment_parameter_integration.py
+index 239bed3..0535706 100644
+--- a/tests/integration/test_experiment_parameter_integration.py
++++ b/tests/integration/test_experiment_parameter_integration.py
+@@ -149,7 +149,7 @@ def create_signal(database: Database) -> str:
+             description,
+             source_name,
+             relevance_score,
+-            confidence_score,
++            classification_confidence,
+             metadata_json
+         )
+         VALUES (?, ?, ?, ?, ?, ?, ?)

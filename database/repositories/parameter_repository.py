@@ -253,6 +253,7 @@ class ParameterRepository:
         self,
         limit: Optional[int] = None,
         offset: int = 0,
+        include_excluded: bool = False,
     ) -> list:
         """Retrieve all parameter sets with optional pagination."""
 
@@ -269,9 +270,10 @@ class ParameterRepository:
         if offset < 0:
             raise ValueError("offset cannot be negative.")
 
-        query = """
+        where_sql = "" if include_excluded else " WHERE COALESCE(excluded, 0) = 0"
+        query = f"""
             SELECT *
-            FROM parameter_sets
+            FROM parameter_sets{where_sql}
             ORDER BY created_at DESC, id
         """
 
@@ -525,6 +527,7 @@ class ParameterRepository:
     def count(
         self,
         experiment_id: Optional[str] = None,
+        include_excluded: bool = False,
     ) -> int:
         """Count all parameter sets or filter by experiment."""
 
@@ -534,17 +537,18 @@ class ParameterRepository:
                 """
                 SELECT COUNT(*) AS total
                 FROM parameter_sets
-                WHERE experiment_id = ?
+                WHERE experiment_id = ? AND (? = 1 OR COALESCE(excluded, 0) = 0)
                 """,
-                (experiment_id,),
+                (experiment_id, 1 if include_excluded else 0),
             )
 
         else:
 
+            excl_sql = "" if include_excluded else " WHERE COALESCE(excluded, 0) = 0"
             row = self.database.fetchone(
-                """
+                f"""
                 SELECT COUNT(*) AS total
-                FROM parameter_sets
+                FROM parameter_sets{excl_sql}
                 """
             )
 

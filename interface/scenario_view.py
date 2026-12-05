@@ -29,8 +29,14 @@ def load_scenarios_list(
     else:
         scenarios = ctx.scenarios.get_all()
 
+    from parameter_engine.parameter_mapper import ParameterMapper
+    _mapper = ParameterMapper()
+    pset_cache = {str(p["id"]): p for p in ctx.parameters.get_all()}
+
     rows: list[dict[str, Any]] = []
     for sc in scenarios:
+        if sc.get("excluded"):
+            continue
         if method_filter and method_filter != "all" and sc.get("generation_method") != method_filter:
             continue
         sc_status = sc.get("status") or sc.get("validation_status") or "draft"
@@ -38,9 +44,22 @@ def load_scenarios_list(
             continue
 
         assembled = (sc.get("assembled_data") or {}).get("scenario") or {}
-        horizon = assembled.get("target_horizon_years")
-        emergence = assembled.get("emergence_profile") or {}
+        structured = sc.get("structured_data") or {}
+        pset_params = (pset_cache.get(str(sc.get("parameter_set_id") or "")) or {}).get("parameters") or {}
+        horizon = assembled.get("target_horizon_years") or structured.get("target_horizon_years")
+        emergence = assembled.get("emergence_profile") or structured.get("emergence_profile") or {}
         takeoff_speed = emergence.get("takeoff_speed")
+        if (horizon is None or takeoff_speed is None) and isinstance(pset_params, dict) and pset_params:
+            try:
+                spec = _mapper.map_to_scenario_specification(parameters=pset_params)
+                if horizon is None:
+                    horizon = spec.get("target_horizon_years")
+                if takeoff_speed is None:
+                    takeoff_speed = (spec.get("emergence_profile") or {}).get("takeoff_speed")
+            except Exception:
+                pass
+        if horizon is None and isinstance(pset_params, dict):
+            horizon = (pset_params.get("ai_capability_progression") or {}).get("horizon_years")
         narrative_text = sc.get("narrative") or ""
         linked_signals = len(ctx.scenarios.get_signals(str(sc["id"])))
 
@@ -74,13 +93,16 @@ def load_scenarios_list(
                 "parameter_set_id": sc.get("parameter_set_id"),
                 "title": sc.get("title") or "(untitled)",
                 "generation_method": sc.get("generation_method") or "unknown",
+                "status": sc_status,
                 "validation_status": sc_status,
                 "random_seed": sc.get("random_seed"),
+                "horizon_years": horizon,
                 "target_horizon_years": horizon,
                 "takeoff_speed": takeoff_speed,
                 "narrative_chars": len(narrative_text),
                 "linked_signals": linked_signals,
                 "model_name": sc.get("model_name"),
+                "model_version": sc.get("model_version"),
                 "created_at": sc.get("created_at"),
             }
         )

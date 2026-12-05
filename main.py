@@ -48,6 +48,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_scrape.add_argument("--query", default="AI alignment safety evaluation", help="Search query.")
     p_scrape.add_argument("--max-items", type=int, default=10, help="Maximum records to fetch.")
     p_scrape.add_argument("--feed-url", action="append", default=None, help="Feed URL (repeatable).")
+    p_scrape.add_argument(
+        "--allow-unreviewed",
+        action="store_true",
+        default=False,
+        help="Allow scraping CONDITIONAL or unreviewed sources (still blocks EXCLUDED).",
+    )
     p_scrape.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
     # analyze
@@ -64,10 +70,55 @@ def _build_parser() -> argparse.ArgumentParser:
     p_report.add_argument(
         "--section",
         default="full",
-        choices=["full", "dashboard", "experiments", "scenarios", "signals", "evolution", "analysis"],
-        help="Section to include, or 'full' for all sections.",
+        choices=[
+            "full",
+            "dashboard",
+            "experiments",
+            "scenarios",
+            "signals",
+            "evolution",
+            "analysis",
+            "scenarios_detail",
+            "signals_detail",
+        ],
+        help="Section or detail report type ('scenarios_detail' for 10 scenarios, 'signals_detail' for 100 signals).",
     )
+    p_report.add_argument("--limit", type=int, default=None, help="Max items for scenarios_detail (default 10) or signals_detail (default 100).")
+    p_report.add_argument("--method", default=None, help="Scenario method filter (speculative, evidence_based, genetic).")
+    p_report.add_argument("--status", default=None, help="Scenario status filter (validated, rejected, draft).")
+    p_report.add_argument("--model", default=None, help="Scenario model_name filter (e.g. Gemma3:4b).")
+    p_report.add_argument("--seed", type=int, default=None, help="Scenario random_seed filter.")
+    p_report.add_argument("--min-horizon", type=int, default=None, help="Scenario minimum horizon years.")
+    p_report.add_argument("--max-horizon", type=int, default=None, help="Scenario maximum horizon years.")
+    p_report.add_argument("--takeoff-speed", default=None, help="Scenario takeoff_speed filter.")
+    p_report.add_argument("--param-filter", action="append", default=None, help="Parameter filter 'section.field=value' (repeatable).")
+    p_report.add_argument("--classification", default=None, help="Signal classification filter.")
+    p_report.add_argument("--signal-source", default=None, help="Signal source_name filter.")
+    p_report.add_argument("--signal-type", default=None, help="Signal signal_type filter.")
+    p_report.add_argument("--min-relevance", type=float, default=0.0, help="Signal minimum relevance_score.")
+    p_report.add_argument("--min-confidence", type=float, default=0.0, help="Signal minimum classification_confidence.")
+    p_report.add_argument("--date-from", default=None, help="Signal collection_date start (YYYY-MM-DD).")
+    p_report.add_argument("--date-to", default=None, help="Signal collection_date end (YYYY-MM-DD).")
+    p_report.add_argument("--query", default=None, help="Signal text search filter.")
     p_report.add_argument("--output", default="reports/oasios_report.pdf", help="Output PDF path.")
+    p_report.add_argument(
+        "--reviewed-only",
+        action="store_true",
+        default=True,
+        help="Restrict signal and sensitivity sections to reviewed sources only (default).",
+    )
+    p_report.add_argument(
+        "--allow-unreviewed",
+        action="store_true",
+        default=False,
+        help="Include unreviewed sources in full-corpus comparisons.",
+    )
+    p_report.add_argument(
+        "--allow-dirty",
+        action="store_true",
+        default=False,
+        help="Allow generating a report from an uncommitted/dirty git working tree.",
+    )
     p_report.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
     # run
@@ -166,6 +217,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 query=args.query,
                 feed_urls=args.feed_url,
                 max_items=args.max_items,
+                allow_unreviewed=args.allow_unreviewed,
             )
             print(json.dumps(res, indent=2))
             return 0
@@ -197,10 +249,60 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             ctx.close()
 
     if args.command == "report":
-        from analysis.pdf_report import REPORT_SECTIONS, generate_pdf_report
+        from analysis.pdf_report import (
+            REPORT_SECTIONS,
+            generate_pdf_report,
+            generate_scenarios_report,
+            generate_signals_report,
+        )
+
+        if args.section == "scenarios_detail":
+            lim = args.limit if args.limit is not None else 10
+            out_path = generate_scenarios_report(
+                args.output,
+                db_path=args.db_path,
+                limit=lim,
+                method=args.method,
+                status=args.status,
+                model_name=args.model,
+                seed=args.seed,
+                min_horizon=args.min_horizon,
+                max_horizon=args.max_horizon,
+                takeoff_speed=args.takeoff_speed,
+                param_filters=args.param_filter,
+                allow_dirty=args.allow_dirty,
+            )
+            print(json.dumps({"status": "ok", "output": str(out_path), "sections": ["scenarios_detail"], "limit": lim}, indent=2))
+            return 0
+
+        if args.section == "signals_detail":
+            lim = args.limit if args.limit is not None else 100
+            out_path = generate_signals_report(
+                args.output,
+                db_path=args.db_path,
+                limit=lim,
+                classification=args.classification,
+                source_name=args.signal_source,
+                signal_type=args.signal_type,
+                min_relevance=args.min_relevance,
+                min_confidence=args.min_confidence,
+                reviewed_only=not args.allow_unreviewed,
+                date_from=args.date_from,
+                date_to=args.date_to,
+                query=args.query,
+                allow_dirty=args.allow_dirty,
+            )
+            print(json.dumps({"status": "ok", "output": str(out_path), "sections": ["signals_detail"], "limit": lim}, indent=2))
+            return 0
 
         sections = list(REPORT_SECTIONS) if args.section == "full" else [args.section]
-        out_path = generate_pdf_report(args.output, db_path=args.db_path, sections=sections)
+        out_path = generate_pdf_report(
+            args.output,
+            db_path=args.db_path,
+            sections=sections,
+            reviewed_only=not args.allow_unreviewed,
+            allow_dirty=args.allow_dirty,
+        )
         print(json.dumps({"status": "ok", "output": str(out_path), "sections": sections}, indent=2))
         return 0
 

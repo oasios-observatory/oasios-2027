@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 from collections import Counter
 from pathlib import Path
 from typing import Any, Optional, Sequence
@@ -38,6 +39,7 @@ from signal_intelligence.connectors import (
     WikipediaPageviewsConnector,
     coverage_report_by_source,
 )
+from signal_intelligence.connectors.source_registry import SourceRegistry
 from signal_intelligence.weak_signal_analytics import analyze_weak_signals
 from signal_intelligence.scraper import SignalScraper
 from signal_intelligence.signal_analyzer import SignalAnalyzer
@@ -140,9 +142,14 @@ def load_signals_overview(
     classification_filter: Optional[str] = None,
     source_filter: Optional[str] = None,
     min_relevance: float = 0.0,
+    reviewed_only: bool = False,
+    include_excluded: bool = False,
 ) -> dict[str, Any]:
     """Load filtered signals and summary distributions."""
-    all_signals = ctx.signals.get_all()
+    all_signals = ctx.signals.get_all(
+        include_excluded=include_excluded,
+        reviewed_only=reviewed_only,
+    )
 
     classifications = sorted(
         {str(s.get("classification")) for s in all_signals if s.get("classification")}
@@ -190,7 +197,12 @@ def load_signals_overview(
                 "source_name": src_name,
                 "signal_type": sig.get("signal_type"),
                 "relevance_score": rel,
-                "confidence_score": float(sig.get("confidence_score") or 0.0),
+                "classification_confidence": float(
+                    sig.get("classification_confidence")
+                    if sig.get("classification_confidence") is not None
+                    else (sig.get("confidence_score") or 0.0)
+                ),
+                "review_status_at_collection": sig.get("review_status_at_collection") or "unreviewed",
                 "source_url": sig.get("source_url"),
                 "collected_at": sig.get("collected_at"),
             }
@@ -228,8 +240,15 @@ def run_signal_scrape(
     query: str = "AI alignment safety evaluation",
     feed_urls: Optional[list[str]] = None,
     max_items: int = 10,
+    allow_unreviewed: bool = False,
 ) -> dict[str, Any]:
     """Collect and persist signals from a connector or seed records."""
+    registry = SourceRegistry()
+    source_key = source.strip().lower()
+    if source_key != "seed_records":
+        reg_key = "tech_feed" if source_key == "feeds" else source_key
+        registry.assert_allowed(reg_key, allow_unreviewed=allow_unreviewed)
+
     scraper = SignalScraper(config=ctx.config, logger_manager=ctx.logger_manager)
     sig_mgr = SignalIntelligenceManager(
         database=ctx.database,
@@ -241,7 +260,6 @@ def run_signal_scrape(
         scraper=scraper,
     )
 
-    source_key = source.strip().lower()
     if source_key == "seed_records":
         records_to_process = [
             {
@@ -373,8 +391,30 @@ def run_signal_scrape(
         records_to_process = [item.to_dict() for item in raw_items]
 
     result = sig_mgr.process_records(records_to_process, persist=True)
+    run_id = str(uuid.uuid4())
+    try:
+        with ctx.database.transaction():
+            registry.sync_to_database(ctx.database)
+            ctx.database.execute(
+                """
+                INSERT INTO scrape_runs (
+                    run_id, sources_json, allow_unreviewed, collected_count, persisted_count
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id,
+                    json.dumps([source_key]),
+                    1 if allow_unreviewed else 0,
+                    int(result.get("collected_count", 0)),
+                    int(result.get("persisted_count", 0)),
+                ),
+            )
+    except Exception:
+        pass
     return {
+        "run_id": run_id,
         "source": source_key,
+        "allow_unreviewed": allow_unreviewed,
         "collected_count": result.get("collected_count", 0),
         "unique_count": result.get("unique_count", 0),
         "persisted_count": result.get("persisted_count", 0),
@@ -400,7 +440,11 @@ def build_signal_visualizations(data: dict[str, Any]) -> dict[str, Any]:
             "classification": s.get("classification") or "unclassified",
             "source_name": s.get("source_name") or "unknown",
             "relevance_score": float(s.get("relevance_score") or 0.0),
-            "confidence_score": float(s.get("confidence_score") or 0.0),
+            "classification_confidence": float(
+                s.get("classification_confidence")
+                if s.get("classification_confidence") is not None
+                else (s.get("confidence_score") or 0.0)
+            ),
         }
         for s in signals
     ]
@@ -447,15 +491,15 @@ def _render_signal_charts(st: Any, viz: dict[str, Any]) -> None:
         else:
             st.info("No source data.")
 
-    st.subheader("3. Relevance vs. Confidence")
-    st.caption("Plots signal relevance against confidence by category; upper-right signals carry the strongest weight in evidence-based runs.")
+    st.subheader("3. Relevance vs. Classification Confidence")
+    st.caption("Plots signal relevance against rule-based classification confidence by category (not evidence confidence).")
     scatter_rows = viz["relevance_confidence_scatter"]
     if scatter_rows:
         if px is not None:
             fig = px.scatter(
                 scatter_rows,
                 x="relevance_score",
-                y="confidence_score",
+                y="classification_confidence",
                 color="classification",
                 hover_data=["title", "source_name"],
             )
@@ -465,7 +509,7 @@ def _render_signal_charts(st: Any, viz: dict[str, Any]) -> None:
             st.scatter_chart(
                 scatter_rows,
                 x="relevance_score",
-                y="confidence_score",
+                y="classification_confidence",
                 color="classification",
             )
     else:

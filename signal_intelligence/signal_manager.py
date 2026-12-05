@@ -24,6 +24,7 @@ from signal_intelligence.signal_analyzer import SignalAnalysisSummary, SignalAna
 from signal_intelligence.signal_classifier import SignalClassifier
 from signal_intelligence.signal_extractor import SignalExtractor
 from signal_intelligence.signal_normalizer import SignalNormalizer
+from signal_intelligence.connectors.source_registry import SourceRegistry
 from signal_intelligence.trend_detector import DetectedTrend, TrendDetector
 
 
@@ -139,11 +140,15 @@ class SignalIntelligenceManager:
             exact_duplicates_skipped = 0
 
             if persist and self.repository is not None:
+                registry = SourceRegistry()
                 for sig in scored:
                     meta = dict(sig.get("metadata") or {})
                     source_url = meta.get("source_uri")
                     pub_date = meta.get("published_at")
                     col_date = meta.get("collected_at")
+                    review_status = meta.get("review_status_at_collection") or registry.review_status_for(
+                        str(sig.get("source") or "")
+                    )
 
                     created = self.repository.create(
                         title=sig["title"],
@@ -155,9 +160,10 @@ class SignalIntelligenceManager:
                         signal_type=sig.get("signal_type"),
                         classification=sig.get("classification"),
                         relevance_score=sig.get("relevance_score"),
-                        confidence_score=meta.get("classification_confidence"),
+                        classification_confidence=meta.get("classification_confidence"),
                         content=sig.get("content"),
                         metadata=meta,
+                        review_status_at_collection=review_status,
                     )
                     if created["id"] in seen_ids:
                         exact_duplicates_skipped += 1

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
+import subprocess
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Sequence
@@ -10,6 +13,7 @@ from typing import Any, Optional, Sequence
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
@@ -25,6 +29,8 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from analysis.evidence_sensitivity import compare_reviewed_vs_full_sensitivity
+from analysis.model_filter import summarize_model_cohorts
 from interface import (
     ServiceContext,
     analysis_view,
@@ -35,6 +41,11 @@ from interface import (
     scenario_view,
     signal_view,
 )
+from signal_intelligence.connectors.credibility import (
+    ASI_TAXONOMY_CATEGORIES,
+    count_corroboration_by_group,
+)
+from tools.integrity_report import collect_integrity_summary
 
 REPORT_SECTIONS: tuple[str, ...] = (
     "dashboard",
@@ -46,7 +57,52 @@ REPORT_SECTIONS: tuple[str, ...] = (
 )
 
 
-def _fig_to_image(fig: Any, width_in: float = 6.3, height_in: float = 2.9) -> Image:
+def _get_git_provenance(repo_root: Optional[Path] = None) -> dict[str, Any]:
+    root = repo_root or Path(__file__).resolve().parents[1]
+    try:
+        commit = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=str(root),
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+        dirty_out = subprocess.check_output(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=str(root),
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+        dirty = bool(dirty_out)
+        return {
+            "commit": f"{commit}{'-dirty' if dirty else ''}" if commit else "unavailable",
+            "dirty": dirty,
+        }
+    except Exception:
+        return {"commit": "unavailable", "dirty": False}
+
+
+def _file_sha256_short(path: Path) -> str:
+    try:
+        if path.exists() and path.is_file():
+            h = hashlib.sha256(path.read_bytes()).hexdigest()
+            return h[:12]
+    except Exception:
+        pass
+    return "unavailable"
+
+
+def _format_model_cohorts(cohorts: dict[str, dict[str, int]]) -> str:
+    if not cohorts:
+        return "none"
+    parts = []
+    for m_name, c in cohorts.items():
+        parts.append(
+            f"{m_name}: pinned={c['pinned']}, latest={c['unpinned_latest']}, unspec={c['unpinned_missing']}"
+        )
+    return "; ".join(parts)
+
+
+def _fig_to_image(fig: Any, width_in: float = 6.3, height_in: float = 2.8) -> Image:
     buf = io.BytesIO()
     fig.tight_layout()
     fig.savefig(buf, format="png", dpi=160, bbox_inches="tight")
@@ -91,204 +147,325 @@ def _add_chart_block(
     story.append(Spacer(1, 0.14 * inch))
 
 
-def _build_dashboard_section(ctx: ServiceContext, story: list[Any], styles: dict[str, Any]) -> None:
+def _build_provenance_header(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    sections: Sequence[str],
+    reviewed_only: bool,
+    git_info: dict[str, Any],
+) -> None:
+    db_sha = _file_sha256_short(ctx.db_path)
+    all_scenarios = ctx.scenarios.get_all()
+    cohorts = summarize_model_cohorts(all_scenarios)
+    integrity = collect_integrity_summary(ctx.database)
+    inf_ver = ctx.config.get("evidence_influence.version", "1.0.0")
+
+    prov_rows = [
+        ["Provenance Field", "Value", "Provenance Field", "Value"],
+        [
+            "Git Commit",
+            git_info["commit"],
+            "Database SHA-256",
+            f"{ctx.db_path.name} ({db_sha})",
+        ],
+        [
+            "Report Scope",
+            "reviewed_only (default)" if reviewed_only else "full_corpus (--allow-unreviewed)",
+            "Influence Model",
+            f"v{inf_ver}",
+        ],
+        [
+            "Model Cohorts (digest != latest)",
+            Paragraph(_format_model_cohorts(cohorts), styles["Cell"]),
+            "Integrity Audit",
+            Paragraph(
+                f"stale={integrity['stale_running_count']}, pending/canc={integrity['pending_or_cancelled_count']}, "
+                f"orphan_psets={integrity['parameter_sets_without_scenarios_count']}",
+                styles["Cell"],
+            ),
+        ],
+        [
+            "Sections",
+            ", ".join(sections),
+            "Generated (UTC)",
+            datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        ],
+    ]
+    story.append(_styled_table(prov_rows, col_widths=[1.25 * inch, 1.9 * inch, 1.25 * inch, 1.9 * inch]))
+    story.append(Spacer(1, 0.15 * inch))
+
+
+def _build_dashboard_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
     ov = dashboard_view.load_dashboard_overview(ctx)
     counts = ov["counts"]
     telem = ov.get("resource_telemetry") or {}
+    integrity = collect_integrity_summary(ctx.database)
+    sig_count = ctx.signals.count(reviewed_only=reviewed_only)
 
     story.append(Paragraph("1. OASIOS Observatory Overview", styles["SectionHeading"]))
     story.append(
         Paragraph(
-            "The Open Artificial Superintelligence Ontologies and Scenarios Observatory (OASIOS) "
-            "maps alternative ASI trajectories across Speculative, Evidence-Based, and Genetic "
-            "parameter pathways under reproducible local inference and SQLite provenance.",
+            f"Summarizes n={counts['experiments']} experiments, n={counts['parameter_sets']} active parameter sets, "
+            f"n={counts['scenarios_total']} active scenarios ({counts['scenarios_validated']} well-formed, "
+            f"{counts['scenarios_rejected']} rejected), and n={sig_count} signals in active scope. "
+            "Note: 'Well-formed' indicates schema, semantic, and parameter-contract consistency rather than empirical truth.",
             styles["Body"],
         )
     )
     kpi_rows = [
         ["Metric", "Value", "Metric", "Value"],
-        ["Experiments", counts["experiments"], "Validated Scenarios", counts["scenarios_validated"]],
-        ["Parameter Sets", counts["parameter_sets"], "Rejected Scenarios", counts["scenarios_rejected"]],
-        ["Signals", counts["signals"], "Evolution Generations", counts["evolution_generations"]],
+        ["Experiments (n)", counts["experiments"], "Well-formed Scenarios (n)", counts["scenarios_validated"]],
+        ["Active Parameter Sets (n)", counts["parameter_sets"], "Rejected Scenarios (n)", counts["scenarios_rejected"]],
+        ["Signals in Scope (n)", sig_count, "Evolution Generations (n)", counts["evolution_generations"]],
         ["Default Model", ov["model"], "Process RSS (MB)", f"{telem.get('process_rss_mb', 0.0):.1f}"],
     ]
     story.append(_styled_table(kpi_rows, col_widths=[1.6 * inch, 1.5 * inch, 1.7 * inch, 1.5 * inch]))
-    story.append(Spacer(1, 0.15 * inch))
+    story.append(Spacer(1, 0.12 * inch))
+
+    exp_status = integrity.get("experiments_by_status") or {}
+    if exp_status:
+        status_str = ", ".join(f"{k}={v}" for k, v in sorted(exp_status.items()))
+        story.append(
+            Paragraph(
+                f"Experiment Integrity: {status_str} | Stale running: {integrity['stale_running_count']} | "
+                f"Parameter sets without scenarios: {integrity['parameter_sets_without_scenarios_count']} | "
+                f"Genetic experiments without generations: {integrity['genetic_without_generations_count']}.",
+                styles["Caption"],
+            )
+        )
 
     recent = ov.get("recent_experiments") or []
     if recent:
-        story.append(Paragraph("Recent Experiments", styles["SubHeading"]))
-        t_rows = [["Name", "Method", "Status", "Seed", "Created"]]
+        total_exps = counts["experiments"]
+        shown = min(8, len(recent))
+        story.append(Paragraph(f"Recent Experiments (showing {shown} of n={total_exps})", styles["SubHeading"]))
+        t_rows = [["Run ID", "Experiment", "Method", "Status", "Seed", "Created"]]
         for r in recent[:8]:
+            lbl = f"{r.get('name') or 'Experiment'} [{r.get('generation_method') or ''}, seed={r.get('random_seed')}]"
             t_rows.append([
-                str(r.get("name") or "")[:34],
+                str(r.get("id") or "")[:8],
+                Paragraph(lbl, styles["Cell"]),
                 str(r.get("generation_method") or ""),
                 str(r.get("status") or ""),
                 str(r.get("random_seed") or ""),
                 str(r.get("created_at") or "")[:19],
             ])
-        story.append(_styled_table(t_rows, col_widths=[2.1 * inch, 1.1 * inch, 0.9 * inch, 0.6 * inch, 1.6 * inch]))
+        story.append(_styled_table(t_rows, col_widths=[0.65 * inch, 2.0 * inch, 0.9 * inch, 0.75 * inch, 0.55 * inch, 1.45 * inch]))
 
 
-def _build_experiments_section(ctx: ServiceContext, story: list[Any], styles: dict[str, Any]) -> None:
-    rows = experiment_view.load_experiments_overview(ctx)
+def _build_experiments_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
+    rows = sorted(
+        experiment_view.load_experiments_overview(ctx),
+        key=lambda r: (str(r.get("created_at") or ""), str(r.get("id") or "")),
+        reverse=True,
+    )
     story.append(Paragraph("2. Experiments Summary", styles["SectionHeading"]))
     story.append(
         Paragraph(
-            "Tracks all configured OASIOS experiments, generation methods, random seeds, "
-            "and scenario validation yields.",
+            f"Tracks all n={len(rows)} configured OASIOS experiments, generation methods, random seeds, "
+            "and well-formed scenario yields.",
             styles["Body"],
         )
     )
     if rows:
-        from collections import Counter
-
         by_method = Counter(str(r.get("generation_method") or "unknown") for r in rows)
         fig, ax = plt.subplots(figsize=(6.4, 2.7))
-        labels = list(by_method.keys())
+        labels = sorted(by_method.keys())
         vals = [by_method[k] for k in labels]
         ax.bar(labels, vals, color=["#2563eb", "#059669", "#d97706"][: len(labels)])
         ax.set_ylabel("Experiments")
-        ax.set_title("Experiments by Generation Method")
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.set_title(f"Experiments by Generation Method (n={len(rows)})")
         _add_chart_block(
             story,
             styles,
-            title="Visualization: Experiments by Generation Method",
+            title=f"Visualization: Experiments by Generation Method (n={len(rows)})",
             description="Compares the number of speculative, evidence-based, and genetic experiments executed in this database.",
             fig=fig,
         )
 
-        t_rows = [["Name", "Method", "Status", "Seed", "Validated", "Rejected"]]
-        for r in rows[:12]:
+        t_rows = [["Run ID", "Experiment", "Method", "Status", "Seed", "Well-formed", "Rejected"]]
+        for r in rows[:14]:
+            lbl = f"{r.get('name') or 'Experiment'} [{r.get('generation_method') or ''}, seed={r.get('random_seed')}]"
             t_rows.append([
-                str(r.get("name") or "")[:32],
+                str(r.get("id") or "")[:8],
+                Paragraph(lbl, styles["Cell"]),
                 str(r.get("generation_method") or ""),
                 str(r.get("status") or ""),
                 str(r.get("random_seed") or ""),
                 str(r.get("scenarios_validated") or 0),
                 str(r.get("scenarios_rejected") or 0),
             ])
-        story.append(_styled_table(t_rows, col_widths=[2.2 * inch, 1.1 * inch, 0.9 * inch, 0.6 * inch, 0.75 * inch, 0.75 * inch]))
+        story.append(_styled_table(t_rows, col_widths=[0.65 * inch, 1.9 * inch, 0.95 * inch, 0.75 * inch, 0.55 * inch, 0.8 * inch, 0.7 * inch]))
     else:
         story.append(Paragraph("No experiments recorded yet.", styles["Body"]))
 
 
-def _build_scenarios_section(ctx: ServiceContext, story: list[Any], styles: dict[str, Any]) -> None:
+def _build_scenarios_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
     rows = scenario_view.load_scenarios_list(ctx)
+    rows.sort(key=lambda r: (str(r.get("created_at") or ""), str(r.get("id") or "")), reverse=True)
     viz = scenario_view.build_scenario_visualizations(rows)
+    cohorts = summarize_model_cohorts(rows)
+
     story.append(Paragraph("3. Scenarios & Trajectory Distributions", styles["SectionHeading"]))
     story.append(
         Paragraph(
-            f"Summarizes {len(rows)} persisted scenarios, their generation pathways, "
-            "capability horizon distributions, and economic productivity trade-offs.",
+            f"Summarizes n={len(rows)} active scenarios (model cohorts with pinned = digest/tag != 'latest': "
+            f"{_format_model_cohorts(cohorts)}). Horizon and takeoff values are loaded from persisted scenario and parameter records.",
             styles["Body"],
         )
     )
 
-    m_counts = viz.get("method_counts") or []
-    if m_counts:
+    # Chart 1: Validation status by method
+    status_by_method = viz.get("status_by_method") or []
+    if status_by_method:
+        m_totals: Counter[str] = Counter()
+        for r in status_by_method:
+            m_totals[r["generation_method"]] += int(r["count"])
         fig, ax = plt.subplots(figsize=(6.4, 2.7))
-        ax.bar([r["generation_method"] for r in m_counts], [r["count"] for r in m_counts], color="#1d4ed8")
+        methods = sorted(m_totals.keys())
+        ax.bar(methods, [m_totals[m] for m in methods], color="#1d4ed8")
         ax.set_ylabel("Scenarios")
-        ax.set_title("Scenarios by Generation Method")
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.set_title(f"Scenarios by Generation Method (n={len(rows)})")
         _add_chart_block(
             story,
             styles,
-            title="Visualization 1: Scenarios by Generation Method",
-            description="Compares scenario counts produced by speculative, evidence-based, and genetic pathways.",
+            title=f"Visualization 1: Scenarios by Generation Method (n={len(rows)})",
+            description="Compares active scenario counts produced by speculative, evidence-based, and genetic pathways.",
             fig=fig,
         )
 
-    h_vals = viz.get("horizon_values") or []
+    h_rows = viz.get("horizon_distribution") or []
+    h_vals = [float(r["target_horizon_years"]) for r in h_rows]
     if h_vals:
         fig, ax = plt.subplots(figsize=(6.4, 2.7))
         ax.hist(h_vals, bins=min(10, max(3, len(set(h_vals)))), color="#0284c7", edgecolor="white")
         ax.set_xlabel("Horizon Years")
         ax.set_ylabel("Count")
-        ax.set_title("AI Capability Horizon Distribution")
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.set_title(f"AI Capability Horizon Distribution (n={len(h_vals)})")
         _add_chart_block(
             story,
             styles,
-            title="Visualization 2: Horizon Years Distribution",
+            title=f"Visualization 2: Horizon Years Distribution (n={len(h_vals)})",
             description="Shows how tightly or broadly scenarios cluster around estimated years to ASI emergence.",
             fig=fig,
         )
 
-    scatter = viz.get("horizon_productivity_scatter") or []
-    if scatter:
-        fig, ax = plt.subplots(figsize=(6.4, 2.7))
-        ax.scatter(
-            [r["horizon_years"] for r in scatter],
-            [r["productivity_multiplier"] for r in scatter],
-            c="#7c3aed",
-            alpha=0.8,
-        )
-        ax.set_xlabel("Horizon Years")
-        ax.set_ylabel("Productivity Multiplier")
-        ax.set_title("Horizon vs. Productivity Multiplier")
-        _add_chart_block(
-            story,
-            styles,
-            title="Visualization 3: Horizon vs. Productivity Multiplier",
-            description="Maps capability timeline against economic productivity multiplier to reveal high-impact regimes.",
-            fig=fig,
-        )
-
     if rows:
-        t_rows = [["Title", "Method", "Status", "Horizon (y)", "Takeoff", "Seed"]]
-        for r in rows[:12]:
+        t_rows = [["Title", "Method", "Status", "Horizon (y)", "Model", "Seed"]]
+        for r in rows[:14]:
+            h_val = r.get("target_horizon_years") if r.get("target_horizon_years") is not None else r.get("horizon_years")
+            horizon_str = f"{int(h_val)}" if isinstance(h_val, (int, float)) else str(h_val)
+            raw_status = str(r.get("validation_status") or r.get("status") or "draft")
+            status_str = "well-formed" if raw_status == "validated" else raw_status
+            m_str = f"{r.get('model_name') or 'unspecified'} ({r.get('model_version') or 'unpinned'})"
             t_rows.append([
-                str(r.get("title") or "")[:30],
+                Paragraph(str(r.get("title") or "Untitled"), styles["Cell"]),
                 str(r.get("generation_method") or ""),
-                str(r.get("status") or ""),
-                str(r.get("horizon_years") or ""),
-                str(r.get("takeoff_speed") or ""),
+                status_str,
+                horizon_str,
+                Paragraph(m_str, styles["Cell"]),
                 str(r.get("random_seed") or ""),
             ])
-        story.append(_styled_table(t_rows, col_widths=[2.0 * inch, 1.0 * inch, 0.8 * inch, 0.7 * inch, 1.2 * inch, 0.6 * inch]))
+        story.append(_styled_table(t_rows, col_widths=[2.05 * inch, 0.9 * inch, 0.8 * inch, 0.7 * inch, 1.3 * inch, 0.55 * inch]))
 
 
-def _build_signals_section(ctx: ServiceContext, story: list[Any], styles: dict[str, Any]) -> None:
-    data = signal_view.load_signals_overview(ctx)
+def _build_signals_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
+    data = signal_view.load_signals_overview(ctx, reviewed_only=reviewed_only)
     viz = signal_view.build_signal_visualizations(data)
     wsa = data.get("weak_signal_analytics") or {}
     scurve = wsa.get("scurve") or {}
+    all_scoped_signals = ctx.signals.get_all(include_excluded=False, reviewed_only=reviewed_only)
+
+    n_sigs = data["filtered_count"]
+    class_counts = data.get("classification_counts") or {}
+    unclass_n = int(class_counts.get("unclassified", 0))
+    unclass_pct = round((100.0 * unclass_n / n_sigs), 1) if n_sigs else 0.0
+
+    timeline_counts = wsa.get("timeline_counts") or {}
+    distinct_dates = len(timeline_counts)
+    if distinct_dates < 5:
+        scurve_text = (
+            f"Signal Collection Curve: insufficient distinct collection dates (n={distinct_dates} < 5 minimum); "
+            "curve fit and R2 omitted."
+        )
+    else:
+        scurve_text = (
+            f"Signal Collection Curve (collection-date proxy across n={distinct_dates} dates, "
+            f"not a real-world publication S-curve): stage={scurve.get('stage', 'embryonic')}, "
+            f"R2={scurve.get('r2', 0.0)} (high uncertainty)."
+        )
 
     story.append(Paragraph("4. Weak Signal Intelligence & Analytics", styles["SectionHeading"]))
     story.append(
         Paragraph(
-            f"Covers {data['total_count']} ingested signals ({wsa.get('unique_stories', 0)} unique stories after repost dedup). "
-            f"Logistic S-curve stage: {scurve.get('stage', 'embryonic')} (R2={scurve.get('r2', 0.0)}).",
+            f"Covers n={n_sigs} signals (scope={'reviewed_only' if reviewed_only else 'full_corpus'}; "
+            f"unclassified: n={unclass_n} ({unclass_pct}%); unique stories after repost dedup: {wsa.get('unique_stories', 0)}). "
+            f"{scurve_text}",
             styles["Body"],
         )
     )
 
-    cls_dist = viz.get("classification_distribution") or []
-    if cls_dist:
-        fig, ax = plt.subplots(figsize=(6.4, 2.8))
-        labels = [r["classification"][:20] for r in cls_dist[:10]]
-        ax.barh(labels, [r["count"] for r in cls_dist[:10]], color="#0f766e")
-        ax.set_xlabel("Signals")
-        ax.set_title("Signal Classification Distribution")
-        _add_chart_block(
-            story,
-            styles,
-            title="Visualization 1: Classification Distribution",
-            description="Counts collected weak signals by ASI taxonomy category to show which themes dominate the corpus.",
-            fig=fig,
-        )
+    # Show ALL 15 taxonomy categories (including zeros) + unclassified if > 0
+    full_cats = list(ASI_TAXONOMY_CATEGORIES)
+    if unclass_n > 0:
+        full_cats.append("unclassified")
+    cat_vals = [int(class_counts.get(cat, 0)) for cat in full_cats]
+
+    fig, ax = plt.subplots(figsize=(6.4, 3.6))
+    ax.barh(full_cats, cat_vals, color="#0f766e")
+    ax.set_xlabel("Signals")
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.tick_params(axis="y", labelsize=7.5)
+    ax.set_title(f"15-Category Taxonomy Distribution (incl. zeros, n={n_sigs})")
+    _add_chart_block(
+        story,
+        styles,
+        title=f"Visualization 1: 15-Category Taxonomy Distribution (n={n_sigs}, unclassified={unclass_n} [{unclass_pct}%])",
+        description="Displays all 15 ASI taxonomy categories (including zero-count categories) plus unclassified fallback.",
+        fig=fig,
+    )
 
     src_dist = viz.get("source_breakdown") or []
     if src_dist:
         fig, ax = plt.subplots(figsize=(6.4, 2.7))
         ax.bar([r["source_name"][:14] for r in src_dist[:10]], [r["count"] for r in src_dist[:10]], color="#0369a1")
         ax.set_ylabel("Signals")
-        ax.set_title("Signal Source Breakdown")
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.set_title(f"Signal Source Breakdown (n={n_sigs})")
         plt.setp(ax.get_xticklabels(), rotation=25, ha="right", fontsize=7)
         _add_chart_block(
             story,
             styles,
-            title="Visualization 2: Source Breakdown",
+            title=f"Visualization 2: Source Breakdown (n={n_sigs})",
             description="Shows signal volume across external connectors and feeds to highlight source diversity or single-source bias.",
             fig=fig,
         )
@@ -298,25 +475,47 @@ def _build_signals_section(ctx: ServiceContext, story: list[Any], styles: dict[s
         fig, ax = plt.subplots(figsize=(6.4, 2.7))
         ax.scatter(
             [r["relevance_score"] for r in scatter],
-            [r["confidence_score"] for r in scatter],
+            [r["classification_confidence"] for r in scatter],
             c="#b45309",
             alpha=0.8,
         )
         ax.set_xlabel("Relevance Score")
-        ax.set_ylabel("Confidence Score")
-        ax.set_title("Signal Relevance vs. Confidence")
+        ax.set_ylabel("Classification Confidence")
+        ax.set_title(f"Relevance vs. Classification Confidence (n={len(scatter)})")
         _add_chart_block(
             story,
             styles,
-            title="Visualization 3: Relevance vs. Confidence",
-            description="Plots signal relevance against confidence; upper-right signals carry the highest influence weight in evidence-based runs.",
+            title=f"Visualization 3: Relevance vs. Classification Confidence (n={len(scatter)})",
+            description="Plots signal relevance against rule-based classification confidence (distinct from empirical evidence confidence).",
             fig=fig,
         )
+
+    # Corroboration details (symmetric matching partners & match reasons)
+    corrob_groups = count_corroboration_by_group(all_scoped_signals)
+    corroborated = [v for v in corrob_groups.values() if v.get("corroborated")]
+    story.append(Paragraph(f"Corroborated Signal Groups (n={len(corroborated)})", styles["SubHeading"]))
+    if corroborated:
+        p_rows = [["Signal (Source)", "Title", "Matching Partners & Match Reason"]]
+        for grp in corroborated:
+            for mem in grp.get("members") or []:
+                partners_str = "; ".join(
+                    f"[{p['source']}] {p['title'][:45]} ({p['match_reason']})"
+                    for p in (mem.get("partners") or [])
+                )
+                p_rows.append([
+                    mem["source"],
+                    Paragraph(mem["title"], styles["Cell"]),
+                    Paragraph(partners_str or "cluster member", styles["Cell"]),
+                ])
+        story.append(_styled_table(p_rows, col_widths=[1.0 * inch, 2.3 * inch, 3.0 * inch]))
+        story.append(Spacer(1, 0.1 * inch))
+    else:
+        story.append(Paragraph("No corroborated multi-group stories in the current scope.", styles["Caption"]))
 
     if data.get("source_coverage"):
         story.append(Paragraph("Source Coverage & Corroboration Report", styles["SubHeading"]))
         c_rows = [["Source", "Access", "Total", "Unique Groups", "Corroborated"]]
-        for r in data["source_coverage"][:12]:
+        for r in data["source_coverage"][:14]:
             c_rows.append([
                 str(r.get("source") or ""),
                 str(r.get("access_class") or ""),
@@ -327,76 +526,190 @@ def _build_signals_section(ctx: ServiceContext, story: list[Any], styles: dict[s
         story.append(_styled_table(c_rows, col_widths=[1.8 * inch, 1.0 * inch, 1.0 * inch, 1.2 * inch, 1.3 * inch]))
 
 
-def _build_evolution_section(ctx: ServiceContext, story: list[Any], styles: dict[str, Any]) -> None:
+def _build_evolution_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
     ov = evolution_view.load_evolution_overview(ctx)
-    exps = ov.get("genetic_experiments") or []
+    exps = sorted(
+        ov.get("genetic_experiments") or [],
+        key=lambda e: (str(e.get("created_at") or ""), str(e.get("id") or "")),
+    )
     story.append(Paragraph("5. Genetic Algorithm Evolution", styles["SectionHeading"]))
     story.append(
         Paragraph(
-            f"Summarizes {len(exps)} genetic evolution experiments, tracking normalized multi-criteria fitness "
-            "and parent-child lineage across generations.",
+            f"Summarizes n={len(exps)} genetic evolution experiments, tracking the fixed-objective multi-criteria "
+            "fitness score (normalized Gower diversity, balance, and consistency) across integer generations.",
             styles["Body"],
         )
     )
-    if exps:
-        detail = evolution_view.load_evolution_overview(ctx, experiment_id=str(exps[0]["id"]))
-        gens = detail.get("generations") or []
+
+    runs_with_gens: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
+    for exp in exps:
+        detail = evolution_view.load_evolution_overview(ctx, experiment_id=str(exp["id"]))
+        gens = sorted(detail.get("generations") or [], key=lambda g: int(g.get("generation_number", 0)))
         if gens:
-            fig, ax = plt.subplots(figsize=(6.4, 2.7))
-            xs = [g.get("generation_number", i) for i, g in enumerate(gens)]
-            ax.plot(xs, [g.get("best_fitness", 0.0) for g in gens], marker="o", label="Best Fitness", color="#16a34a")
-            ax.plot(xs, [g.get("mean_fitness", 0.0) for g in gens], marker="s", label="Mean Fitness", color="#2563eb")
-            ax.set_xlabel("Generation")
-            ax.set_ylabel("Fitness")
-            ax.set_title(f"Fitness Trajectory ({exps[0].get('name')})")
-            ax.legend(fontsize=8)
-            _add_chart_block(
-                story,
-                styles,
-                title="Visualization: Evolutionary Fitness Trajectory",
-                description="Tracks best and mean population fitness across generations to show evolutionary convergence.",
-                fig=fig,
-            )
-        else:
-            story.append(Paragraph("No persisted generation trajectories available yet.", styles["Body"]))
-    else:
-        story.append(Paragraph("No genetic experiments recorded yet.", styles["Body"]))
+            runs_with_gens.append((exp, gens))
 
-
-def _build_analysis_section(ctx: ServiceContext, story: list[Any], styles: dict[str, Any]) -> None:
-    data = analysis_view.load_analysis_overview(ctx)
-    sens = data.get("evidence_sensitivity") or {}
-    arch = data.get("archetypes") or {}
-    cov = arch.get("coverage") or {}
-
-    story.append(Paragraph("6. Comparative, Archetype & Sensitivity Analysis", styles["SectionHeading"]))
-    story.append(
-        Paragraph(
-            f"Evaluates cross-cohort parameter regimes, scenario archetypes (space coverage: "
-            f"{cov.get('covered_cells', 0)}/{cov.get('total_cells', 0)} cells), and switchable evidence-model sensitivity.",
-            styles["Body"],
-        )
-    )
-
-    tornado = sens.get("tornado_rows") or []
-    if tornado:
-        top_t = tornado[:10]
-        fig, ax = plt.subplots(figsize=(6.4, 3.0))
-        labels = [f"{r['classification'][:12]}: {r['parameter'].split('.')[-1]}" for r in top_t]
-        deltas = [r["mean_delta"] for r in top_t]
-        ax.barh(labels, deltas, color=["#dc2626" if d < 0 else "#059669" for d in deltas])
-        ax.axvline(0.0, color="#334155", linewidth=0.8)
-        ax.set_xlabel("Mean Parameter Delta vs. Baseline")
-        ax.set_title("Evidence Sensitivity Tornado Chart")
+    if runs_with_gens:
+        fig, ax = plt.subplots(figsize=(6.4, 2.8))
+        palette = ["#16a34a", "#2563eb", "#d97706", "#7c3aed", "#dc2626"]
+        for idx, (exp, gens) in enumerate(runs_with_gens[:6]):
+            col = palette[idx % len(palette)]
+            xs = [int(g.get("generation_number", i)) for i, g in enumerate(gens)]
+            run_lbl = f"{str(exp.get('name') or 'run')[:18]} ({str(exp.get('id'))[:6]})"
+            ax.plot(xs, [float(g.get("best_fitness", 0.0)) for g in gens], marker="o", label=f"{run_lbl} best", color=col)
+            ax.plot(xs, [float(g.get("mean_fitness", 0.0)) for g in gens], linestyle="--", alpha=0.7, color=col)
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.set_xlabel("Generation (integer)")
+        ax.set_ylabel("Fixed-Objective Fitness Score")
+        ax.set_title(f"Evolutionary Fitness Trajectories (n={len(runs_with_gens)} runs with generations)")
+        ax.legend(fontsize=7, loc="best")
         _add_chart_block(
             story,
             styles,
-            title="Visualization 1: Evidence Sensitivity Tornado Chart",
-            description="Shows statistically supported parameter shifts produced by each signal category against an overrides-off baseline.",
+            title=f"Visualization: Evolutionary Fitness Trajectories (n={len(runs_with_gens)} runs)",
+            description="Tracks best (solid) and mean (dashed) fixed-objective fitness scores across integer generations for all persisted genetic runs.",
+            fig=fig,
+        )
+    else:
+        story.append(
+            Paragraph(
+                f"No persisted generation trajectories available across n={len(exps)} genetic experiments.",
+                styles["Body"],
+            )
+        )
+
+
+def _build_analysis_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
+    data = analysis_view.load_analysis_overview(ctx)
+    arch = data.get("archetypes") or {}
+    cov = arch.get("coverage") or {}
+    all_signals = ctx.signals.get_all(include_excluded=False, reviewed_only=False)
+    all_scenarios = ctx.scenarios.get_all(include_excluded=False)
+    cohorts = summarize_model_cohorts(all_scenarios)
+    comp_sens = compare_reviewed_vs_full_sensitivity(all_signals, all_scenarios, target_model="Gemma3:4b")
+    active_sens = comp_sens["reviewed_only"] if reviewed_only else comp_sens["full_corpus"]
+    inf_ver = ctx.config.get("evidence_influence.version", "1.0.0")
+
+    story.append(Paragraph("6. Comparative, Archetype & Sensitivity Analysis", styles["SectionHeading"]))
+    expl_note = f" {comp_sens['exploratory_reason']}" if comp_sens.get("exploratory") else ""
+    story.append(
+        Paragraph(
+            f"Evaluates Step 19 evidence sensitivity using persisted corpus signals (influence model v{inf_ver}, "
+            f"n_seeds={active_sens.get('n_seeds', 5)}, scope={'reviewed_only' if reviewed_only else 'full_corpus'}, "
+            f"dead_signals={active_sens.get('dead_signal_count', 0)}; model cohorts: {_format_model_cohorts(cohorts)}).{expl_note}",
+            styles["Body"],
+        )
+    )
+
+    tornado = active_sens.get("tornado_rows") or []
+    if tornado:
+        top_t = sorted(tornado, key=lambda r: abs(float(r.get("mean_delta") or 0.0)), reverse=True)[:10]
+        fig, ax = plt.subplots(figsize=(6.4, 3.0))
+        labels = [f"{r['classification'][:16]}: {r['parameter'].split('.')[-1]}" for r in top_t]
+        deltas = [float(r["mean_delta"]) for r in top_t]
+        ax.barh(labels, deltas, color=["#dc2626" if d < 0 else "#059669" for d in deltas])
+        ax.axvline(0.0, color="#334155", linewidth=0.8)
+        ax.set_xlabel("Mean Parameter Delta vs. Overrides-Off Baseline")
+        ax.set_title(f"Evidence Sensitivity Tornado (n_signals={active_sens.get('total_signals', 0)}, v{inf_ver})")
+        _add_chart_block(
+            story,
+            styles,
+            title="Visualization 1: Evidence Sensitivity Tornado Chart (Ranked by |Mean Delta|)",
+            description="Ranks category-to-parameter effects by |mean_delta| against an overrides-off baseline. "
+            "Cohen's d and 95% CI are shown as n/a when variance across seeds is zero (deterministic effect) or n_seeds < 10.",
             fig=fig,
         )
 
+        t_sens_rows = [["Category", "Parameter", "Mean Delta", "95% CI", "Cohen's d", "Variance Note"]]
+        for r in top_t[:8]:
+            ci = r.get("ci_95")
+            ci_str = f"[{ci[0]:+.4f}, {ci[1]:+.4f}]" if ci is not None else "n/a"
+            d_val = r.get("cohens_d")
+            d_str = f"{float(d_val):+.2f}" if d_val is not None else "n/a"
+            t_sens_rows.append([
+                str(r["classification"])[:20],
+                str(r["parameter"]).split(".")[-1],
+                f"{r['mean_delta']:+.4f}",
+                ci_str,
+                d_str,
+                Paragraph(str(r.get("variance_note") or ""), styles["Cell"]),
+            ])
+        story.append(_styled_table(t_sens_rows, col_widths=[1.35 * inch, 1.35 * inch, 0.75 * inch, 0.9 * inch, 0.6 * inch, 1.35 * inch]))
+        story.append(Spacer(1, 0.1 * inch))
+
+    dead_cats = sorted({
+        c["classification"] for c in (active_sens.get("category_effects") or []) if c.get("is_dead")
+    })
+    story.append(
+        Paragraph(
+            f"Dead categories (zero delta): {', '.join(dead_cats) if dead_cats else 'none'}. "
+            "Note: categories absent from the reviewed-only chart (e.g., interpretability_and_control, "
+            "open_source_and_proliferation, public_attention_and_trust) only contribute effects when unreviewed "
+            "full-corpus signals are included.",
+            styles["Caption"],
+        )
+    )
+
+    story.append(Paragraph("Step 19 Sensitivity: Reviewed-Only vs. Full Corpus (Corpus Signals)", styles["SubHeading"]))
+    rev_s = comp_sens["reviewed_only"]
+    full_s = comp_sens["full_corpus"]
+
+    def _top_eff_str(study: dict[str, Any]) -> str:
+        te = study.get("top_effect")
+        if not te:
+            return "none"
+        return f"{te['mean_delta']:+.4f} ({te['classification'][:14]} -> {te['parameter'].split('.')[-1]})"
+
+    comp_rows = [
+        ["Condition", "Signals (n)", "Dead Signals", "Top Effect (Mean Delta)", "Status"],
+        [
+            "Reviewed-only",
+            str(rev_s.get("total_signals", 0)),
+            str(rev_s.get("dead_signal_count", 0)),
+            Paragraph(_top_eff_str(rev_s), styles["Cell"]),
+            "Exploratory (<30 pinned)" if comp_sens["exploratory"] else "Confirmatory",
+        ],
+        [
+            "Full corpus (incl. unreviewed)",
+            str(full_s.get("total_signals", 0)),
+            str(full_s.get("dead_signal_count", 0)),
+            Paragraph(_top_eff_str(full_s), styles["Cell"]),
+            "Exploratory (<30 pinned)" if comp_sens["exploratory"] else "Confirmatory",
+        ],
+    ]
+    story.append(_styled_table(comp_rows, col_widths=[1.5 * inch, 0.7 * inch, 0.75 * inch, 2.15 * inch, 1.2 * inch]))
+    story.append(
+        Paragraph(
+            "Why top effects may match across scopes: EvidenceParameterGenerator normalizes shifts by total category weight, "
+            "so if reviewed_only contains >=1 signal in the highest-shift category with similar relevance/confidence, its per-category mean delta matches.",
+            styles["Caption"],
+        )
+    )
+    story.append(Spacer(1, 0.12 * inch))
+
     pts = arch.get("points") or []
+    k_val = int(arch.get("k") or arch.get("cluster_count") or 0)
+    story.append(
+        Paragraph(
+            f"Archetype Clustering: method={arch.get('method', 'k-means')}, k={k_val} "
+            f"({arch.get('k_selection', 'silhouette maximization')}), silhouette={arch.get('silhouette_score', 0.0)}, "
+            f"2-param space coverage={cov.get('covered_cells', 0)}/{cov.get('total_cells', 0)} cells. "
+            "Clusters are k-means partitions in normalized [0,1] parameter space (not label groups), so cluster sizes "
+            "remain stable unless underlying parameter distributions change.",
+            styles["Body"],
+        )
+    )
     if pts:
         fig, ax = plt.subplots(figsize=(6.4, 2.8))
         ax.scatter(
@@ -407,20 +720,20 @@ def _build_analysis_section(ctx: ServiceContext, story: list[Any], styles: dict[
         )
         ax.set_xlabel("Horizon Years")
         ax.set_ylabel("Productivity Multiplier")
-        ax.set_title("Scenario Archetypes Map")
+        ax.set_title(f"Scenario Archetypes Map (n={len(pts)}, k={k_val}, silhouette={arch.get('silhouette_score', 0.0)})")
         _add_chart_block(
             story,
             styles,
-            title="Visualization 2: Scenario Archetypes Map",
-            description="Maps clustered scenario archetypes across horizon years and productivity multiplier to reveal empty regions of possibility space.",
+            title=f"Visualization 2: Scenario Archetypes Map (n={len(pts)})",
+            description="Maps k-means scenario archetypes across horizon years and productivity multiplier to reveal empty regions of possibility space.",
             fig=fig,
         )
 
     if arch.get("archetypes"):
-        t_rows = [["Cluster", "Archetype Label", "Scenarios"]]
+        t_rows = [["Cluster", "Archetype Label", "Cluster Size (n)"]]
         for a in arch["archetypes"][:8]:
-            t_rows.append([str(a.get("cluster_id")), str(a.get("label") or ""), str(a.get("count") or 0)])
-        story.append(_styled_table(t_rows, col_widths=[0.8 * inch, 4.5 * inch, 1.0 * inch]))
+            t_rows.append([str(a.get("cluster_id")), Paragraph(str(a.get("label") or ""), styles["Cell"]), str(a.get("count") or 0)])
+        story.append(_styled_table(t_rows, col_widths=[0.8 * inch, 4.3 * inch, 1.2 * inch]))
 
 
 _SECTION_BUILDERS = {
@@ -440,8 +753,17 @@ def generate_pdf_report(
     db_path: Optional[str | Path] = None,
     sections: Optional[Sequence[str]] = None,
     title: str = "OASIOS Observatory Research Report",
+    reviewed_only: bool = True,
+    allow_dirty: bool = False,
 ) -> Path:
     """Generate a PDF report containing either selected individual sections or the full report."""
+    git_info = _get_git_provenance()
+    if git_info.get("dirty") and not allow_dirty:
+        raise RuntimeError(
+            "Refusing to generate report from a dirty git working tree (-dirty); "
+            "commit your changes or pass --allow-dirty."
+        )
+
     chosen = [s.strip().lower() for s in (sections or REPORT_SECTIONS) if s.strip()]
     for sec in chosen:
         if sec not in _SECTION_BUILDERS:
@@ -461,28 +783,389 @@ def generate_pdf_report(
             "SubHeading": ParagraphStyle("SubHead", parent=base_styles["Heading3"], fontSize=10.5, textColor=colors.HexColor("#1f2937"), spaceBefore=6, spaceAfter=3),
             "Body": ParagraphStyle("BodyText", parent=base_styles["BodyText"], fontSize=9.5, leading=13, spaceAfter=6),
             "Caption": ParagraphStyle("VizCaption", parent=base_styles["BodyText"], fontSize=8.5, leading=11.5, textColor=colors.HexColor("#475569"), spaceAfter=4),
+            "Cell": ParagraphStyle("TableCell", parent=base_styles["BodyText"], fontSize=8, leading=10, spaceAfter=0),
         }
 
-        story: list[Any] = [
-            Paragraph(title, styles["Title"]),
-            Paragraph(
-                f"Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} | "
-                f"Database: {active_ctx.db_path.name} | Sections: {', '.join(chosen)}",
-                styles["Caption"],
-            ),
-            Spacer(1, 0.15 * inch),
-        ]
+        story: list[Any] = [Paragraph(title, styles["Title"]), Spacer(1, 0.08 * inch)]
+        _build_provenance_header(
+            active_ctx,
+            story,
+            styles,
+            sections=chosen,
+            reviewed_only=reviewed_only,
+            git_info=git_info,
+        )
 
         for idx, sec_name in enumerate(chosen):
             if idx > 0:
                 story.append(PageBreak())
-            _SECTION_BUILDERS[sec_name](active_ctx, story, styles)
+            _SECTION_BUILDERS[sec_name](active_ctx, story, styles, reviewed_only=reviewed_only)
 
         doc = SimpleDocTemplate(
             str(out_file),
             pagesize=letter,
+            title=title,
             leftMargin=0.75 * inch,
             rightMargin=0.75 * inch,
+            topMargin=0.7 * inch,
+            bottomMargin=0.7 * inch,
+        )
+        doc.build(story)
+        return out_file
+    finally:
+        if owns_ctx:
+            active_ctx.close()
+
+
+DETAIL_REPORT_TYPES: tuple[str, ...] = ("scenarios_detail", "signals_detail")
+
+
+def _parse_param_filters(raw_filters: Optional[Sequence[str]]) -> list[tuple[str, str]]:
+    parsed: list[tuple[str, str]] = []
+    for item in raw_filters or ():
+        s = str(item or "").strip()
+        if "=" not in s:
+            raise ValueError(f"Parameter filter must be 'section.field=value', got: {s!r}")
+        k, v = s.split("=", 1)
+        parsed.append((k.strip(), v.strip()))
+    return parsed
+
+
+def _get_nested_param(params: dict[str, Any], dotted_key: str) -> Any:
+    cur: Any = params
+    for part in dotted_key.split("."):
+        if isinstance(cur, dict) and part in cur:
+            cur = cur[part]
+        else:
+            return None
+    return cur
+
+
+def filter_scenarios_for_report(
+    ctx: ServiceContext,
+    *,
+    limit: int = 10,
+    method: Optional[str] = None,
+    status: Optional[str] = None,
+    model_name: Optional[str] = None,
+    seed: Optional[int] = None,
+    min_horizon: Optional[int] = None,
+    max_horizon: Optional[int] = None,
+    takeoff_speed: Optional[str] = None,
+    param_filters: Optional[Sequence[str]] = None,
+) -> list[dict[str, Any]]:
+    """Select up to `limit` scenarios from the DB filtered by scenario and parameter criteria."""
+    rows = scenario_view.load_scenarios_list(
+        ctx,
+        method_filter=method,
+        status_filter=status,
+        takeoff_filter=takeoff_speed,
+        min_horizon=min_horizon,
+        max_horizon=max_horizon,
+        seed_filter=seed,
+    )
+    parsed_pf = _parse_param_filters(param_filters)
+    pset_cache = {str(ps["id"]): ps.get("parameters") or {} for ps in ctx.parameters.get_all()}
+    raw_scen_cache = {str(s["id"]): s for s in ctx.scenarios.get_all()}
+
+    selected: list[dict[str, Any]] = []
+    for r in rows:
+        if model_name and model_name.lower() != "all":
+            if str(r.get("model_name") or "").strip().lower() != model_name.strip().lower():
+                continue
+        params = pset_cache.get(str(r.get("parameter_set_id") or "")) or {}
+        if parsed_pf:
+            ok = True
+            for k, expected_v in parsed_pf:
+                actual_v = _get_nested_param(params, k)
+                if actual_v is None or str(actual_v).strip().lower() != expected_v.lower():
+                    ok = False
+                    break
+            if not ok:
+                continue
+        raw_sc = raw_scen_cache.get(str(r["id"])) or {}
+        enriched = dict(r)
+        enriched["parameters"] = params
+        enriched["summary"] = raw_sc.get("summary") or ""
+        selected.append(enriched)
+        if len(selected) >= max(1, int(limit)):
+            break
+    return selected
+
+
+def filter_signals_for_report(
+    ctx: ServiceContext,
+    *,
+    limit: int = 100,
+    classification: Optional[str] = None,
+    source_name: Optional[str] = None,
+    signal_type: Optional[str] = None,
+    min_relevance: float = 0.0,
+    min_confidence: float = 0.0,
+    reviewed_only: bool = True,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    query: Optional[str] = None,
+) -> list[dict[str, Any]]:
+    """Select up to `limit` signals from the DB filtered by signal parameters."""
+    all_sigs = ctx.signals.get_all(include_excluded=False, reviewed_only=reviewed_only)
+    selected: list[dict[str, Any]] = []
+    q_low = query.strip().lower() if query and query.strip() else None
+
+    for s in all_sigs:
+        cls_name = str(s.get("classification") or "unclassified")
+        src_name = str(s.get("source_name") or "unknown")
+        sig_type = str(s.get("signal_type") or "")
+        rel = float(s.get("relevance_score") or 0.0)
+        conf = float(
+            s.get("classification_confidence")
+            if s.get("classification_confidence") is not None
+            else (s.get("confidence_score") or 0.0)
+        )
+        col_date = str(s.get("collection_date") or s.get("created_at") or "")[:10]
+
+        if classification and classification.lower() != "all" and cls_name.lower() != classification.strip().lower():
+            continue
+        if source_name and source_name.lower() != "all" and src_name.lower() != source_name.strip().lower():
+            continue
+        if signal_type and signal_type.lower() != "all" and sig_type.lower() != signal_type.strip().lower():
+            continue
+        if rel < min_relevance:
+            continue
+        if conf < min_confidence:
+            continue
+        if date_from and col_date and col_date < date_from[:10]:
+            continue
+        if date_to and col_date and col_date > date_to[:10]:
+            continue
+        if q_low:
+            blob = f"{s.get('title') or ''} {s.get('description') or ''} {s.get('content') or ''}".lower()
+            if q_low not in blob:
+                continue
+
+        item = dict(s)
+        item["classification_confidence"] = conf
+        selected.append(item)
+        if len(selected) >= max(1, int(limit)):
+            break
+    return selected
+
+
+def generate_scenarios_report(
+    output_path: str | Path,
+    *,
+    ctx: Optional[ServiceContext] = None,
+    db_path: Optional[str | Path] = None,
+    limit: int = 10,
+    method: Optional[str] = None,
+    status: Optional[str] = None,
+    model_name: Optional[str] = None,
+    seed: Optional[int] = None,
+    min_horizon: Optional[int] = None,
+    max_horizon: Optional[int] = None,
+    takeoff_speed: Optional[str] = None,
+    param_filters: Optional[Sequence[str]] = None,
+    allow_dirty: bool = False,
+    title: str = "OASIOS Selected Scenarios Report",
+) -> Path:
+    """Generate a PDF report of up to `limit` (default 10) parameter-filtered scenarios."""
+    git_info = _get_git_provenance()
+    if git_info.get("dirty") and not allow_dirty:
+        raise RuntimeError(
+            "Refusing to generate report from a dirty git working tree (-dirty); "
+            "commit your changes or pass --allow-dirty."
+        )
+
+    owns_ctx = ctx is None
+    active_ctx = ctx if ctx is not None else open_services(db_path=db_path, with_ollama=False)
+    try:
+        selected = filter_scenarios_for_report(
+            active_ctx,
+            limit=limit,
+            method=method,
+            status=status,
+            model_name=model_name,
+            seed=seed,
+            min_horizon=min_horizon,
+            max_horizon=max_horizon,
+            takeoff_speed=takeoff_speed,
+            param_filters=param_filters,
+        )
+        out_file = Path(output_path)
+        out_file.parent.mkdir(parents=True, exist_ok=True)
+        base_styles = getSampleStyleSheet()
+        styles = {
+            "Title": ParagraphStyle("ReportTitle", parent=base_styles["Title"], fontSize=18, textColor=colors.HexColor("#0f172a"), spaceAfter=6),
+            "SectionHeading": ParagraphStyle("SecHead", parent=base_styles["Heading2"], fontSize=13, textColor=colors.HexColor("#1e3a8a"), spaceBefore=10, spaceAfter=6),
+            "SubHeading": ParagraphStyle("SubHead", parent=base_styles["Heading3"], fontSize=10.5, textColor=colors.HexColor("#1f2937"), spaceBefore=6, spaceAfter=3),
+            "Body": ParagraphStyle("BodyText", parent=base_styles["BodyText"], fontSize=9.5, leading=13, spaceAfter=6),
+            "Caption": ParagraphStyle("VizCaption", parent=base_styles["BodyText"], fontSize=8.5, leading=11.5, textColor=colors.HexColor("#475569"), spaceAfter=4),
+            "Cell": ParagraphStyle("TableCell", parent=base_styles["BodyText"], fontSize=8, leading=10, spaceAfter=0),
+        }
+        story: list[Any] = [Paragraph(title, styles["Title"]), Spacer(1, 0.08 * inch)]
+        _build_provenance_header(
+            active_ctx,
+            story,
+            styles,
+            sections=["scenarios_detail"],
+            reviewed_only=True,
+            git_info=git_info,
+        )
+        filter_desc = (
+            f"limit={limit}, method={method or 'all'}, status={status or 'all'}, model={model_name or 'all'}, "
+            f"seed={seed if seed is not None else 'all'}, horizon=[{min_horizon or '*'}..{max_horizon or '*'}], "
+            f"takeoff={takeoff_speed or 'all'}, param_filters={list(param_filters or ())}"
+        )
+        story.append(Paragraph(f"Selected Scenarios (n={len(selected)})", styles["SectionHeading"]))
+        story.append(Paragraph(f"Active filters: {filter_desc}", styles["Caption"]))
+
+        if selected:
+            t_rows = [["Title", "Method", "Status", "Horizon", "Takeoff", "Model", "Seed"]]
+            for r in selected:
+                raw_status = str(r.get("validation_status") or r.get("status") or "draft")
+                status_str = "well-formed" if raw_status == "validated" else raw_status
+                t_rows.append([
+                    Paragraph(str(r.get("title") or "Untitled"), styles["Cell"]),
+                    str(r.get("generation_method") or ""),
+                    status_str,
+                    str(r.get("target_horizon_years") or r.get("horizon_years") or ""),
+                    str(r.get("takeoff_speed") or ""),
+                    Paragraph(f"{r.get('model_name') or 'unspecified'} ({r.get('model_version') or 'unpinned'})", styles["Cell"]),
+                    str(r.get("random_seed") or ""),
+                ])
+            story.append(_styled_table(t_rows, col_widths=[1.8 * inch, 0.85 * inch, 0.75 * inch, 0.55 * inch, 0.9 * inch, 1.0 * inch, 0.45 * inch]))
+            story.append(Spacer(1, 0.14 * inch))
+
+            for idx, r in enumerate(selected, start=1):
+                params = r.get("parameters") or {}
+                econ = params.get("economic_transformation") or {}
+                gov = params.get("governance_regime") or {}
+                align = params.get("alignment_and_control") or {}
+                story.append(Paragraph(f"{idx}. {r.get('title') or 'Untitled'} ({str(r['id'])[:8]})", styles["SubHeading"]))
+                if r.get("summary"):
+                    story.append(Paragraph(str(r["summary"])[:420], styles["Body"]))
+                story.append(
+                    Paragraph(
+                        f"Productivity: {econ.get('productivity_multiplier', 'n/a')} | "
+                        f"Governance: {gov.get('regulatory_model', 'n/a')} | "
+                        f"Alignment maturity: {align.get('alignment_maturity', 'n/a')} | "
+                        f"Corrigibility: {align.get('corrigibility', 'n/a')}",
+                        styles["Caption"],
+                    )
+                )
+        else:
+            story.append(Paragraph("No scenarios matched the specified parameter filters.", styles["Body"]))
+
+        doc = SimpleDocTemplate(
+            str(out_file),
+            pagesize=letter,
+            title=title,
+            leftMargin=0.75 * inch,
+            rightMargin=0.75 * inch,
+            topMargin=0.7 * inch,
+            bottomMargin=0.7 * inch,
+        )
+        doc.build(story)
+        return out_file
+    finally:
+        if owns_ctx:
+            active_ctx.close()
+
+
+def generate_signals_report(
+    output_path: str | Path,
+    *,
+    ctx: Optional[ServiceContext] = None,
+    db_path: Optional[str | Path] = None,
+    limit: int = 100,
+    classification: Optional[str] = None,
+    source_name: Optional[str] = None,
+    signal_type: Optional[str] = None,
+    min_relevance: float = 0.0,
+    min_confidence: float = 0.0,
+    reviewed_only: bool = True,
+    date_from: Optional[str] = None,
+    date_to: Optional[str] = None,
+    query: Optional[str] = None,
+    allow_dirty: bool = False,
+    title: str = "OASIOS Filtered Signals Report",
+) -> Path:
+    """Generate a PDF report of up to `limit` (default 100) parameter-filtered signals."""
+    git_info = _get_git_provenance()
+    if git_info.get("dirty") and not allow_dirty:
+        raise RuntimeError(
+            "Refusing to generate report from a dirty git working tree (-dirty); "
+            "commit your changes or pass --allow-dirty."
+        )
+
+    owns_ctx = ctx is None
+    active_ctx = ctx if ctx is not None else open_services(db_path=db_path, with_ollama=False)
+    try:
+        selected = filter_signals_for_report(
+            active_ctx,
+            limit=limit,
+            classification=classification,
+            source_name=source_name,
+            signal_type=signal_type,
+            min_relevance=min_relevance,
+            min_confidence=min_confidence,
+            reviewed_only=reviewed_only,
+            date_from=date_from,
+            date_to=date_to,
+            query=query,
+        )
+        out_file = Path(output_path)
+        out_file.parent.mkdir(parents=True, exist_ok=True)
+        base_styles = getSampleStyleSheet()
+        styles = {
+            "Title": ParagraphStyle("ReportTitle", parent=base_styles["Title"], fontSize=18, textColor=colors.HexColor("#0f172a"), spaceAfter=6),
+            "SectionHeading": ParagraphStyle("SecHead", parent=base_styles["Heading2"], fontSize=13, textColor=colors.HexColor("#1e3a8a"), spaceBefore=10, spaceAfter=6),
+            "SubHeading": ParagraphStyle("SubHead", parent=base_styles["Heading3"], fontSize=10.5, textColor=colors.HexColor("#1f2937"), spaceBefore=6, spaceAfter=3),
+            "Body": ParagraphStyle("BodyText", parent=base_styles["BodyText"], fontSize=9.5, leading=13, spaceAfter=6),
+            "Caption": ParagraphStyle("VizCaption", parent=base_styles["BodyText"], fontSize=8.5, leading=11.5, textColor=colors.HexColor("#475569"), spaceAfter=4),
+            "Cell": ParagraphStyle("TableCell", parent=base_styles["BodyText"], fontSize=7.5, leading=9.5, spaceAfter=0),
+        }
+        story: list[Any] = [Paragraph(title, styles["Title"]), Spacer(1, 0.08 * inch)]
+        _build_provenance_header(
+            active_ctx,
+            story,
+            styles,
+            sections=["signals_detail"],
+            reviewed_only=reviewed_only,
+            git_info=git_info,
+        )
+        filter_desc = (
+            f"limit={limit}, scope={'reviewed_only' if reviewed_only else 'full_corpus'}, "
+            f"classification={classification or 'all'}, source={source_name or 'all'}, "
+            f"type={signal_type or 'all'}, min_rel={min_relevance}, min_conf={min_confidence}, "
+            f"dates=[{date_from or '*'}..{date_to or '*'}], query={query or 'none'}"
+        )
+        story.append(Paragraph(f"Selected Signals (n={len(selected)})", styles["SectionHeading"]))
+        story.append(Paragraph(f"Active filters: {filter_desc}", styles["Caption"]))
+
+        if selected:
+            t_rows = [["#", "Title", "Classification", "Source", "Rel", "Conf", "Date", "Review"]]
+            for idx, s in enumerate(selected, start=1):
+                t_rows.append([
+                    str(idx),
+                    Paragraph(str(s.get("title") or "Untitled"), styles["Cell"]),
+                    Paragraph(str(s.get("classification") or "unclassified"), styles["Cell"]),
+                    str(s.get("source_name") or "unknown"),
+                    f"{float(s.get('relevance_score') or 0.0):.2f}",
+                    f"{float(s.get('classification_confidence') or 0.0):.2f}",
+                    str(s.get("collection_date") or s.get("created_at") or "")[:10],
+                    str(s.get("review_status_at_collection") or "unreviewed"),
+                ])
+            story.append(_styled_table(t_rows, col_widths=[0.3 * inch, 2.2 * inch, 1.15 * inch, 0.75 * inch, 0.4 * inch, 0.4 * inch, 0.65 * inch, 0.65 * inch]))
+        else:
+            story.append(Paragraph("No signals matched the specified filter criteria.", styles["Body"]))
+
+        doc = SimpleDocTemplate(
+            str(out_file),
+            pagesize=letter,
+            title=title,
+            leftMargin=0.65 * inch,
+            rightMargin=0.65 * inch,
             topMargin=0.7 * inch,
             bottomMargin=0.7 * inch,
         )

@@ -1,0 +1,56 @@
+diff --git a/interface/dashboard.py b/interface/dashboard.py
+index 198e770..956e46c 100644
+--- a/interface/dashboard.py
++++ b/interface/dashboard.py
+@@ -148,22 +148,41 @@ def run_app(db_path: Optional[str] = None) -> None:
+                 ["Current page only", "Full Observatory report"],
+                 key="pdf_export_scope",
+             )
++            allow_unreviewed_ui = st.checkbox(
++                "Include unreviewed signals",
++                value=False,
++                key="pdf_allow_unreviewed",
++            )
++            allow_dirty_ui = st.checkbox(
++                "Allow dirty git tree",
++                value=False,
++                key="pdf_allow_dirty",
++            )
+             if st.button("Generate PDF Report", key="gen_pdf_btn"):
+                 chosen_sections = (
+                     [page_key]
+                     if export_scope == "Current page only" and page_key in REPORT_SECTIONS
+                     else list(REPORT_SECTIONS)
+                 )
+-                with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tf:
+-                    pdf_path = generate_pdf_report(tf.name, ctx=ctx, sections=chosen_sections)
+-                    pdf_bytes = pdf_path.read_bytes()
+-                st.download_button(
+-                    "Download PDF",
+-                    data=pdf_bytes,
+-                    file_name=f"oasios_{'_'.join(chosen_sections) if len(chosen_sections) == 1 else 'full'}_report.pdf",
+-                    mime="application/pdf",
+-                    key="dl_pdf_btn",
+-                )
++                try:
++                    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tf:
++                        pdf_path = generate_pdf_report(
++                            tf.name,
++                            ctx=ctx,
++                            sections=chosen_sections,
++                            reviewed_only=not allow_unreviewed_ui,
++                            allow_dirty=allow_dirty_ui,
++                        )
++                        pdf_bytes = pdf_path.read_bytes()
++                    st.download_button(
++                        "Download PDF",
++                        data=pdf_bytes,
++                        file_name=f"oasios_{'_'.join(chosen_sections) if len(chosen_sections) == 1 else 'full'}_report.pdf",
++                        mime="application/pdf",
++                        key="dl_pdf_btn",
++                    )
++                except RuntimeError as exc:
++                    st.error(str(exc))
+     finally:
+         ctx.close()
+ 

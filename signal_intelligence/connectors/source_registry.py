@@ -43,6 +43,8 @@ class SourceRegistryEntry:
     evidence_type: str
     credibility_score: float
     rate_limit_seconds: float = 1.0
+    terms_url: Optional[str] = None
+    notes: Optional[str] = None
 
     @classmethod
     def from_dict(cls, source_id: str, data: dict[str, Any]) -> "SourceRegistryEntry":
@@ -66,6 +68,8 @@ class SourceRegistryEntry:
             evidence_type=ev_type,
             credibility_score=float(data.get("credibility_score", 0.70)),
             rate_limit_seconds=float(data.get("rate_limit_seconds", 1.0)),
+            terms_url=data.get("terms_url"),
+            notes=data.get("notes"),
         )
 
 
@@ -92,13 +96,27 @@ class SourceRegistry:
     def all_entries(self) -> dict[str, SourceRegistryEntry]:
         return dict(self._entries)
 
+    def review_status_for(self, source_id: str) -> str:
+        """Return 'reviewed', 'excluded', or 'unreviewed' for a source_id."""
+        entry = self.get(source_id)
+        if entry is None:
+            return "unreviewed"
+        if entry.access_class == "EXCLUDED":
+            return "excluded"
+        if entry.reviewed and entry.review_date and entry.access_class == "OPEN":
+            return "reviewed"
+        if entry.reviewed and entry.review_date and entry.access_class == "CONDITIONAL":
+            return "reviewed"
+        return "unreviewed"
+
     def assert_allowed(
         self,
         source_id: str,
         *,
         allow_conditional_if_reviewed: bool = False,
+        allow_unreviewed: bool = False,
     ) -> SourceRegistryEntry:
-        """Verify source exists, is reviewed, and has permitted access_class."""
+        """Verify source exists, is reviewed (unless allow_unreviewed=True), and is not EXCLUDED."""
         key = str(source_id).strip().lower()
         entry = self._entries.get(key)
         if entry is None:
@@ -107,11 +125,11 @@ class SourceRegistry:
             raise SourceAccessError(
                 f"Source {source_id!r} is EXCLUDED ({entry.license}) and cannot run."
             )
-        if not entry.reviewed or not entry.review_date:
+        if (not entry.reviewed or not entry.review_date) and not allow_unreviewed:
             raise SourceAccessError(
                 f"Source {source_id!r} has not completed governance review (review_date missing)."
             )
-        if entry.access_class == "CONDITIONAL" and not allow_conditional_if_reviewed:
+        if entry.access_class == "CONDITIONAL" and not allow_conditional_if_reviewed and not allow_unreviewed:
             raise SourceAccessError(
                 f"Source {source_id!r} is CONDITIONAL ({entry.license}) and blocked by default."
             )
@@ -120,3 +138,45 @@ class SourceRegistry:
                 f"Source {source_id!r} does not permit metadata collection."
             )
         return entry
+
+    def sync_to_database(self, database: Any) -> int:
+        """Upsert all registry entries into the SQLite source_registry table."""
+        count = 0
+        for sid, entry in sorted(self._entries.items()):
+            database.execute(
+                """
+                INSERT INTO source_registry (
+                    source_id, display_name, access_class, reviewed, review_date,
+                    license, attribution, terms_url, metadata_allowed, full_text_allowed,
+                    rate_limit_seconds, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(source_id) DO UPDATE SET
+                    display_name=excluded.display_name,
+                    access_class=excluded.access_class,
+                    reviewed=excluded.reviewed,
+                    review_date=excluded.review_date,
+                    license=excluded.license,
+                    attribution=excluded.attribution,
+                    terms_url=excluded.terms_url,
+                    metadata_allowed=excluded.metadata_allowed,
+                    full_text_allowed=excluded.full_text_allowed,
+                    rate_limit_seconds=excluded.rate_limit_seconds,
+                    notes=excluded.notes
+                """,
+                (
+                    sid,
+                    entry.display_name,
+                    entry.access_class,
+                    1 if entry.reviewed else 0,
+                    entry.review_date,
+                    entry.license,
+                    entry.attribution,
+                    entry.terms_url,
+                    1 if entry.metadata_allowed else 0,
+                    1 if entry.full_text_allowed else 0,
+                    entry.rate_limit_seconds,
+                    entry.notes,
+                ),
+            )
+            count += 1
+        return count

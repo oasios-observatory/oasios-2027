@@ -31,79 +31,73 @@ class SignalClassifier:
     """Deterministic domain classifier for weak signals in ASI research."""
 
     DEFAULT_CATEGORIES: dict[str, tuple[str, ...]] = {
-        "ai_capability": (
-            "capability",
-            "reasoning",
-            "generalist",
-            "benchmark",
-            "self_improvement",
-            "recursive",
-            "agentic",
-            "planning",
-            "generalization",
+        "capability_scaling": (
+            "capability", "capabilities", "frontier", "scaling", "reasoning",
+            "generalist", "benchmark", "agi", "superintelligence", "foundation",
+            "multimodal", "llm", "breakthrough", "planning",
+        ),
+        "algorithmic_efficiency": (
+            "algorithm", "algorithmic", "efficiency", "distillation", "quantization",
+            "sparse", "attention", "architecture", "optimizer", "pruning",
         ),
         "compute_and_hardware": (
-            "compute",
-            "cluster",
-            "chip",
-            "gpu",
-            "tpu",
-            "wafer",
-            "photonics",
-            "interconnect",
-            "datacenter",
-            "data_center",
-            "power",
-            "energy",
-            "grid",
+            "compute", "cluster", "chip", "gpu", "tpu", "wafer", "hardware",
+            "semiconductor", "interconnect", "flop", "flops", "nvidia", "asic",
+        ),
+        "ai_autonomy_and_agency": (
+            "autonomy", "autonomous", "agent", "agents", "agentic", "tool_use",
+            "self_improvement", "recursive", "self-improving", "workflow",
         ),
         "alignment_and_safety": (
-            "alignment",
-            "safety",
-            "interpretability",
-            "corrigibility",
-            "deception",
-            "oversight",
-            "red_teaming",
-            "verification",
-            "robustness",
+            "alignment", "safety", "corrigible", "corrigibility", "rlhf",
+            "constitutional", "robustness", "safe", "harmless", "red_teaming",
+        ),
+        "interpretability_and_control": (
+            "interpretability", "mechanistic", "control", "circuit", "circuits",
+            "probe", "sae", "representation", "steering", "transparency",
+        ),
+        "deception_and_oversight": (
+            "deception", "oversight", "scheming", "sandbagging", "evaluation",
+            "evaluations", "evals", "eval", "auditing", "monitoring", "verification",
         ),
         "governance_and_policy": (
-            "governance",
-            "regulation",
-            "treaty",
-            "compliance",
-            "audit",
-            "liability",
-            "export_control",
-            "policy",
-            "oversight_board",
+            "governance", "regulation", "regulatory", "treaty", "compliance",
+            "audit", "liability", "policy", "oversight", "nist", "federal_register",
+            "congress", "act", "legislation", "standards",
         ),
         "geopolitics_and_security": (
-            "geopolitical",
-            "sovereign",
-            "arms_race",
-            "defense",
-            "national_security",
-            "sanctions",
-            "supply_chain",
-            "hegemony",
-            "coalition",
+            "geopolitical", "geopolitics", "sovereign", "arms_race", "defense",
+            "national_security", "security", "sanctions", "export_control",
+            "supply_chain", "coalition", "aisi",
         ),
         "economic_and_labor": (
-            "economic",
-            "labor",
-            "productivity",
-            "automation",
-            "market",
-            "capital",
-            "monopoly",
-            "concentration",
-            "wages",
+            "economic", "economy", "labor", "labour", "productivity", "automation",
+            "market", "capital", "investment", "sec", "edgar", "10_k", "wages",
+            "jobs", "employment", "startup",
+        ),
+        "open_source_and_proliferation": (
+            "open_source", "open_weights", "weights", "proliferation", "github",
+            "huggingface", "repository", "open_model", "release", "license",
+        ),
+        "energy_and_infrastructure": (
+            "energy", "power", "grid", "electricity", "datacenter", "data_center",
+            "nuclear", "cooling", "eia", "iea", "usgs", "minerals",
+        ),
+        "bio_and_cyber_risk": (
+            "bio", "biological", "cyber", "cybersecurity", "vulnerability",
+            "exploit", "cbrn", "pathogen", "malware",
+        ),
+        "public_attention_and_trust": (
+            "wikipedia", "pageviews", "attention", "trust", "public", "media",
+            "sentiment", "societal", "gdelt", "adoption",
+        ),
+        "forecasting_and_timelines": (
+            "forecast", "forecasting", "timeline", "timelines", "prediction",
+            "horizon", "epoch", "ai_index", "survey", "metaculus", "manifold",
         ),
     }
 
-    FALLBACK_CATEGORY = "general_weak_signal"
+    FALLBACK_CATEGORY = "unclassified"
 
     def __init__(
         self,

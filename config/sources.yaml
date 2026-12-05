@@ -1,0 +1,560 @@
+version: '1.0'
+sources:
+  openalex:
+    display_name: OpenAlex
+    wave: 1
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: CC0
+    attribution: Data from OpenAlex (CC0).
+    metadata_allowed: true
+    full_text_allowed: false
+    evidence_type: primary_data
+    credibility_score: 0.92
+    rate_limit_seconds: 0.5
+  epoch_ai:
+    display_name: Epoch AI Datasets
+    wave: 1
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: CC-BY-4.0
+    attribution: Epoch AI Notable AI Models Dataset (CC-BY-4.0).
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: primary_data
+    credibility_score: 0.92
+    rate_limit_seconds: 1.0
+  federal_register:
+    display_name: Federal Register
+    wave: 1
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: US-Public-Domain
+    attribution: U.S. Federal Register API (Public Domain).
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: official_evaluation
+    credibility_score: 0.95
+    rate_limit_seconds: 0.5
+  sec_edgar:
+    display_name: SEC EDGAR
+    wave: 1
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: US-Public-Domain
+    attribution: U.S. SEC EDGAR Public Filings.
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: primary_data
+    credibility_score: 0.94
+    rate_limit_seconds: 0.5
+  wikipedia_pageviews:
+    display_name: Wikipedia Pageviews
+    wave: 1
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: CC0
+    attribution: Wikimedia REST Pageviews API (attention metric only).
+    metadata_allowed: true
+    full_text_allowed: false
+    evidence_type: primary_data
+    credibility_score: 0.72
+    rate_limit_seconds: 0.5
+  metr:
+    display_name: METR Public Reports
+    wave: 2
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: Public-Report
+    attribution: METR Research Reports (metr.org).
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: official_evaluation
+    credibility_score: 0.93
+    rate_limit_seconds: 1.0
+  nist:
+    display_name: NIST AI Public Reports
+    wave: 2
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: US-Public-Domain
+    attribution: National Institute of Standards and Technology (NIST).
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: official_evaluation
+    credibility_score: 0.96
+    rate_limit_seconds: 1.0
+  uk_aisi:
+    display_name: UK AI Security Institute
+    wave: 2
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: OGL-v3.0
+    attribution: UK AI Security Institute (Open Government Licence v3.0).
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: official_evaluation
+    credibility_score: 0.95
+    rate_limit_seconds: 1.0
+  caisi:
+    display_name: US CAISI
+    wave: 2
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: US-Public-Domain
+    attribution: Center for AI Standards and Innovation (CAISI / NIST).
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: official_evaluation
+    credibility_score: 0.95
+    rate_limit_seconds: 1.0
+  eia:
+    display_name: US Energy Information Administration
+    wave: 3
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: US-Public-Domain
+    attribution: U.S. Energy Information Administration (EIA).
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: primary_data
+    credibility_score: 0.93
+    rate_limit_seconds: 1.0
+  eur_lex:
+    display_name: EUR-Lex
+    wave: 3
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: EU-Public-Domain
+    attribution: EUR-Lex European Union Law.
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: official_evaluation
+    credibility_score: 0.95
+    rate_limit_seconds: 1.0
+  oecd_ai:
+    display_name: OECD.AI
+    wave: 3
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: CC-BY-4.0
+    attribution: OECD.AI Policy Observatory.
+    metadata_allowed: true
+    full_text_allowed: false
+    evidence_type: official_evaluation
+    credibility_score: 0.91
+    rate_limit_seconds: 1.0
+  patentsview:
+    display_name: PatentsView
+    wave: 3
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: US-Public-Domain
+    attribution: USPTO PatentsView Bulk & API Data.
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: primary_data
+    credibility_score: 0.92
+    rate_limit_seconds: 1.0
+  uspto:
+    display_name: USPTO Bulk Data
+    wave: 3
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: US-Public-Domain
+    attribution: United States Patent and Trademark Office Bulk Data.
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: primary_data
+    credibility_score: 0.93
+    rate_limit_seconds: 1.0
+  congress_gov:
+    display_name: Congress.gov
+    wave: 3
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: US-Public-Domain
+    attribution: Library of Congress Congress.gov API.
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: announcement
+    credibility_score: 0.94
+    rate_limit_seconds: 1.0
+  gdelt:
+    display_name: GDELT Project
+    wave: 4
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: Open-Data
+    attribution: The GDELT Project.
+    metadata_allowed: true
+    full_text_allowed: false
+    evidence_type: commentary
+    credibility_score: 0.74
+    rate_limit_seconds: 1.0
+  openreview:
+    display_name: OpenReview
+    wave: 4
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: Open-API-Metadata
+    attribution: OpenReview.net Scholarly Reviews.
+    metadata_allowed: true
+    full_text_allowed: false
+    evidence_type: primary_data
+    credibility_score: 0.89
+    rate_limit_seconds: 1.0
+  crossref:
+    display_name: Crossref
+    wave: 5
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: CC0-Metadata
+    attribution: Crossref REST Metadata API.
+    metadata_allowed: true
+    full_text_allowed: false
+    evidence_type: primary_data
+    credibility_score: 0.91
+    rate_limit_seconds: 0.5
+  stanford_ai_index:
+    display_name: Stanford AI Index
+    wave: 5
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: CC-BY-4.0
+    attribution: Stanford HAI AI Index Annual Report.
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: official_evaluation
+    credibility_score: 0.93
+    rate_limit_seconds: 1.0
+  usgs:
+    display_name: USGS Mineral & Supply Data
+    wave: 5
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: US-Public-Domain
+    attribution: U.S. Geological Survey (USGS).
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: primary_data
+    credibility_score: 0.94
+    rate_limit_seconds: 1.0
+  iea:
+    display_name: IEA (CC-licensed items only)
+    wave: 5
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: CC-BY-4.0
+    attribution: International Energy Agency (CC-BY-4.0 items only).
+    metadata_allowed: true
+    full_text_allowed: true
+    evidence_type: official_evaluation
+    credibility_score: 0.92
+    rate_limit_seconds: 1.0
+  semantic_scholar:
+    display_name: Semantic Scholar
+    wave: 5
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: API-Terms
+    attribution: Semantic Scholar Academic Graph API.
+    metadata_allowed: true
+    full_text_allowed: false
+    evidence_type: primary_data
+    credibility_score: 0.88
+    rate_limit_seconds: 1.0
+  metaculus:
+    display_name: Metaculus
+    wave: 0
+    access_class: EXCLUDED
+    reviewed: true
+    review_date: '2026-12-04'
+    license: Restricted-Requires-Written-Permission
+    attribution: Metaculus (excluded pending written permission).
+    metadata_allowed: false
+    full_text_allowed: false
+    evidence_type: speculation
+    credibility_score: 0.8
+    rate_limit_seconds: 1.0
+  manifold:
+    display_name: Manifold Markets
+    wave: 0
+    access_class: CONDITIONAL
+    reviewed: false
+    review_date: null
+    license: Conditional-Terms-Review
+    attribution: Manifold Markets (conditional on terms review).
+    metadata_allowed: false
+    full_text_allowed: false
+    evidence_type: speculation
+    credibility_score: 0.74
+    rate_limit_seconds: 1.0
+  arxiv:
+    display_name: arXiv
+    wave: 0
+    access_class: OPEN
+    reviewed: true
+    review_date: '2026-12-04'
+    license: arXiv-API-Terms
+    attribution: arXiv.org API (metadata and abstracts).
+    terms_url: https://info.arxiv.org/help/api/tou.html
+    metadata_allowed: true
+    full_text_allowed: false
+    evidence_type: primary_data
+    credibility_score: 0.9
+    rate_limit_seconds: 3.0
+    notes: API terms require 3s rate limit and metadata-only use.
+  github:
+    display_name: GitHub
+    wave: 0
+    access_class: CONDITIONAL
+    reviewed: false
+    review_date: null
+    license: GitHub-Public-API
+    attribution: GitHub Public Repository Metadata.
+    terms_url: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+    metadata_allowed: true
+    full_text_allowed: false
+    evidence_type: primary_data
+    credibility_score: 0.85
+    rate_limit_seconds: 1.0
+    notes: Set to CONDITIONAL/unreviewed pending explicit terms review for automated
+      github scraping.
+  huggingface:
+    display_name: Hugging Face
+    wave: 0
+    access_class: CONDITIONAL
+    reviewed: false
+    review_date: null
+    license: HuggingFace-API-Terms
+    attribution: Hugging Face Hub Public Model & Dataset Metadata.
+    terms_url: https://huggingface.co/terms-of-service
+    metadata_allowed: true
+    full_text_allowed: false
+    evidence_type: primary_data
+    credibility_score: 0.85
+    rate_limit_seconds: 1.0
+    notes: Set to CONDITIONAL/unreviewed pending explicit terms review for automated
+      huggingface scraping.
+  tech_feed:
+    display_name: Tech & AI RSS Feeds
+    wave: 0
+    access_class: CONDITIONAL
+    reviewed: false
+    review_date: null
+    license: Mixed-Publisher-RSS
+    attribution: Technical and AI industry RSS feeds (requires per-feed terms review).
+    terms_url: null
+    metadata_allowed: true
+    full_text_allowed: false
+    evidence_type: commentary
+    credibility_score: 0.72
+    rate_limit_seconds: 2.0
+    notes: Aggregated tech/AI RSS feeds; unreviewed until per-feed terms check.
+  policy_feed:
+    display_name: Policy & Governance RSS Feeds
+    wave: 0
+    access_class: CONDITIONAL
+    reviewed: false
+    review_date: null
+    license: Mixed-Policy-RSS
+    attribution: AI policy and governance feeds (requires per-feed terms review).
+    terms_url: null
+    metadata_allowed: true
+    full_text_allowed: false
+    evidence_type: commentary
+    credibility_score: 0.82
+    rate_limit_seconds: 2.0
+    notes: Aggregated policy/governance feeds; unreviewed until per-feed terms check.
+feeds:
+- name: OpenAI
+  url: https://openai.com/news/rss.xml
+  focus:
+  - frontier_models
+  - AGI
+  - capabilities
+- name: Google DeepMind
+  url: https://deepmind.google/blog/rss.xml
+  focus:
+  - AGI
+  - scientific_breakthroughs
+  - frontier_research
+- name: Google Research
+  url: https://research.google/blog/rss/
+  focus:
+  - AI_research
+  - machine_learning
+  - breakthroughs
+- name: Anthropic Alignment
+  url: https://alignment.anthropic.com/
+  focus:
+  - alignment
+  - interpretability
+  - AI_safety
+- name: Hugging Face
+  url: https://huggingface.co/blog/feed.xml
+  focus:
+  - open_models
+  - AI_ecosystem
+  - capabilities
+- name: Alignment Forum
+  url: https://www.alignmentforum.org/feed.xml
+  focus:
+  - AGI
+  - superintelligence
+  - alignment
+  - existential_risk
+- name: LessWrong
+  url: https://www.lesswrong.com/feed.xml
+  focus:
+  - intelligence_explosion
+  - AGI
+  - forecasting
+  - AI_risk
+- name: MIRI
+  url: https://intelligence.org/feed/
+  focus:
+  - superintelligence
+  - alignment
+  - existential_risk
+- name: Epoch AI
+  url: https://epoch.ai/
+  focus:
+  - capability_trends
+  - compute
+  - AI_forecasting
+- name: METR
+  url: https://metr.org/research
+  focus:
+  - AI_autonomy
+  - capability_evaluations
+  - agent_horizons
+- name: Apollo Research
+  url: https://www.apolloresearch.ai/research
+  focus:
+  - deception
+  - autonomous_agents
+  - alignment
+- name: Redwood Research
+  url: https://blog.redwoodresearch.org/
+  focus:
+  - AI_control
+  - interpretability
+  - safety
+- name: arXiv AI
+  url: https://rss.arxiv.org/rss/cs.AI
+  focus:
+  - artificial_intelligence
+  - AGI_research
+- name: arXiv Machine Learning
+  url: https://rss.arxiv.org/rss/cs.LG
+  focus:
+  - machine_learning
+  - novel_methods
+  - capabilities
+- name: arXiv NLP
+  url: https://rss.arxiv.org/rss/cs.CL
+  focus:
+  - language_models
+  - reasoning
+  - cognition
+- name: Berkeley AI Research
+  url: https://bair.berkeley.edu/blog/feed.xml
+  focus:
+  - robotics
+  - agents
+  - AI_research
+- name: Simon Willison
+  url: https://simonwillison.net/atom/everything/
+  focus:
+  - LLMs
+  - agents
+  - emerging_capabilities
+- name: MIT Technology Review AI
+  url: https://www.technologyreview.com/topic/artificial-intelligence/feed
+  focus:
+  - AI_industry
+  - emerging_technologies
+  - societal_impact
+- name: The Decoder
+  url: https://the-decoder.com/feed/
+  focus:
+  - frontier_models
+  - AI_industry
+  - breakthroughs
+- name: TechCrunch AI
+  url: https://techcrunch.com/category/artificial-intelligence/feed/
+  focus:
+  - startups
+  - investment
+  - commercial_developments
+- name: MarkTechPost
+  url: https://www.marktechpost.com/feed/
+  focus:
+  - AI_research
+  - technical_breakthroughs
+  - agents
+- name: MIT News AI
+  url: https://news.mit.edu/topic/mitartificial-intelligence2-rss.xml
+  focus:
+  - scientific_discoveries
+  - AI_research
+- name: NVIDIA
+  url: https://blogs.nvidia.com/feed/
+  focus:
+  - AI_compute
+  - hardware
+  - infrastructure
+- name: Microsoft Research
+  url: https://www.microsoft.com/en-us/research/feed/
+  focus:
+  - AI_research
+  - foundation_models
+  - computing
+- name: Future of Life Institute
+  url: https://futureoflife.org/
+  focus:
+  - existential_risk
+  - AI_governance
+  - superintelligence
+- name: Stanford HAI
+  url: https://hai.stanford.edu/news
+  focus:
+  - AI_governance
+  - societal_impact
+  - research
+- name: Centre for the Governance of AI
+  url: https://governance.ai/
+  focus:
+  - AI_governance
+  - geopolitics
+  - systemic_risk
+- name: UK AI Security Institute
+  url: https://www.aisi.gov.uk/
+  focus:
+  - frontier_model_evaluations
+  - security
+  - systemic_risk

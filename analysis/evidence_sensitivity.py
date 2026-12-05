@@ -71,16 +71,31 @@ def run_evidence_sensitivity_study(
                 continue
             diffs = [o - b for o, b in zip(o_vals, b_vals)]
             mean_delta = round(statistics.mean(diffs), 6)
-            ci_lo, ci_hi = bootstrap_ci(diffs, n_boot=300)
-            d_eff = cohens_d(b_vals, o_vals)
+            diff_std = statistics.pstdev(diffs) if len(diffs) > 1 else 0.0
+            zero_var = diff_std <= 1e-12
+            if zero_var:
+                ci_val = None
+                d_val = None
+                var_note = "deterministic effect: no variance"
+            elif n_seeds < 10:
+                ci_val = None
+                d_val = None
+                var_note = f"n_seeds={n_seeds} < 10: CI and Cohen's d omitted"
+            else:
+                ci_lo, ci_hi = bootstrap_ci(diffs, n_boot=300)
+                ci_val = [ci_lo, ci_hi]
+                d_val = cohens_d(b_vals, o_vals)
+                var_note = "bootstrap 95% CI"
+
             max_abs_delta = max(max_abs_delta, abs(mean_delta))
             if abs(mean_delta) > 1e-6:
                 row = {
                     "classification": cls_name,
                     "parameter": field_name,
                     "mean_delta": mean_delta,
-                    "ci_95": [ci_lo, ci_hi],
-                    "cohens_d": d_eff,
+                    "ci_95": ci_val,
+                    "cohens_d": d_val,
+                    "variance_note": var_note,
                     "n_seeds": n_seeds,
                 }
                 tornado_rows.append(row)
@@ -102,11 +117,60 @@ def run_evidence_sensitivity_study(
     ]
     tornado_rows.sort(key=lambda r: abs(r["mean_delta"]), reverse=True)
 
+    top_eff = tornado_rows[0] if tornado_rows else None
     return {
+        "source_origin": "corpus (persisted database signals)",
         "n_seeds": n_seeds,
         "total_signals": len(items),
         "dead_signal_count": len(dead_signals),
         "dead_signals": dead_signals,
         "category_effects": category_effects,
         "tornado_rows": tornado_rows,
+        "top_effect": top_eff,
+    }
+
+
+def compare_reviewed_vs_full_sensitivity(
+    signals: Sequence[dict[str, Any]],
+    scenarios: Sequence[dict[str, Any]] = (),
+    *,
+    target_model: str = "Gemma3:4b",
+    base_seed: int = 200,
+    n_seeds: int = 5,
+) -> dict[str, Any]:
+    """Compare Step 19 evidence sensitivity on reviewed-only vs full corpus, with pinned-model cohort audit."""
+    from analysis.model_filter import partition_scenarios_by_model
+
+    active_signals = [dict(s) for s in signals if not s.get("excluded")]
+    reviewed_signals = [
+        s for s in active_signals
+        if str(s.get("review_status_at_collection") or "").lower() == "reviewed"
+    ]
+
+    model_parts = partition_scenarios_by_model(scenarios, target_model=target_model)
+    pinned_count = len(model_parts["pinned_target"])
+    unpinned_count = len(model_parts["unpinned_target_latest"])
+    other_count = len(model_parts["other_models"])
+
+    reviewed_study = run_evidence_sensitivity_study(
+        reviewed_signals, base_seed=base_seed, n_seeds=n_seeds
+    )
+    full_study = run_evidence_sensitivity_study(
+        active_signals, base_seed=base_seed, n_seeds=n_seeds
+    )
+
+    is_exploratory = pinned_count < 30
+    return {
+        "target_model": target_model,
+        "pinned_target_scenarios": pinned_count,
+        "unpinned_latest_scenarios": unpinned_count,
+        "other_model_scenarios": other_count,
+        "exploratory": is_exploratory,
+        "exploratory_reason": (
+            f"Exploratory: {pinned_count} pinned {target_model} scenarios (< 30 required per condition)."
+            if is_exploratory
+            else None
+        ),
+        "reviewed_only": reviewed_study,
+        "full_corpus": full_study,
     }
