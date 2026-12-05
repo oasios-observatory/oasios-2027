@@ -216,6 +216,8 @@ def analyze_archetypes(
             "k": 0,
             "k_selection": "n=0 (no scenarios)",
             "silhouette_score": 0.0,
+            "silhouette_by_k": {},
+            "archetype_note": "No scenarios available for clustering.",
             "cluster_count": 0,
             "archetypes": [],
             "points": [],
@@ -223,13 +225,16 @@ def analyze_archetypes(
         }
 
     n = len(items)
+    silhouette_by_k: dict[int, float] = {}
     if k is not None:
         k_eff = max(1, min(int(k), n))
         assignments, best_sil = _run_kmeans(items, k_eff, seed)
+        silhouette_by_k[k_eff] = best_sil
         k_selection = f"fixed k={k_eff}"
     elif n < 3:
         k_eff = 1
         assignments, best_sil = _run_kmeans(items, k_eff, seed)
+        silhouette_by_k[k_eff] = best_sil
         k_selection = "single cluster (n < 3)"
     else:
         max_k = min(6, n - 1)
@@ -238,13 +243,27 @@ def analyze_archetypes(
         best_assign = [0] * n
         for cand_k in range(2, max_k + 1):
             cand_assign, cand_sil = _run_kmeans(items, cand_k, seed)
+            silhouette_by_k[cand_k] = cand_sil
             if cand_sil > best_sil:
                 best_sil = cand_sil
                 best_k = cand_k
                 best_assign = cand_assign
+        ext_cap = min(max(8, n // 3), n - 1)
+        final_max_k = max_k
+        if best_k == max_k and ext_cap > max_k:
+            for cand_k in range(max_k + 1, ext_cap + 1):
+                cand_assign, cand_sil = _run_kmeans(items, cand_k, seed)
+                silhouette_by_k[cand_k] = cand_sil
+                if cand_sil > best_sil:
+                    best_sil = cand_sil
+                    best_k = cand_k
+                    best_assign = cand_assign
+            final_max_k = ext_cap
+            k_selection = f"silhouette maximization over k=2..{final_max_k} (extended)"
+        else:
+            k_selection = f"silhouette maximization over k=2..{final_max_k}"
         k_eff = best_k
         assignments = best_assign
-        k_selection = f"silhouette maximization over k=2..{max_k}"
 
     clusters: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for idx, it in enumerate(items):
@@ -272,12 +291,22 @@ def analyze_archetypes(
                 "alignment_maturity": flat.get("alignment_and_control.alignment_maturity", 0.5),
             })
 
+    notes: list[str] = []
+    if best_sil < 0.5:
+        notes.append(f"low silhouette ({best_sil} < 0.5)")
+    small_clusters = [a for a in archetypes if int(a.get("count", 0)) < 3]
+    if small_clusters:
+        notes.append(f"{len(small_clusters)} cluster(s) have < 3 scenarios")
+    archetype_note = "; ".join(notes) if notes else None
+
     coverage = compute_space_coverage([it["parameters"] for it in items])
     return {
         "method": "k-means (normalized [0,1] parameter space)",
         "k": k_eff,
         "k_selection": k_selection,
         "silhouette_score": best_sil,
+        "silhouette_by_k": silhouette_by_k,
+        "archetype_note": archetype_note,
         "cluster_count": len(archetypes),
         "archetypes": archetypes,
         "points": points,

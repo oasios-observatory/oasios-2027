@@ -609,6 +609,11 @@ def render(ctx: ServiceContext) -> None:
                     except Exception as exc:
                         st.error(f"Could not add feed: {exc}")
 
+        allow_unreviewed_scrape = st.checkbox(
+            "Allow unreviewed / conditional sources (exploratory only)",
+            value=False,
+            key="scrape_allow_unreviewed",
+        )
         if st.button("Scrape & Ingest Signals"):
             with st.spinner(f"Scraping signals from {scrape_source}..."):
                 try:
@@ -619,6 +624,7 @@ def render(ctx: ServiceContext) -> None:
                         query=scrape_query.strip(),
                         feed_urls=feed_urls or None,
                         max_items=max_items,
+                        allow_unreviewed=allow_unreviewed_scrape,
                     )
                     st.success(
                         f"Scraped {scrape_res['collected_count']} items from {scrape_res['source']}: "
@@ -678,10 +684,20 @@ def render(ctx: ServiceContext) -> None:
     wsa = data.get("weak_signal_analytics") or {}
     st.subheader("Weak-Signal Analytics & Topic Rankings")
     scurve = wsa.get("scurve") or {}
-    st.caption(
-        f"Ranks emerging topics by novelty, growth, source diversity, and credibility. "
-        f"S-curve stage: `{scurve.get('stage', 'embryonic')}` (R²={scurve.get('r2', 0.0)})."
-    )
+    distinct_dates = len(wsa.get("timeline_counts") or {})
+    if distinct_dates < 5:
+        st.caption(
+            f"Ranks emerging topics by novelty, growth, source diversity, and credibility. "
+            f"Signal Collection Curve (ingestion timing): insufficient distinct collection dates "
+            f"(n={distinct_dates} < 5 minimum); curve fit and R² omitted."
+        )
+    else:
+        st.caption(
+            f"Ranks emerging topics by novelty, growth, source diversity, and credibility. "
+            f"Signal Collection Curve (collection-date ingestion-timing proxy across n={distinct_dates} dates, "
+            f"not a real-world publication S-curve): stage=`{scurve.get('stage', 'embryonic')}`, "
+            f"R²={scurve.get('r2', 0.0)} (high uncertainty)."
+        )
     if wsa.get("ranked_topics"):
         st.dataframe(wsa["ranked_topics"], width="stretch")
 

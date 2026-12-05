@@ -328,3 +328,85 @@ def test_execution_manager_propagates_scenario_signals_for_evidence_based_only(d
     assert len(spec_rows) == 1
     spec_cnt = spec_rows[0]["ss_cnt"] if isinstance(spec_rows[0], dict) else spec_rows[0][0]
     assert spec_cnt == 0
+
+
+def test_link_and_propagate_scenario_signals_with_excluded_records(db_and_repos):
+    db, repos = db_and_repos
+    sig_ids = _seed_signals(repos["signals"], count=2)
+
+    exp_mgr = ExperimentManager(
+        database=db,
+        config=None,
+        logger_manager=None,
+        ollama_client=_make_mock_ollama(),
+        experiment_repository=repos["experiments"],
+        parameter_repository=repos["parameters"],
+        scenario_repository=repos["scenarios"],
+        signal_repository=repos["signals"],
+        evolution_repository=repos["evolution"],
+    )
+    exec_mgr = ExecutionManager(
+        experiment_manager=exp_mgr,
+        signal_repository=repos["signals"],
+    )
+
+    exp = exp_mgr.create_experiment(
+        name="excluded_prov_test",
+        generation_method="evidence_based",
+        random_seed=404,
+    )
+    exp_id = _extract_id(exp)
+
+    params = SpeculativeParameterGenerator(validator=ParameterValidator()).generate_parameters(random_seed=404)
+    pset = repos["parameters"].create(
+        experiment_id=exp_id,
+        generation_method="evidence_based",
+        parameters=params,
+        random_seed=404,
+    )
+    pset_id = _extract_id(pset)
+    for sid in sig_ids:
+        repos["parameters"].add_signal(
+            parameter_set_id=pset_id,
+            signal_id=sid,
+            influence_description="Test influence",
+            influence_weight=0.75,
+        )
+
+    scen = repos["scenarios"].create(
+        experiment_id=exp_id,
+        parameter_set_id=pset_id,
+        generation_method="evidence_based",
+        title="Excluded Scenario Provenance",
+        summary="Summary",
+        narrative="Narrative",
+        structured_data=params,
+        model_name="Gemma3:4b",
+        model_version="sha256:test",
+        prompt_version="v1.1",
+        random_seed=404,
+    )
+    scen_id = _extract_id(scen)
+
+    # Mark parameter set and scenario excluded
+    with db.transaction():
+        db.execute("UPDATE parameter_sets SET excluded = 1, excluded_reason = 'smoke_test' WHERE id = ?", (pset_id,))
+        db.execute("UPDATE scenarios SET excluded = 1, excluded_reason = 'smoke_test' WHERE id = ?", (scen_id,))
+
+    # Excluded records are filtered out by default repository queries
+    assert repos["parameters"].get_all(include_excluded=False) == []
+    assert repos["scenarios"].get_all(include_excluded=False) == []
+
+    # Direct link_signals_from_parameter_set & ProvenanceManager propagation are idempotent
+    from scenario_engine.provenance_manager import ProvenanceManager
+    linked = repos["scenarios"].link_signals_from_parameter_set(scen_id, pset_id)
+    assert linked == 2
+    prov_mgr = ProvenanceManager(
+        parameter_repository=repos["parameters"],
+        scenario_repository=repos["scenarios"],
+    )
+    prop_res = prov_mgr.propagate_from_parameter_set(pset_id, scenario_id=scen_id)
+    assert prop_res["propagated_signal_count"] == 2
+    assert len(repos["scenarios"].get_signals(scen_id)) == 2
+    # Excluded scenario remains hidden from active queries even after provenance propagation
+    assert repos["scenarios"].get_all(include_excluded=False) == []

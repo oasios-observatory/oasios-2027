@@ -91,9 +91,9 @@ def compute_story_fingerprint(title: str, url: str = "") -> str:
 
 
 def classify_asi_taxonomy(title: str, content: str = "", source_name: str = "") -> str:
-    """Classify a signal against the 15-category ASI taxonomy."""
+    """Classify a signal against the 15-category ASI taxonomy, returning 'unclassified' when no keywords match."""
     blob = f"{title} {content} {source_name}".lower()
-    best_cat = "capability_scaling"
+    best_cat = "unclassified"
     best_hits = 0
     for cat in ASI_TAXONOMY_CATEGORIES:
         hits = sum(1 for kw in _TAXONOMY_KEYWORDS.get(cat, ()) if kw in blob)
@@ -129,11 +129,12 @@ def tag_signal_credibility(
     fingerprint = compute_story_fingerprint(title, url=url)
     # Distinct sources get distinct independence_groups unless explicitly tagged as repost
     independence_group = f"story:{fingerprint}" if evidence_type == "repost" else f"{src}:{fingerprint}"
+    valid_taxonomy = set(ASI_TAXONOMY_CATEGORIES) | {"unclassified"}
     taxonomy_category = str(
         enriched.get("taxonomy_category")
         or classify_asi_taxonomy(title, raw_summary, src)
     )
-    if taxonomy_category not in ASI_TAXONOMY_CATEGORIES:
+    if taxonomy_category not in valid_taxonomy:
         taxonomy_category = classify_asi_taxonomy(title, raw_summary, src)
 
     source_facts = {
@@ -258,27 +259,37 @@ def _trigram_cosine(a: str, b: str) -> float:
     return len(ga & gb) / ((len(ga) * len(gb)) ** 0.5)
 
 
-def _stories_match_reason(sig_a: dict[str, Any], sig_b: dict[str, Any], *, sim_threshold: float = 0.55) -> Optional[str]:
+def _stories_match_reason_and_score(
+    sig_a: dict[str, Any],
+    sig_b: dict[str, Any],
+    *,
+    sim_threshold: float = 0.55,
+) -> Optional[tuple[str, float]]:
     ids_a = _extract_identifiers(sig_a)
     ids_b = _extract_identifiers(sig_b)
     shared = sorted(ids_a & ids_b)
     if shared:
         kind = shared[0].split(":", 1)[0]
-        return f"shared_{kind} ({shared[0]})"
+        return f"shared_{kind} ({shared[0]})", 1.0
     ta = _title_tokens(str(sig_a.get("title") or ""))
     tb = _title_tokens(str(sig_b.get("title") or ""))
     if ta and tb:
         jacc = len(ta & tb) / len(ta | tb)
         if jacc >= sim_threshold:
-            return f"title_jaccard ({jacc:.2f})"
+            return f"title_jaccard ({jacc:.2f})", round(float(jacc), 4)
     cos = _trigram_cosine(str(sig_a.get("title") or ""), str(sig_b.get("title") or ""))
     if cos >= max(0.68, sim_threshold):
-        return f"trigram_cosine ({cos:.2f})"
+        return f"trigram_cosine ({cos:.2f})", round(float(cos), 4)
     return None
 
 
+def _stories_match_reason(sig_a: dict[str, Any], sig_b: dict[str, Any], *, sim_threshold: float = 0.55) -> Optional[str]:
+    res = _stories_match_reason_and_score(sig_a, sig_b, sim_threshold=sim_threshold)
+    return res[0] if res is not None else None
+
+
 def _stories_match(sig_a: dict[str, Any], sig_b: dict[str, Any], *, sim_threshold: float = 0.55) -> bool:
-    return _stories_match_reason(sig_a, sig_b, sim_threshold=sim_threshold) is not None
+    return _stories_match_reason_and_score(sig_a, sig_b, sim_threshold=sim_threshold) is not None
 
 
 def count_corroboration_by_group(
@@ -286,37 +297,37 @@ def count_corroboration_by_group(
     *,
     similarity_threshold: float = 0.55,
 ) -> dict[str, dict[str, Any]]:
-    """Symmetrically cluster near-duplicate stories and count distinct non-repost groups with match reasons."""
+    """Group near-duplicate stories via pairwise complete-linkage (no transitive chaining) with partner reasons & scores."""
     items = [dict(s) for s in signals]
     n = len(items)
-    parent = list(range(n))
-    pair_reasons: dict[tuple[int, int], str] = {}
-
-    def _find(x: int) -> int:
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
-    def _union(a: int, b: int) -> None:
-        ra, rb = _find(a), _find(b)
-        if ra != rb:
-            parent[rb] = ra
+    pair_matches: dict[tuple[int, int], tuple[str, float]] = {}
 
     for i in range(n):
         for j in range(i + 1, n):
-            reason = _stories_match_reason(items[i], items[j], sim_threshold=similarity_threshold)
-            if reason:
-                _union(i, j)
-                pair_reasons[(i, j)] = reason
-                pair_reasons[(j, i)] = reason
+            matched = _stories_match_reason_and_score(items[i], items[j], sim_threshold=similarity_threshold)
+            if matched is not None:
+                pair_matches[(i, j)] = matched
+                pair_matches[(j, i)] = matched
 
-    comp: dict[int, list[int]] = defaultdict(list)
-    for i in range(n):
-        comp[_find(i)].append(i)
+    # Anchor grouping (no transitive chaining): j joins group g iff j matches g's anchor (members[0]).
+    groups: list[list[int]] = []
+    for j in range(n):
+        best_g_idx: Optional[int] = None
+        best_score = -1.0
+        for g_idx, members in enumerate(groups):
+            anchor = members[0]
+            if (anchor, j) in pair_matches:
+                score = pair_matches[(anchor, j)][1]
+                if score > best_score:
+                    best_score = score
+                    best_g_idx = g_idx
+        if best_g_idx is not None:
+            groups[best_g_idx].append(j)
+        else:
+            groups.append([j])
 
     out: dict[str, dict[str, Any]] = {}
-    for idxs in comp.values():
+    for idxs in groups:
         cluster = [items[i] for i in idxs]
         rep = cluster[0]
         rep_meta = rep.get("metadata") if isinstance(rep.get("metadata"), dict) else {}
@@ -346,10 +357,11 @@ def count_corroboration_by_group(
                     "id": str(items[other].get("id") or ""),
                     "source": str(items[other].get("source_name") or items[other].get("source") or "unknown").lower(),
                     "title": str(items[other].get("title") or ""),
-                    "match_reason": pair_reasons[(idx, other)],
+                    "match_reason": pair_matches[(idx, other)][0],
+                    "score": pair_matches[(idx, other)][1],
                 }
                 for other in idxs
-                if other != idx and (idx, other) in pair_reasons
+                if other != idx and (idx, other) in pair_matches
             ]
             members_info.append({
                 "id": str(sig.get("id") or ""),

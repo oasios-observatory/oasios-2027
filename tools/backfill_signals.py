@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from signal_intelligence.connectors.credibility import count_corroboration_by_group, tag_signal_credibility
+from signal_intelligence.connectors.source_registry import SourceRegistry
 from signal_intelligence.signal_classifier import SignalClassifier
 
 
@@ -33,6 +34,7 @@ def backfill_signals(db_path: Path, *, apply: bool = False) -> dict[str, Any]:
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
     classifier = SignalClassifier()
+    registry = SourceRegistry()
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(signals)").fetchall()}
     has_review_col = "review_status_at_collection" in cols
 
@@ -69,8 +71,10 @@ def backfill_signals(db_path: Path, *, apply: bool = False) -> dict[str, Any]:
         # Preserve original host-distinction in independence_group per source so cross-source stories count separately
         tagged["independence_group"] = f"{src}:{tagged['story_fingerprint']}"
         tagged["metadata"]["independence_group"] = tagged["independence_group"]
-        review_status = "reviewed" if src in {"arxiv", "openalex", "epoch_ai", "federal_register", "sec_edgar", "wikipedia_pageviews", "metr", "nist", "uk_aisi", "caisi"} else "unreviewed"
+        review_status = registry.review_status_for(src)
         tagged["metadata"]["review_status_at_collection"] = review_status
+        tagged["evidence_direction"] = cls_res.evidence_direction
+        tagged["metadata"]["evidence_direction"] = cls_res.evidence_direction
 
         needs_update = (
             rec.get("classification") != cls_res.classification
@@ -78,6 +82,7 @@ def backfill_signals(db_path: Path, *, apply: bool = False) -> dict[str, Any]:
             or not meta.get("independence_group")
             or not meta.get("attribution")
             or meta.get("review_status_at_collection") != review_status
+            or meta.get("evidence_direction") != cls_res.evidence_direction
         )
         if needs_update:
             will_update += 1

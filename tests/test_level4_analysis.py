@@ -18,7 +18,7 @@ from database.repositories.scenario_repository import ScenarioRepository
 from database.repositories.signal_repository import SignalRepository
 from genetic_algorithm.fitness import FitnessEvaluator
 from parameter_engine.speculative_generator import SpeculativeParameterGenerator
-from parameter_engine.evidence_generator import _CLASSIFICATION_DELTAS
+from parameter_engine.evidence_generator import _CLASSIFICATION_DELTAS, _EXPLICIT_NO_DELTA_CATEGORIES
 from signal_intelligence.connectors import (
     ASI_TAXONOMY_CATEGORIES,
     CAISIConnector,
@@ -41,7 +41,7 @@ from signal_intelligence.weak_signal_analytics import analyze_weak_signals, fit_
 
 
 def test_first_wave_connectors_and_credibility_dedup():
-    oa = OpenAlexConnector()
+    oa = OpenAlexConnector(allow_unreviewed=True)
     oa.fetch_json = lambda url: {
         "results": [
             {
@@ -57,7 +57,7 @@ def test_first_wave_connectors_and_credibility_dedup():
     assert len(oa_items) == 1
     assert oa_items[0].metadata["source_credibility"] == 0.92
 
-    ep = EpochAIConnector()
+    ep = EpochAIConnector(allow_unreviewed=True)
     ep.fetch_text = lambda url: (
         "Model,Domain,Organization,Training compute (FLOP),Publication date,Link\n"
         "Frontier-X,Language,OpenLab,1e26,2026-10-01,https://epoch.ai/m1\n"
@@ -66,7 +66,7 @@ def test_first_wave_connectors_and_credibility_dedup():
     assert len(ep_items) == 1
     assert ep_items[0].metadata["source_credibility"] == 0.92
 
-    fr = FederalRegisterConnector()
+    fr = FederalRegisterConnector(allow_unreviewed=True)
     fr.fetch_json = lambda url: {
         "results": [
             {
@@ -83,7 +83,7 @@ def test_first_wave_connectors_and_credibility_dedup():
     assert len(fr_items) == 1
     assert fr_items[0].metadata["source_credibility"] == 0.95
 
-    sec = SECEdgarConnector()
+    sec = SECEdgarConnector(allow_unreviewed=True)
     sec.fetch_json = lambda url: {
         "hits": {
             "hits": [
@@ -113,7 +113,7 @@ def test_first_wave_connectors_and_credibility_dedup():
 
     # Wave 2 public report connectors (METR, NIST, UK AISI, CAISI)
     for cls_type in (METRConnector, NISTConnector, UKAISIConnector, CAISIConnector):
-        inst = cls_type()
+        inst = cls_type(allow_unreviewed=True)
         inst.fetch_text = lambda url: '<html><a href="/r1">Frontier AI Safety Evaluation Report 2026</a></html>'
         rep_items = inst.fetch_items(max_items=2)
         assert len(rep_items) == 1
@@ -121,7 +121,7 @@ def test_first_wave_connectors_and_credibility_dedup():
         assert "source_facts" in rep_items[0].metadata
         assert "model_assessed" in rep_items[0].metadata
 
-    wp = WikipediaPageviewsConnector(articles=["Artificial_general_intelligence"])
+    wp = WikipediaPageviewsConnector(articles=["Artificial_general_intelligence"], allow_unreviewed=True)
     wp.fetch_json = lambda url: {"items": [{"views": 1000}, {"views": 1500}, {"views": 3000}]}
     wp_items = wp.fetch_signals(max_items=1)
     assert len(wp_items) == 1
@@ -217,7 +217,7 @@ def test_source_registry_and_15_taxonomy_influence_coverage(tmp_path):
 
     assert len(ASI_TAXONOMY_CATEGORIES) == 15
     for cat in ASI_TAXONOMY_CATEGORIES:
-        assert cat in _CLASSIFICATION_DELTAS and len(_CLASSIFICATION_DELTAS[cat]) > 0, f"Missing influence entry for {cat}"
+        assert (cat in _CLASSIFICATION_DELTAS and len(_CLASSIFICATION_DELTAS[cat]) > 0) or (cat in _EXPLICIT_NO_DELTA_CATEGORIES), f"Missing influence entry or explicit none for {cat}"
 
     sample_sigs = [
         {"title": "Compute Treaty Signed", "source": "federal_register", "evidence_type": "official_evaluation"},

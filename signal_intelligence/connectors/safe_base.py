@@ -33,9 +33,11 @@ class SafeRegistryConnector(BaseConnector):
         if default_query is not None:
             self.default_query = str(default_query)
         self.registry = registry if registry is not None else SourceRegistry()
+        allow_unreviewed = bool(kwargs.pop("allow_unreviewed", False))
         self.registry_entry: SourceRegistryEntry = self.registry.assert_allowed(
             self.source_name,
             allow_conditional_if_reviewed=self.allow_conditional,
+            allow_unreviewed=allow_unreviewed,
         )
         kwargs.setdefault("min_request_interval", self.registry_entry.rate_limit_seconds)
         super().__init__(config=config, logger_manager=logger_manager, **kwargs)

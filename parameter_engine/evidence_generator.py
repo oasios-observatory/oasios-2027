@@ -136,56 +136,22 @@ _CLASSIFICATION_DELTAS: dict[str, dict[tuple[str, str], float]] = {
     "economic_labor": _ECONOMIC_DELTAS,
     "economic_and_labor": _ECONOMIC_DELTAS,
     "ai_capability": _CAPABILITY_DELTAS,
-}
-
-
-
-_TAXONOMY_15_DELTAS: dict[str, dict[tuple[str, str], float]] = {
     "capability_scaling": _CAPABILITY_DELTAS,
-    "algorithmic_efficiency": {
-        ("technological_development", "algorithmic_efficiency_gain"): 0.16,
-        ("ai_capability_progression", "recursive_self_improvement_rate"): 0.10,
-    },
-    "compute_and_hardware": _COMPUTE_DELTAS,
-    "ai_autonomy_and_agency": {
-        ("ai_architecture", "agentic_autonomy"): 0.16,
-        ("human_ai_relationship", "human_agency_preservation"): -0.08,
-    },
-    "alignment_and_safety": _ALIGNMENT_DELTAS,
-    "interpretability_and_control": {
-        ("ai_architecture", "interpretability_level"): 0.16,
-        ("alignment_and_control", "alignment_maturity"): 0.10,
-    },
-    "deception_and_oversight": {
-        ("alignment_and_control", "deception_risk"): 0.14,
-        ("governance_regime", "enforcement_capacity"): 0.08,
-    },
-    "governance_and_policy": _GOVERNANCE_DELTAS,
-    "geopolitics_and_security": _GEOPOLITICS_DELTAS,
-    "economic_and_labor": _ECONOMIC_DELTAS,
-    "open_source_and_proliferation": {
-        ("technological_concentration", "open_source_viability"): 0.16,
-        ("ai_architecture", "agentic_autonomy"): 0.06,
-    },
-    "energy_and_infrastructure": {
-        ("technological_development", "algorithmic_efficiency_gain"): 0.06,
-        ("asi_emergence", "strategic_decisiveness"): -0.06,
-    },
-    "bio_and_cyber_risk": {
-        ("alignment_and_control", "deception_risk"): 0.10,
-        ("geopolitical_competition", "race_intensity"): 0.08,
-    },
-    "public_attention_and_trust": {
-        ("human_ai_relationship", "societal_trust"): 0.12,
-        ("governance_regime", "enforcement_capacity"): 0.06,
-    },
-    "forecasting_and_timelines": {
-        ("asi_emergence", "strategic_decisiveness"): 0.10,
-        ("ai_capability_progression", "recursive_self_improvement_rate"): 0.08,
-    },
 }
-_CLASSIFICATION_DELTAS.update(_TAXONOMY_15_DELTAS)
-_EXPLICIT_NO_DELTA_CATEGORIES: frozenset[str] = frozenset({"unclassified"})
+
+# Categories without an approved existing delta are explicitly mapped to `none` (no-delta) in one place.
+_EXPLICIT_NO_DELTA_CATEGORIES: frozenset[str] = frozenset({
+    "algorithmic_efficiency",
+    "ai_autonomy_and_agency",
+    "interpretability_and_control",
+    "deception_and_oversight",
+    "open_source_and_proliferation",
+    "energy_and_infrastructure",
+    "bio_and_cyber_risk",
+    "public_attention_and_trust",
+    "forecasting_and_timelines",
+    "unclassified",
+})
 
 
 class EvidenceParameterGenerator(BaseParameterGenerator):
@@ -216,6 +182,18 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
             )
         self.signal_repository = signal_repository
         self._last_selected_signals: list[dict[str, Any]] = []
+
+    @staticmethod
+    def _is_against_signal(sig: dict[str, Any]) -> bool:
+        meta = sig.get("metadata") if isinstance(sig.get("metadata"), dict) else {}
+        direction = str(
+            sig.get("evidence_direction")
+            or meta.get("evidence_direction")
+            or ""
+        ).strip().lower()
+        if direction == "against":
+            return True
+        return "counter_evidence" in str(sig.get("classification") or "").lower()
 
     @staticmethod
     def _clamp_unit(value: float) -> float:
@@ -442,7 +420,7 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
                 total_weight += sig_weight
 
                 label = str(sig.get("classification") or "").lower()
-                if "counter_evidence" in label:
+                if self._is_against_signal(sig):
                     continue
                 for domain_key, domain_deltas in _CLASSIFICATION_DELTAS.items():
                     if domain_key in label:
@@ -458,6 +436,8 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
                 "capability": 0.0,
             }
             for sig in selected:
+                if self._is_against_signal(sig):
+                    continue
                 rel_raw = sig.get("relevance_score")
                 conf_raw = sig.get("confidence_score")
                 rel = 0.5 if rel_raw is None else float(rel_raw)
@@ -480,7 +460,7 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
             counter_weight = sum(
                 max(0.05, (0.5 if s.get("relevance_score") is None else float(s["relevance_score"])) * max(0.1, 0.7 if s.get("confidence_score") is None else float(s["confidence_score"])))
                 for s in selected
-                if "counter_evidence" in str(s.get("classification") or "").lower()
+                if self._is_against_signal(s)
             )
             # counter_evidence attenuates (reduces, never increases) shifts from other categories
             attenuation = max(0.0, 1.0 - (counter_weight / max(1e-9, total_weight))) if total_weight > 0.0 else 1.0

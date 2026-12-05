@@ -409,6 +409,21 @@ def _build_signals_section(
     class_counts = data.get("classification_counts") or {}
     unclass_n = int(class_counts.get("unclassified", 0))
     unclass_pct = round((100.0 * unclass_n / n_sigs), 1) if n_sigs else 0.0
+    against_n = sum(
+        1
+        for s in all_scoped_signals
+        if str(
+            s.get("evidence_direction")
+            or (s.get("metadata") or {}).get("evidence_direction")
+            or ""
+        ).strip().lower() == "against"
+    )
+    against_pct = round((100.0 * against_n / n_sigs), 1) if n_sigs else 0.0
+    against_text = (
+        f"evidence_direction='against': n={against_n} ({against_pct}%)"
+        if against_n > 0
+        else "evidence_direction='against': n=0 (0.0%; none marked against by current rules)"
+    )
 
     timeline_counts = wsa.get("timeline_counts") or {}
     distinct_dates = len(timeline_counts)
@@ -428,7 +443,7 @@ def _build_signals_section(
     story.append(
         Paragraph(
             f"Covers n={n_sigs} signals (scope={'reviewed_only' if reviewed_only else 'full_corpus'}; "
-            f"unclassified: n={unclass_n} ({unclass_pct}%); unique stories after repost dedup: {wsa.get('unique_stories', 0)}). "
+            f"unclassified: n={unclass_n} ({unclass_pct}%); {against_text}; unique stories after repost dedup: {wsa.get('unique_stories', 0)}). "
             f"{scurve_text}",
             styles["Body"],
         )
@@ -614,19 +629,25 @@ def _build_analysis_section(
 
     tornado = active_sens.get("tornado_rows") or []
     if tornado:
-        top_t = sorted(tornado, key=lambda r: abs(float(r.get("mean_delta") or 0.0)), reverse=True)[:10]
+        def _norm_d(r: dict[str, Any]) -> float:
+            if r.get("normalized_delta") is not None:
+                return float(r["normalized_delta"])
+            span = float(r.get("parameter_range") or 1.0)
+            return float(r.get("mean_delta") or 0.0) / (span if span > 0 else 1.0)
+
+        top_t = sorted(tornado, key=lambda r: abs(_norm_d(r)), reverse=True)[:10]
         fig, ax = plt.subplots(figsize=(6.4, 3.0))
         labels = [f"{r['classification'][:16]}: {r['parameter'].split('.')[-1]}" for r in top_t]
-        deltas = [float(r["mean_delta"]) for r in top_t]
+        deltas = [_norm_d(r) for r in top_t]
         ax.barh(labels, deltas, color=["#dc2626" if d < 0 else "#059669" for d in deltas])
         ax.axvline(0.0, color="#334155", linewidth=0.8)
-        ax.set_xlabel("Mean Parameter Delta vs. Overrides-Off Baseline")
+        ax.set_xlabel("Normalized Delta (Mean Delta / Parameter Range)")
         ax.set_title(f"Evidence Sensitivity Tornado (n_signals={active_sens.get('total_signals', 0)}, v{inf_ver})")
         _add_chart_block(
             story,
             styles,
-            title="Visualization 1: Evidence Sensitivity Tornado Chart (Ranked by |Mean Delta|)",
-            description="Ranks category-to-parameter effects by |mean_delta| against an overrides-off baseline. "
+            title="Visualization 1: Evidence Sensitivity Tornado Chart (Ranked by |Delta / Range|)",
+            description="Ranks category-to-parameter effects by |mean_delta / parameter_range| against an overrides-off baseline. "
             "Cohen's d and 95% CI are shown as n/a when variance across seeds is zero (deterministic effect) or n_seeds < 10.",
             fig=fig,
         )

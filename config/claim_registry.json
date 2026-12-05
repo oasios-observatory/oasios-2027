@@ -1,0 +1,121 @@
+{
+  "version": "1.0",
+  "protocol_ref": "docs/STEP19_PROTOCOL.md",
+  "claims": [
+    {
+      "claim_id": "CLM-001",
+      "statement": "Evidence-based parameter sets (n=32) exhibit narrower continuous dispersion and lower categorical entropy (0.14 vs. 1.84) than speculative parameter sets (n=29), though baseline differences are confounded by _BASE_PARAMETERS priors.",
+      "epistemic_category": "statistical_observation",
+      "status": "exploratory",
+      "hypothesis_ref": "H1",
+      "protocol_ref": "docs/STEP19_PROTOCOL.md",
+      "min_pinned_scenarios_per_condition": 30,
+      "requires_reviewed_signals": true,
+      "evidence": {
+        "speculative_n": 29,
+        "evidence_based_n": 32,
+        "horizon_years_cohens_d": -1.5724,
+        "agentic_autonomy_cohens_d": -1.4726
+      },
+      "caveats": [
+        "Confounded by centered _BASE_PARAMETERS prior in EvidenceParameterGenerator.",
+        "Exploratory: fewer than 30 pinned Gemma3:4b scenarios per condition in data/oasios.db."
+      ],
+      "reviewed_by": null,
+      "review_date": null
+    },
+    {
+      "claim_id": "CLM-002",
+      "statement": "Increasing evidence_influence.strength across 0.0 -> 0.25 -> 0.50 -> 1.0 produces a monotonic normalized parameter shift |delta / range| relative to the strength=0.0 control.",
+      "epistemic_category": "researcher_assumption",
+      "status": "untested",
+      "hypothesis_ref": "H2",
+      "protocol_ref": "docs/STEP19_PROTOCOL.md",
+      "min_pinned_scenarios_per_condition": 30,
+      "requires_reviewed_signals": true,
+      "evidence": null,
+      "caveats": [
+        "Awaiting Step 19 pinned strength-sweep execution (seeds 1000..1029)."
+      ],
+      "reviewed_by": null,
+      "review_date": null
+    },
+    {
+      "claim_id": "CLM-003",
+      "statement": "Enabling categorical_overrides=True shifts modal categorical regimes relative to deltas_only (categorical_overrides=False) under matched seeds and reviewed signals.",
+      "epistemic_category": "researcher_assumption",
+      "status": "untested",
+      "hypothesis_ref": "H3",
+      "protocol_ref": "docs/STEP19_PROTOCOL.md",
+      "min_pinned_scenarios_per_condition": 30,
+      "requires_reviewed_signals": true,
+      "evidence": null,
+      "caveats": [
+        "Awaiting Step 19 overrides_on vs. deltas_only execution (seeds 1000..1029)."
+      ],
+      "reviewed_by": null,
+      "review_date": null
+    },
+    {
+      "claim_id": "CLM-004",
+      "statement": "Signals with rule-assigned evidence_direction='against' attenuate parameter shifts from other categories without increasing them, while 9 unapproved taxonomy categories and unclassified signals map explicitly to none.",
+      "epistemic_category": "evidence_supported_interpretation",
+      "status": "exploratory",
+      "hypothesis_ref": null,
+      "protocol_ref": "docs/STEP19_PROTOCOL.md",
+      "min_pinned_scenarios_per_condition": 30,
+      "requires_reviewed_signals": true,
+      "evidence": {
+        "total_signals": 186,
+        "against_signals": 4,
+        "against_pct": 2.15,
+        "unclassified_signals": 20,
+        "unclassified_pct": 10.75
+      },
+      "caveats": [
+        "Verified mechanistically in unit tests; scenario-level downstream impact awaits Step 19 runs."
+      ],
+      "reviewed_by": null,
+      "review_date": null
+    },
+    {
+      "claim_id": "CLM-005",
+      "statement": "Genetic parameter search (n=18 non-pool parameter sets) achieves mean fitness 0.653 (max 0.792) and explores parameter combinations distinct from evidence_based attractors.",
+      "epistemic_category": "statistical_observation",
+      "status": "exploratory",
+      "hypothesis_ref": "H4",
+      "protocol_ref": "docs/STEP19_PROTOCOL.md",
+      "min_pinned_scenarios_per_condition": 30,
+      "requires_reviewed_signals": false,
+      "evidence": {
+        "genetic_candidate_n": 18,
+        "candidate_fitness_mean": 0.6533,
+        "candidate_fitness_max": 0.7925
+      },
+      "caveats": [
+        "Exploratory: fewer than 30 pinned Gemma3:4b genetic scenarios."
+      ],
+      "reviewed_by": null,
+      "review_date": null
+    },
+    {
+      "claim_id": "CLM-006",
+      "statement": "Current corpus and model-pinning state (16 pinned Gemma3:4b scenarios total; only arxiv human-reviewed) is insufficient for confirmatory Step 19 conclusions.",
+      "epistemic_category": "statistical_observation",
+      "status": "exploratory",
+      "hypothesis_ref": "H0",
+      "protocol_ref": "docs/STEP19_PROTOCOL.md",
+      "min_pinned_scenarios_per_condition": 30,
+      "requires_reviewed_signals": true,
+      "evidence": {
+        "pinned_gemma3_4b_scenarios": 16,
+        "unpinned_latest_gemma3_4b_scenarios": 36
+      },
+      "caveats": [
+        "Will transition only after pinned n>=30 runs per condition and human source review."
+      ],
+      "reviewed_by": null,
+      "review_date": null
+    }
+  ]
+}

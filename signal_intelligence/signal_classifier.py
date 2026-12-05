@@ -25,6 +25,7 @@ class ClassificationResult:
     confidence: float
     matched_terms: tuple[str, ...]
     scores: dict[str, float]
+    evidence_direction: str = "unclear"
 
 
 class SignalClassifier:
@@ -99,6 +100,74 @@ class SignalClassifier:
 
     FALLBACK_CATEGORY = "unclassified"
 
+    AGAINST_TERMS: tuple[str, ...] = (
+        "diminishing returns",
+        "scaling limit",
+        "scaling limits",
+        "scaling plateau",
+        "plateau",
+        "plateaus",
+        "data wall",
+        "data constraint",
+        "data constraints",
+        "energy constraint",
+        "energy constraints",
+        "power bottleneck",
+        "compute bottleneck",
+        "failed replication",
+        "replication failure",
+        "fails to replicate",
+        "benchmark saturation",
+        "saturation",
+        "bottleneck",
+        "bottlenecks",
+        "slowdown",
+        "stalling",
+        "stagnation",
+        "counter_evidence",
+        "no improvement",
+        "falls short",
+    )
+
+    SUPPORTS_TERMS: tuple[str, ...] = (
+        "breakthrough",
+        "outperforms",
+        "state-of-the-art",
+        "sota",
+        "surpasses",
+        "accelerates",
+        "acceleration",
+        "scaling law",
+        "gains",
+        "milestone",
+        "self-improvement",
+        "exceeds",
+    )
+
+    @classmethod
+    def classify_direction(cls, text: str) -> str:
+        """Classify evidence_direction ('supports', 'against', 'unclear') from signal text."""
+        lowered = (text or "").lower()
+        tokens = set(_WORD_RE.findall(lowered))
+
+        def _count_hits(terms: tuple[str, ...]) -> int:
+            hits = 0
+            for term in terms:
+                if " " in term or "-" in term or "_" in term:
+                    if term in lowered:
+                        hits += 1
+                elif term in tokens:
+                    hits += 1
+            return hits
+
+        against_hits = _count_hits(cls.AGAINST_TERMS)
+        supports_hits = _count_hits(cls.SUPPORTS_TERMS)
+        if against_hits > 0 and against_hits >= supports_hits:
+            return "against"
+        if supports_hits > 0:
+            return "supports"
+        return "unclear"
+
     def __init__(
         self,
         config: Optional[ConfigManager] = None,
@@ -160,12 +229,15 @@ class SignalClassifier:
         )
         best_score = scores.get(best_cat, 0.0)
 
+        direction = self.classify_direction(combined)
+
         if best_score <= 0.0:
             return ClassificationResult(
                 classification=self.FALLBACK_CATEGORY,
                 confidence=0.25,
                 matched_terms=(),
                 scores=scores,
+                evidence_direction=direction,
             )
 
         total_score = sum(scores.values())
@@ -178,6 +250,7 @@ class SignalClassifier:
             confidence=confidence,
             matched_terms=tuple(matched_by_cat.get(best_cat, ())),
             scores=scores,
+            evidence_direction=direction,
         )
 
     def classify_batch(
@@ -192,9 +265,11 @@ class SignalClassifier:
             res = self.classify_signal(record)
             if apply_to_records:
                 record["classification"] = res.classification
+                record["evidence_direction"] = res.evidence_direction
                 meta = dict(record.get("metadata") or {})
                 meta["classification_confidence"] = res.confidence
                 meta["classification_terms"] = list(res.matched_terms)
+                meta["evidence_direction"] = res.evidence_direction
                 record["metadata"] = meta
             output.append(record)
         return output

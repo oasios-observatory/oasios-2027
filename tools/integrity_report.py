@@ -58,7 +58,16 @@ def collect_integrity_summary(
     )
     stale_running: list[dict[str, Any]] = []
     for r in running_rows:
-        ts = _parse_iso_utc(r["started_at"]) or _parse_iso_utc(r["updated_at"]) or _parse_iso_utc(r["created_at"])
+        ts_candidates = [
+            t
+            for t in (
+                _parse_iso_utc(r["updated_at"]),
+                _parse_iso_utc(r["started_at"]),
+                _parse_iso_utc(r["created_at"]),
+            )
+            if t is not None
+        ]
+        ts = max(ts_candidates) if ts_candidates else None
         if ts is not None and ts < cutoff:
             stale_running.append({
                 "id": str(r["id"]),
@@ -149,9 +158,10 @@ def run_integrity_cleanup(
     db_path: Path,
     *,
     stale_hours: float = 12.0,
+    cancel_pending: bool = False,
     apply: bool = False,
 ) -> dict[str, Any]:
-    """Report integrity issues and optionally mark stale running experiments as failed."""
+    """Report integrity issues and optionally mark stale running experiments failed and/or cancel pending ones."""
     db_path = Path(db_path)
     if not db_path.exists():
         raise FileNotFoundError(f"Database not found: {db_path}")
@@ -160,40 +170,66 @@ def run_integrity_cleanup(
     db.initialize()
     try:
         summary = collect_integrity_summary(db, stale_hours=stale_hours)
+        pending_ids = [
+            item["id"]
+            for item in summary["pending_or_cancelled_experiments"]
+            if item.get("status") == "pending"
+        ]
         summary["db_path"] = str(db_path)
         summary["mode"] = "apply" if apply else "dry_run"
         summary["backup_path"] = None
         summary["marked_failed_count"] = 0
+        summary["pending_to_cancel_count"] = len(pending_ids)
+        summary["cancelled_pending_count"] = 0
 
         stale_ids = [item["id"] for item in summary["stale_running_experiments"]]
-        if apply and stale_ids:
+        need_mutate = bool(stale_ids) or bool(cancel_pending and pending_ids)
+        if apply and need_mutate:
             bak = _backup_database(db_path)
             summary["backup_path"] = str(bak)
             now_iso = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-            ph = ",".join("?" for _ in stale_ids)
             with db.transaction():
-                cur = db.execute(
-                    f"""
-                    UPDATE experiments
-                    SET status = 'failed', completed_at = COALESCE(completed_at, ?)
-                    WHERE id IN ({ph}) AND status = 'running'
-                    """,
-                    (now_iso, *stale_ids),
-                )
-                summary["marked_failed_count"] = int(cur.rowcount)
+                if stale_ids:
+                    ph = ",".join("?" for _ in stale_ids)
+                    cur = db.execute(
+                        f"""
+                        UPDATE experiments
+                        SET status = 'failed', completed_at = COALESCE(completed_at, ?)
+                        WHERE id IN ({ph}) AND status = 'running'
+                        """,
+                        (now_iso, *stale_ids),
+                    )
+                    summary["marked_failed_count"] = int(cur.rowcount)
+                if cancel_pending and pending_ids:
+                    ph_p = ",".join("?" for _ in pending_ids)
+                    cur_p = db.execute(
+                        f"""
+                        UPDATE experiments
+                        SET status = 'cancelled', completed_at = COALESCE(completed_at, ?)
+                        WHERE id IN ({ph_p}) AND status = 'pending'
+                        """,
+                        (now_iso, *pending_ids),
+                    )
+                    summary["cancelled_pending_count"] = int(cur_p.rowcount)
         return summary
     finally:
         db.close()
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Audit database integrity and mark stale running experiments failed.")
-    parser.add_argument("--db-path", default="data/oasios.db", help="Path to SQLite database.")
+    parser = argparse.ArgumentParser(description="Audit database integrity and mark stale running / pending experiments.")
+    parser.add_argument("--db-path", "--db", dest="db_path", default="data/oasios.db", help="Path to SQLite database.")
     parser.add_argument("--stale-hours", type=float, default=12.0, help="Hours after which running experiments are stale.")
-    parser.add_argument("--apply", action="store_true", default=False, help="Mark stale running experiments as failed.")
+    parser.add_argument("--cancel-pending", action="store_true", default=False, help="Mark pending experiments as cancelled when --apply is set.")
+    parser.add_argument("--apply", action="store_true", default=False, help="Apply status updates (creates .bak-<timestamp> backup first).")
     args = parser.parse_args()
 
-    res = run_integrity_cleanup(Path(args.db_path), stale_hours=args.stale_hours, apply=args.apply)
+    res = run_integrity_cleanup(
+        Path(args.db_path),
+        stale_hours=args.stale_hours,
+        cancel_pending=args.cancel_pending,
+        apply=args.apply,
+    )
     print(json.dumps(res, indent=2))
     return 0
 

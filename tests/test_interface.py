@@ -386,3 +386,111 @@ def test_list_installed_ollama_models_and_scenario_method(seeded_ctx):
     assert len(res.results) == 1
     stored = seeded_ctx.scenarios.get_by_id(res.results[0].scenario_id)
     assert stored["generation_method"] == "evidence_based"
+
+
+def test_offline_interface_views_smoke_empty_db_and_ingestion_timing_label(tmp_path, monkeypatch):
+    ctx = open_services(db_path=tmp_path / "empty_ui.db", with_ollama=False)
+    try:
+        fake_st = MagicMock()
+        fake_st.columns.side_effect = lambda n: [MagicMock() for _ in range(n)]
+        fake_st.expander.return_value.__enter__ = lambda s: s
+        fake_st.expander.return_value.__exit__ = lambda s, *a: False
+        fake_st.selectbox.side_effect = lambda label, options, **kw: options[0] if options else None
+        fake_st.multiselect.side_effect = lambda label, options, default=None, **kw: default or []
+        fake_st.slider.return_value = 0.0
+        fake_st.button.return_value = False
+        fake_st.checkbox.return_value = True
+
+        monkeypatch.setitem(sys.modules, "streamlit", fake_st)
+        for mod in (dashboard, experiment_view, scenario_view, signal_view, evolution_view, analysis_view):
+            monkeypatch.setattr(mod, "st", fake_st, raising=False)
+
+        dashboard.render_overview(ctx)
+        experiment_view.render(ctx)
+        scenario_view.render(ctx)
+        signal_view.render(ctx)
+        evolution_view.render(ctx)
+        analysis_view.render(ctx)
+
+        captions = [str(call.args[0]) for call in fake_st.caption.call_args_list if call.args]
+        assert any("Signal Collection Curve (ingestion timing)" in c for c in captions)
+    finally:
+        ctx.close()
+
+
+def test_governance_view_human_review_and_smoke(tmp_path, monkeypatch):
+    import json
+    import shutil
+    from interface import governance_view
+
+    root = Path(__file__).resolve().parents[1]
+    tmp_json = tmp_path / "source_registry.json"
+    tmp_yaml = tmp_path / "sources.yaml"
+    shutil.copy2(root / "config" / "source_registry.json", tmp_json)
+    shutil.copy2(root / "config" / "sources.yaml", tmp_yaml)
+
+    ctx = open_services(db_path=tmp_path / "gov_ui.db", with_ollama=False)
+    try:
+        # Must refuse empty reviewer or unchecked boxes
+        with pytest.raises(ValueError):
+            governance_view.submit_human_source_review(
+                ctx,
+                "github",
+                reviewer_name="",
+                access_class="CONDITIONAL",
+                tos_checked=True,
+                scope_checked=True,
+                rate_checked=True,
+                json_path=tmp_json,
+                yaml_path=tmp_yaml,
+            )
+        with pytest.raises(ValueError):
+            governance_view.submit_human_source_review(
+                ctx,
+                "github",
+                reviewer_name="Alice",
+                access_class="CONDITIONAL",
+                tos_checked=True,
+                scope_checked=False,
+                rate_checked=True,
+                json_path=tmp_json,
+                yaml_path=tmp_yaml,
+            )
+
+        # Valid human review updates JSON, YAML, and SQLite
+        updated = governance_view.submit_human_source_review(
+            ctx,
+            "github",
+            reviewer_name="Alice",
+            access_class="CONDITIONAL",
+            tos_checked=True,
+            scope_checked=True,
+            rate_checked=True,
+            json_path=tmp_json,
+            yaml_path=tmp_yaml,
+        )
+        assert updated["reviewed"] is True
+        assert updated["reviewer"] == "Alice"
+        j_data = json.loads(tmp_json.read_text(encoding="utf-8"))["sources"]["github"]
+        assert j_data["reviewed"] is True
+        db_row = ctx.database.fetchone("SELECT reviewed, reviewer FROM source_registry WHERE source_id = 'github'")
+        assert db_row["reviewed"] == 1
+        assert db_row["reviewer"] == "Alice"
+
+        # Revoke resets to unreviewed
+        revoked = governance_view.revoke_source_review(ctx, "github", json_path=tmp_json, yaml_path=tmp_yaml)
+        assert revoked["reviewed"] is False
+        assert revoked["reviewer"] is None
+
+        # Smoke render
+        fake_st = MagicMock()
+        fake_st.columns.side_effect = lambda n: [MagicMock() for _ in range(n)]
+        fake_st.selectbox.side_effect = lambda label, options, **kw: options[0] if options else None
+        fake_st.text_input.return_value = ""
+        fake_st.checkbox.return_value = False
+        fake_st.button.return_value = False
+        monkeypatch.setitem(sys.modules, "streamlit", fake_st)
+        governance_view.render(ctx)
+        assert fake_st.header.called
+    finally:
+        ctx.close()

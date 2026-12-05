@@ -22,6 +22,7 @@ from interface import (
     experiment_view,
     open_services,
     scenario_view,
+    governance_view,
     signal_view,
 )
 
@@ -120,7 +121,7 @@ def run_app(db_path: Optional[str] = None) -> None:
 
     page = st.sidebar.radio(
         "Navigation",
-        ["Dashboard", "Experiments", "Scenarios", "Signals", "Evolution", "Analysis"],
+        ["Dashboard", "Experiments", "Scenarios", "Signals", "Evolution", "Analysis", "Source Governance"],
         key="oasios_nav",
     )
 
@@ -138,6 +139,8 @@ def run_app(db_path: Optional[str] = None) -> None:
             evolution_view.render(ctx)
         elif page == "Analysis":
             analysis_view.render(ctx)
+        elif page == "Source Governance":
+            governance_view.render(ctx)
         with st.sidebar.expander("PDF Report Export", expanded=False):
             from analysis.pdf_report import (
                 REPORT_SECTIONS,

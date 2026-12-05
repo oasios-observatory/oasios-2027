@@ -353,3 +353,52 @@ def test_run_experiment_cli_forwards_genetic_flags(tmp_path):
     assert captured["scenario_count"] == 2
     assert captured["population_size"] == 8
     assert captured["generations"] == 3
+
+
+def test_genetic_run_persists_generations_individuals_and_parent_ids(runtime_env):
+    exp_mgr, config, logger_mgr = runtime_env
+    stub_scenario_gen = _StubScenarioGenerator(exp_mgr)
+    evo_mgr = EvolutionManager(config=config, logger_manager=logger_mgr)
+
+    executor = ExecutionManager(
+        experiment_manager=exp_mgr,
+        scenario_generator=_as_scenario_generator(stub_scenario_gen),
+        evolution_manager=evo_mgr,
+    )
+
+    exp = exp_mgr.create_experiment(
+        name="Genetic lineage regression test",
+        generation_method="genetic",
+        random_seed=205,
+    )
+
+    outcome = executor.run_experiment(
+        exp["id"],
+        scenario_count=1,
+        population_size=6,
+        generations=2,
+        require_ollama=False,
+    )
+    assert outcome.validated == 1
+
+    gens = exp_mgr.evolution.get_generations_by_experiment(exp["id"])
+    assert len(gens) == 2
+
+    gen0_inds = exp_mgr.evolution.get_individuals_by_generation(gens[0]["id"])
+    gen1_inds = exp_mgr.evolution.get_individuals_by_generation(gens[1]["id"])
+    assert len(gen0_inds) == 6
+    assert len(gen1_inds) == 6
+
+    gen0_ids = {str(ind["id"]) for ind in gen0_inds}
+    assert all(ind.get("id") for ind in gen0_inds + gen1_inds)
+    # Generation 1 individuals must reference Generation 0 parent IDs
+    has_parent = False
+    for ind in gen1_inds:
+        p1 = ind.get("parent_1_id")
+        p2 = ind.get("parent_2_id")
+        if p1 is not None:
+            assert str(p1) in gen0_ids
+            has_parent = True
+        if p2 is not None:
+            assert str(p2) in gen0_ids
+    assert has_parent

@@ -45,6 +45,7 @@ class SourceRegistryEntry:
     rate_limit_seconds: float = 1.0
     terms_url: Optional[str] = None
     notes: Optional[str] = None
+    reviewer: Optional[str] = None
 
     @classmethod
     def from_dict(cls, source_id: str, data: dict[str, Any]) -> "SourceRegistryEntry":
@@ -54,6 +55,8 @@ class SourceRegistryEntry:
         ev_type = str(data.get("evidence_type") or "commentary")
         if ev_type not in VALID_EVIDENCE_TYPES:
             ev_type = "commentary"
+        raw_reviewer = data.get("reviewer")
+        reviewer = str(raw_reviewer).strip() if isinstance(raw_reviewer, str) and raw_reviewer.strip() else None
         return cls(
             source_id=source_id,
             display_name=str(data.get("display_name") or source_id),
@@ -70,6 +73,7 @@ class SourceRegistryEntry:
             rate_limit_seconds=float(data.get("rate_limit_seconds", 1.0)),
             terms_url=data.get("terms_url"),
             notes=data.get("notes"),
+            reviewer=reviewer,
         )
 
 
@@ -103,9 +107,7 @@ class SourceRegistry:
             return "unreviewed"
         if entry.access_class == "EXCLUDED":
             return "excluded"
-        if entry.reviewed and entry.review_date and entry.access_class == "OPEN":
-            return "reviewed"
-        if entry.reviewed and entry.review_date and entry.access_class == "CONDITIONAL":
+        if entry.reviewed and entry.review_date and entry.reviewer and entry.access_class in {"OPEN", "CONDITIONAL"}:
             return "reviewed"
         return "unreviewed"
 
@@ -125,9 +127,10 @@ class SourceRegistry:
             raise SourceAccessError(
                 f"Source {source_id!r} is EXCLUDED ({entry.license}) and cannot run."
             )
-        if (not entry.reviewed or not entry.review_date) and not allow_unreviewed:
+        has_valid_review = bool(entry.reviewed and entry.review_date and entry.reviewer)
+        if not has_valid_review and not allow_unreviewed:
             raise SourceAccessError(
-                f"Source {source_id!r} has not completed governance review (review_date missing)."
+                f"Source {source_id!r} has not completed governance review (review_date or reviewer missing)."
             )
         if entry.access_class == "CONDITIONAL" and not allow_conditional_if_reviewed and not allow_unreviewed:
             raise SourceAccessError(
@@ -147,14 +150,15 @@ class SourceRegistry:
                 """
                 INSERT INTO source_registry (
                     source_id, display_name, access_class, reviewed, review_date,
-                    license, attribution, terms_url, metadata_allowed, full_text_allowed,
-                    rate_limit_seconds, notes
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    reviewer, license, attribution, terms_url, metadata_allowed,
+                    full_text_allowed, rate_limit_seconds, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(source_id) DO UPDATE SET
                     display_name=excluded.display_name,
                     access_class=excluded.access_class,
                     reviewed=excluded.reviewed,
                     review_date=excluded.review_date,
+                    reviewer=excluded.reviewer,
                     license=excluded.license,
                     attribution=excluded.attribution,
                     terms_url=excluded.terms_url,
@@ -169,6 +173,7 @@ class SourceRegistry:
                     entry.access_class,
                     1 if entry.reviewed else 0,
                     entry.review_date,
+                    entry.reviewer,
                     entry.license,
                     entry.attribution,
                     entry.terms_url,

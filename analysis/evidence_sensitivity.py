@@ -8,7 +8,19 @@ from typing import Any, Optional, Sequence
 
 from analysis.parameter_analysis import extract_numeric_and_categorical, flatten_parameters
 from analysis.statistical_runner import bootstrap_ci, cohens_d
+from genetic_algorithm.fitness import _DEFAULT_NUMERIC_BOUNDS
 from parameter_engine.evidence_generator import EvidenceParameterGenerator
+
+_PARAM_RANGE_MAP: dict[str, float] = {
+    f"{sec}.{fld}": float(hi - lo)
+    for (sec, fld), (lo, hi) in _DEFAULT_NUMERIC_BOUNDS.items()
+    if hi > lo
+}
+
+
+def compute_normalized_delta(parameter_name: str, mean_delta: float) -> float:
+    span = _PARAM_RANGE_MAP.get(parameter_name, 1.0)
+    return round(float(mean_delta) / (span if span > 0 else 1.0), 6)
 
 
 def run_evidence_sensitivity_study(
@@ -89,10 +101,15 @@ def run_evidence_sensitivity_study(
 
             max_abs_delta = max(max_abs_delta, abs(mean_delta))
             if abs(mean_delta) > 1e-6:
+                param_range = _PARAM_RANGE_MAP.get(field_name, 1.0)
+                norm_delta = compute_normalized_delta(field_name, mean_delta)
                 row = {
                     "classification": cls_name,
                     "parameter": field_name,
                     "mean_delta": mean_delta,
+                    "parameter_range": param_range,
+                    "normalized_delta": norm_delta,
+                    "abs_normalized_delta": round(abs(norm_delta), 6),
                     "ci_95": ci_val,
                     "cohens_d": d_val,
                     "variance_note": var_note,
@@ -115,7 +132,7 @@ def run_evidence_sensitivity_study(
         for s in items
         if str(s.get("classification") or "unclassified").strip() in dead_classifications
     ]
-    tornado_rows.sort(key=lambda r: abs(r["mean_delta"]), reverse=True)
+    tornado_rows.sort(key=lambda r: abs(r["normalized_delta"]), reverse=True)
 
     top_eff = tornado_rows[0] if tornado_rows else None
     return {
