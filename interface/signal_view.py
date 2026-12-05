@@ -10,15 +10,33 @@ from typing import Any, Optional, Sequence
 from interface import ServiceContext
 from signal_intelligence.connectors import (
     ArXivConnector,
+    CAISIConnector,
+    CongressGovConnector,
+    CrossrefConnector,
+    EIAConnector,
     EpochAIConnector,
+    EurLexConnector,
     FederalRegisterConnector,
     FeedConnector,
     ForecastingConnector,
+    GDELTConnector,
     GitHubConnector,
     HuggingFaceConnector,
+    IEAConnector,
+    METRConnector,
+    NISTConnector,
+    OECDAIConnector,
     OpenAlexConnector,
+    OpenReviewConnector,
+    PatentsViewConnector,
     SECEdgarConnector,
+    SemanticScholarConnector,
+    StanfordAIIndexConnector,
+    UKAISIConnector,
+    USGSConnector,
+    USPTOConnector,
     WikipediaPageviewsConnector,
+    coverage_report_by_source,
 )
 from signal_intelligence.weak_signal_analytics import analyze_weak_signals
 from signal_intelligence.scraper import SignalScraper
@@ -198,6 +216,7 @@ def load_signals_overview(
         "analysis_summary": analysis_summary,
         "trends": trends,
         "weak_signal_analytics": weak_analytics,
+        "source_coverage": coverage_report_by_source(filtered_raw),
         "signals": filtered,
     }
 
@@ -309,6 +328,40 @@ def run_signal_scrape(
                 logger_manager=ctx.logger_manager,
                 max_items=max_items,
             )
+        elif source_key == "metr":
+            connector = METRConnector(config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "nist":
+            connector = NISTConnector(config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "uk_aisi":
+            connector = UKAISIConnector(config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "caisi":
+            connector = CAISIConnector(config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "eia":
+            connector = EIAConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "eur_lex":
+            connector = EurLexConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "oecd_ai":
+            connector = OECDAIConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "patentsview":
+            connector = PatentsViewConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "uspto":
+            connector = USPTOConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "congress_gov":
+            connector = CongressGovConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "gdelt":
+            connector = GDELTConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "openreview":
+            connector = OpenReviewConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "crossref":
+            connector = CrossrefConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "stanford_ai_index":
+            connector = StanfordAIIndexConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "usgs":
+            connector = USGSConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "iea":
+            connector = IEAConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+        elif source_key == "semantic_scholar":
+            connector = SemanticScholarConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
         else:
             raise ValueError(f"Unsupported signal source: {source!r}")
 
@@ -430,7 +483,7 @@ def render(ctx: ServiceContext) -> None:
         with s1:
             scrape_source = st.selectbox(
                 "Source connector",
-                ["github", "arxiv", "huggingface", "feeds", "openalex", "epoch_ai", "federal_register", "sec_edgar", "metaculus", "manifold", "wikipedia_pageviews", "seed_records"],
+                ["github", "arxiv", "huggingface", "feeds", "openalex", "epoch_ai", "federal_register", "sec_edgar", "wikipedia_pageviews", "metr", "nist", "uk_aisi", "caisi", "eia", "eur_lex", "oecd_ai", "patentsview", "uspto", "congress_gov", "gdelt", "openreview", "crossref", "stanford_ai_index", "usgs", "iea", "semantic_scholar", "seed_records"],
                 key="scrape_source",
             )
         with s2:
@@ -591,6 +644,10 @@ def render(ctx: ServiceContext) -> None:
     st.subheader("Auditable Signal Strength Scores")
     if wsa.get("audited_signals"):
         st.dataframe(wsa["audited_signals"], width="stretch")
+
+    if data.get("source_coverage"):
+        st.subheader("Source Coverage & Corroboration Report")
+        st.dataframe(data["source_coverage"], width="stretch")
 
     st.subheader("Signals Table")
     st.dataframe(data["signals"], width="stretch")

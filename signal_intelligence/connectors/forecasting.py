@@ -6,12 +6,12 @@ from typing import Any, Optional
 
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager
-from signal_intelligence.connectors.base import BaseConnector
+from signal_intelligence.connectors.safe_base import SafeRegistryConnector
 from signal_intelligence.connectors.credibility import tag_signal_credibility, to_raw_item
 from signal_intelligence.scraper import RawCollectedItem
 
 
-class ForecastingConnector(BaseConnector):
+class ForecastingConnector(SafeRegistryConnector):
     """Collects AGI/ASI timeline and capability forecasts from Metaculus or Manifold."""
 
     source_name: str = "metaculus"
@@ -65,6 +65,7 @@ class ForecastingConnector(BaseConnector):
                         "metadata": {"question_id": row.get("id"), "community_median": prob},
                     },
                     source_name="metaculus",
+                    registry_entry=self.registry_entry,
                 )
                 items.append(to_raw_item(tagged))
         else:
@@ -91,6 +92,7 @@ class ForecastingConnector(BaseConnector):
                         "metadata": {"market_id": row.get("id"), "probability": prob},
                     },
                     source_name="manifold",
+                    registry_entry=self.registry_entry,
                 )
                 items.append(to_raw_item(tagged))
 

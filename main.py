@@ -59,6 +59,17 @@ def _build_parser() -> argparse.ArgumentParser:
     p_stats.add_argument("--db-path", default=None, help="Path to SQLite database.")
     p_stats.add_argument("--baseline", default="speculative", help="Baseline generation method.")
 
+    # report
+    p_report = sub.add_parser("report", help="Generate a PDF report (single page or full report).")
+    p_report.add_argument(
+        "--section",
+        default="full",
+        choices=["full", "dashboard", "experiments", "scenarios", "signals", "evolution", "analysis"],
+        help="Section to include, or 'full' for all sections.",
+    )
+    p_report.add_argument("--output", default="reports/oasios_report.pdf", help="Output PDF path.")
+    p_report.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
     # run
     p_run = sub.add_parser("run", help="Create and execute an OASIOS experiment.")
     p_run.add_argument(
@@ -184,6 +195,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return 0
         finally:
             ctx.close()
+
+    if args.command == "report":
+        from analysis.pdf_report import REPORT_SECTIONS, generate_pdf_report
+
+        sections = list(REPORT_SECTIONS) if args.section == "full" else [args.section]
+        out_path = generate_pdf_report(args.output, db_path=args.db_path, sections=sections)
+        print(json.dumps({"status": "ok", "output": str(out_path), "sections": sections}, indent=2))
+        return 0
 
     if args.command == "run":
         ctx = open_services(db_path=args.db_path, with_ollama=True)

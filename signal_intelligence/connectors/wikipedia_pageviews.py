@@ -8,12 +8,12 @@ from urllib.parse import quote
 
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager
-from signal_intelligence.connectors.base import BaseConnector
+from signal_intelligence.connectors.safe_base import SafeRegistryConnector
 from signal_intelligence.connectors.credibility import tag_signal_credibility, to_raw_item
 from signal_intelligence.scraper import RawCollectedItem
 
 
-class WikipediaPageviewsConnector(BaseConnector):
+class WikipediaPageviewsConnector(SafeRegistryConnector):
     """Collects public attention and topic-burst signals from Wikimedia Pageviews API."""
 
     source_name: str = "wikipedia_pageviews"
@@ -80,6 +80,7 @@ class WikipediaPageviewsConnector(BaseConnector):
                     },
                 },
                 source_name=self.source_name,
+                registry_entry=self.registry_entry,
             )
             items.append(to_raw_item(tagged))
         return items

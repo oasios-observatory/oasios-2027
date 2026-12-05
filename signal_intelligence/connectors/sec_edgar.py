@@ -6,12 +6,12 @@ from typing import Any, Optional
 
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager
-from signal_intelligence.connectors.base import BaseConnector
+from signal_intelligence.connectors.safe_base import SafeRegistryConnector
 from signal_intelligence.connectors.credibility import tag_signal_credibility, to_raw_item
 from signal_intelligence.scraper import RawCollectedItem
 
 
-class SECEdgarConnector(BaseConnector):
+class SECEdgarConnector(SafeRegistryConnector):
     """Collects corporate AI capability, compute capex, and risk disclosures from SEC EDGAR."""
 
     source_name: str = "sec_edgar"
@@ -63,6 +63,7 @@ class SECEdgarConnector(BaseConnector):
                     "metadata": {"form": form, "adsh": adsh, "company": company},
                 },
                 source_name=self.source_name,
+                registry_entry=self.registry_entry,
             )
             items.append(to_raw_item(tagged))
         return items

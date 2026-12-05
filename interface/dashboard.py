@@ -138,6 +138,32 @@ def run_app(db_path: Optional[str] = None) -> None:
             evolution_view.render(ctx)
         elif page == "Analysis":
             analysis_view.render(ctx)
+        with st.sidebar.expander("PDF Report Export", expanded=False):
+            from analysis.pdf_report import REPORT_SECTIONS, generate_pdf_report
+            import tempfile
+
+            page_key = page.lower()
+            export_scope = st.radio(
+                "Report scope",
+                ["Current page only", "Full Observatory report"],
+                key="pdf_export_scope",
+            )
+            if st.button("Generate PDF Report", key="gen_pdf_btn"):
+                chosen_sections = (
+                    [page_key]
+                    if export_scope == "Current page only" and page_key in REPORT_SECTIONS
+                    else list(REPORT_SECTIONS)
+                )
+                with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tf:
+                    pdf_path = generate_pdf_report(tf.name, ctx=ctx, sections=chosen_sections)
+                    pdf_bytes = pdf_path.read_bytes()
+                st.download_button(
+                    "Download PDF",
+                    data=pdf_bytes,
+                    file_name=f"oasios_{'_'.join(chosen_sections) if len(chosen_sections) == 1 else 'full'}_report.pdf",
+                    mime="application/pdf",
+                    key="dl_pdf_btn",
+                )
     finally:
         ctx.close()
 

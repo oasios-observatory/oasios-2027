@@ -8,12 +8,12 @@ from typing import Any, Optional
 
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager
-from signal_intelligence.connectors.base import BaseConnector
+from signal_intelligence.connectors.safe_base import SafeRegistryConnector
 from signal_intelligence.connectors.credibility import tag_signal_credibility, to_raw_item
 from signal_intelligence.scraper import RawCollectedItem
 
 
-class EpochAIConnector(BaseConnector):
+class EpochAIConnector(SafeRegistryConnector):
     """Collects notable AI model scaling and compute signals from Epoch AI datasets."""
 
     source_name: str = "epoch_ai"
@@ -64,6 +64,7 @@ class EpochAIConnector(BaseConnector):
                     "metadata": {"organization": org, "training_compute_flop": flops, "domain": domain},
                 },
                 source_name=self.source_name,
+                registry_entry=self.registry_entry,
             )
             items.append(to_raw_item(tagged))
             if len(items) >= limit:

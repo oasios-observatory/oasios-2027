@@ -18,14 +18,24 @@ from database.repositories.scenario_repository import ScenarioRepository
 from database.repositories.signal_repository import SignalRepository
 from genetic_algorithm.fitness import FitnessEvaluator
 from parameter_engine.speculative_generator import SpeculativeParameterGenerator
+from parameter_engine.evidence_generator import _CLASSIFICATION_DELTAS
 from signal_intelligence.connectors import (
+    ASI_TAXONOMY_CATEGORIES,
+    CAISIConnector,
     EpochAIConnector,
     FederalRegisterConnector,
     ForecastingConnector,
+    METRConnector,
+    NISTConnector,
     OpenAlexConnector,
     SECEdgarConnector,
+    SourceAccessError,
+    SourceRegistry,
+    UKAISIConnector,
     WikipediaPageviewsConnector,
     compute_story_fingerprint,
+    count_corroboration_by_group,
+    coverage_report_by_source,
 )
 from signal_intelligence.weak_signal_analytics import analyze_weak_signals, fit_scurve
 
@@ -93,15 +103,23 @@ def test_first_wave_connectors_and_credibility_dedup():
     assert len(sec_items) == 1
     assert sec_items[0].metadata["source_credibility"] == 0.94
 
-    mc = ForecastingConnector(platform="metaculus")
-    mc.fetch_json = lambda url: {
-        "results": [{"id": 99, "title": "AGI by 2035?", "community_prediction": {"full": {"q2": 0.42}}}]
-    }
-    assert len(mc.fetch_signals(max_items=5)) == 1
+    # Excluded (metaculus) and conditional/unreviewed (manifold) MUST fail at startup
+    for blocked_platform in ("metaculus", "manifold"):
+        try:
+            ForecastingConnector(platform=blocked_platform)
+            assert False, f"{blocked_platform} should have failed at startup"
+        except SourceAccessError:
+            pass
 
-    mf = ForecastingConnector(platform="manifold")
-    mf.fetch_json = lambda url: [{"id": "m1", "question": "Superintelligence evals?", "probability": 0.35, "url": "https://manifold.markets/m1"}]
-    assert len(mf.fetch_signals(max_items=5)) == 1
+    # Wave 2 public report connectors (METR, NIST, UK AISI, CAISI)
+    for cls_type in (METRConnector, NISTConnector, UKAISIConnector, CAISIConnector):
+        inst = cls_type()
+        inst.fetch_text = lambda url: '<html><a href="/r1">Frontier AI Safety Evaluation Report 2026</a></html>'
+        rep_items = inst.fetch_items(max_items=2)
+        assert len(rep_items) == 1
+        assert rep_items[0].metadata["evidence_type"] == "official_evaluation"
+        assert "source_facts" in rep_items[0].metadata
+        assert "model_assessed" in rep_items[0].metadata
 
     wp = WikipediaPageviewsConnector(articles=["Artificial_general_intelligence"])
     wp.fetch_json = lambda url: {"items": [{"views": 1000}, {"views": 1500}, {"views": 3000}]}
@@ -187,3 +205,28 @@ def test_evidence_sensitivity_study_tornado_and_dead_signals():
     assert len(study["tornado_rows"]) > 0
     assert study["dead_signal_count"] == 1
     assert study["dead_signals"][0]["classification"] == "general_weak_signal"
+
+
+def test_source_registry_and_15_taxonomy_influence_coverage(tmp_path):
+    reg = SourceRegistry()
+    try:
+        reg.assert_allowed("unregistered_blog")
+        assert False, "Expected SourceAccessError"
+    except SourceAccessError:
+        pass
+
+    assert len(ASI_TAXONOMY_CATEGORIES) == 15
+    for cat in ASI_TAXONOMY_CATEGORIES:
+        assert cat in _CLASSIFICATION_DELTAS and len(_CLASSIFICATION_DELTAS[cat]) > 0, f"Missing influence entry for {cat}"
+
+    sample_sigs = [
+        {"title": "Compute Treaty Signed", "source": "federal_register", "evidence_type": "official_evaluation"},
+        {"title": "Compute Treaty Signed", "source": "nist", "evidence_type": "official_evaluation"},
+        {"title": "Compute Treaty Signed", "source": "gdelt", "evidence_type": "repost"},
+    ]
+    corrob = count_corroboration_by_group(sample_sigs)
+    only_group = next(iter(corrob.values()))
+    assert only_group["independent_source_count"] == 2
+    assert only_group["corroborated"] is True
+    cov = coverage_report_by_source(sample_sigs)
+    assert len(cov) == 3

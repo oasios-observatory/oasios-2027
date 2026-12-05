@@ -20,6 +20,7 @@ from parameter_engine.parameter_generator import (
     ParameterGenerationError,
 )
 from parameter_engine.parameter_validator import ParameterValidator
+from signal_intelligence.connectors.credibility import ASI_TAXONOMY_CATEGORIES
 
 
 _BASE_PARAMETERS: dict[str, dict[str, Any]] = {
@@ -136,6 +137,54 @@ _CLASSIFICATION_DELTAS: dict[str, dict[tuple[str, str], float]] = {
     "economic_and_labor": _ECONOMIC_DELTAS,
     "ai_capability": _CAPABILITY_DELTAS,
 }
+
+
+
+_TAXONOMY_15_DELTAS: dict[str, dict[tuple[str, str], float]] = {
+    "capability_scaling": _CAPABILITY_DELTAS,
+    "algorithmic_efficiency": {
+        ("technological_development", "algorithmic_efficiency_gain"): 0.16,
+        ("ai_capability_progression", "recursive_self_improvement_rate"): 0.10,
+    },
+    "compute_and_hardware": _COMPUTE_DELTAS,
+    "ai_autonomy_and_agency": {
+        ("ai_architecture", "agentic_autonomy"): 0.16,
+        ("human_ai_relationship", "human_agency_preservation"): -0.08,
+    },
+    "alignment_and_safety": _ALIGNMENT_DELTAS,
+    "interpretability_and_control": {
+        ("ai_architecture", "interpretability_level"): 0.16,
+        ("alignment_and_control", "alignment_maturity"): 0.10,
+    },
+    "deception_and_oversight": {
+        ("alignment_and_control", "deception_risk"): 0.14,
+        ("governance_regime", "enforcement_capacity"): 0.08,
+    },
+    "governance_and_policy": _GOVERNANCE_DELTAS,
+    "geopolitics_and_security": _GEOPOLITICS_DELTAS,
+    "economic_and_labor": _ECONOMIC_DELTAS,
+    "open_source_and_proliferation": {
+        ("technological_concentration", "open_source_viability"): 0.16,
+        ("ai_architecture", "agentic_autonomy"): 0.06,
+    },
+    "energy_and_infrastructure": {
+        ("technological_development", "algorithmic_efficiency_gain"): 0.06,
+        ("asi_emergence", "strategic_decisiveness"): -0.06,
+    },
+    "bio_and_cyber_risk": {
+        ("alignment_and_control", "deception_risk"): 0.10,
+        ("geopolitical_competition", "race_intensity"): 0.08,
+    },
+    "public_attention_and_trust": {
+        ("human_ai_relationship", "societal_trust"): 0.12,
+        ("governance_regime", "enforcement_capacity"): 0.06,
+    },
+    "forecasting_and_timelines": {
+        ("asi_emergence", "strategic_decisiveness"): 0.10,
+        ("ai_capability_progression", "recursive_self_improvement_rate"): 0.08,
+    },
+}
+_CLASSIFICATION_DELTAS.update(_TAXONOMY_15_DELTAS)
 
 
 class EvidenceParameterGenerator(BaseParameterGenerator):
