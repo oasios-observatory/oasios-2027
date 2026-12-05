@@ -1,6 +1,6 @@
 # OASIOS Observatory — Implementation Status
 
-**Version:** `0.2.0` | **Previous:** `0.1.0` | **Last Verified:** `2026-12-04`  
+**Version:** `0.2.0` | **Previous:** `0.1.0` | **Last Verified:** `2026-12-05`  
 **Related Docs:** `OASIOS_PROJECT_CONTEXT.md` (research/architecture) | `OASIOS_PROJECT_STRUCTURE.md` (directory layout)
 
 ---
@@ -11,7 +11,7 @@
 project_state:
   version: "0.2.0"
   previous_version: "0.1.0"
-  last_verified: "2026-12-04"
+  last_verified: "2026-12-05"
 
   development_stage:
 - experiment_management
@@ -120,6 +120,7 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 | --- | --- | --- | --- |
 | Orchestrator full pipeline on `data/oasios.db` (`tools/cli_orchestrator.py` option `9`) | `1/1 validated` (`201.24s` inf.; `2` seed signals persisted; `14` exps / `22` scenarios read) | Verified (`Gemma3:4b`, `seed=200`, `speculative`, exp `546d5577-0fbb-43dc-9bd1-80c72f361d11`, scenario `bc017b37-5851-402d-9680-4f073ea5567c`, `0` errors) | `2026-12-03` |
 | Orchestrator live GitHub scrape on `data/oasios.db` (`tools/cli_orchestrator.py` option `3`) | `20/20 persisted` (`0.388s`, `0` duplicates) | Verified (`query="AI alignment safety evaluation"`, `temp=false`) | `2026-12-03` |
+| Latest full test suite (`tests/` + `tests/integration/`, incl. `test_data_quality_and_report_fixes.py` & `test_pdf_report.py`) | `767 passed, 1 skipped, 0 failed` | **GREEN** (local `pytest` after `fix_integration_test.patch`; follow-up tests verified via Python shim in sandbox) | `2026-12-05` |
 | Latest full test suite (`tests/` + `tests/integration/`) | `752 passed, 1 skipped, 0 failed` | **GREEN** (sandbox `pytest`-compatible runner; includes `test_cli_orchestrator.py`, `test_interface.py`, `test_resource_manager.py`, `test_main_entrypoint.py`, and `SignalClassifier` delta tests) | `2026-12-04` |
 | Historical full `pytest` suite | `701 passed, 1 skipped` (`243.78s`) | Historical baseline | `2026-12-01` |
 | Scenario Repository (`tests/test_scenario_repository.py`) | `101 passed` (`63.51s`) | Verified (`DatabaseError` wrapping `sqlite3.IntegrityError`, idempotent `add_signal`, `link_signals_from_parameter_set`) | `2026-12-01` |
@@ -212,3 +213,13 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 5. Use `ConfigManager`, `LoggingManager`, and `OllamaClient`, and preserve deterministic seed derivation (`base_seed + index`, `--cold` / `keep_alive=0`).
 6. Run relevant unit/integration tests after changes (and scoped real-runtime checks when external services or end-to-end workflows are affected).
 7. Record actual pass/fail/skip results, distinguish historical from current runs, never overwrite an earlier full-suite failure with a passing targeted run, and update the roadmap when milestones complete.
+
+---
+
+# 9. 2026-12-05 Data Quality, Governance & Report Fixes
+
+- **Taxonomy & Classifier (`signal_intelligence/signal_classifier.py`, `parameter_engine/evidence_generator.py`):** Standardized on the 15 `ASI_TAXONOMY_CATEGORIES` plus `unclassified` (mapped to explicit `none` in the influence model); `counter_evidence` attenuates shifts from other categories rather than amplifying them.
+- **Symmetric Corroboration (`signal_intelligence/connectors/credibility.py`):** Connected-components clustering using normalized URL, DOI, arXiv ID, title Jaccard, and trigram cosine, recording matching partners and `match_reason` while excluding `repost` items from independent group counts.
+- **Source Registry & Schema (`database/migrations/004_source_registry_and_integrity.sql`, `config/source_registry.json`, `config/sources.yaml`):** Added `source_registry` and `scrape_runs` tables, renamed `confidence_score` -> `classification_confidence` (preserving compatibility alias in `SignalRepository`), added `review_status_at_collection` and `excluded`/`excluded_reason` filtering across repositories, and set `github`/`huggingface` to `CONDITIONAL` / `unreviewed` pending terms review.
+- **Maintenance CLIs (`tools/`):** Added idempotent `--dry-run`-default scripts with `.bak-<timestamp>` backups: `tools/backfill_signals.py`, `tools/clean_test_data.py`, and `tools/integrity_report.py` (`12.0h` stale-run threshold).
+- **Modular & Filtered PDF Reports (`analysis/pdf_report.py`, `main.py`, `interface/dashboard.py`):** Added Page 1 provenance header, `--reviewed-only` default, `--allow-dirty` guard, per-model pinned (`digest != latest`) vs. unpinned counts (`analysis/model_filter.py`), silhouette `k` selection (`analysis/archetype_analysis.py`), zero-variance/`n_seeds < 10` handling (`analysis/evidence_sensitivity.py`), plus `scenarios_detail` (10 scenarios with narratives, implications, wildcards, linked signals, model, date) and `signals_detail` (100 parameter-filtered signals) in both CLI and Streamlit sidebar.

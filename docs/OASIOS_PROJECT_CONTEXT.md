@@ -768,6 +768,6 @@ The following rules establish documentation authority:
 
 **OASIOS — Exploring the possibility space of Artificial Superintelligence.**
 
-**Current Development Priority:** Re-run `seed=200` cold signal sensitivity ablations with aligned `SignalClassifier` parameter deltas, expand multi-source live connector ingestion, broaden Genetic Algorithm verification, and implement `core/resource_manager.py`.
+**Current Development Priority (2026-12-05):** Pin `Gemma3:4b` model digests in Ollama to reach >=30 well-formed scenarios per condition for confirmatory Step 19 sensitivity analysis, review `CONDITIONAL` connector terms (`github`, `huggingface`, RSS feeds), and maintain reproducible committed-tree PDF reporting (`--reviewed-only` default).
 
 **Next Functional Milestone:** Parameter-level sensitivity analysis of `evidence_based` scenarios, automated test coverage for end-to-end signal provenance and orchestrator workflows, and integrated Genetic Algorithm verification.

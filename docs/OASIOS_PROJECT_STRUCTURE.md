@@ -2,7 +2,7 @@
 
 **Project:** Open Artificial Superintelligence Ontologies and Scenarios Observatory  
 **Version:** 0.2.0  
-**Last Updated:** 4 December 2026
+**Last Updated:** 5 December 2026
 
 ---
 
@@ -46,7 +46,12 @@ OASIOS/
 │   ├── evidence_analysis.py
 │   ├── evolutionary_analysis.py
 │   ├── novelty_analysis.py
-│   └── parameter_analysis.py
+│   ├── archetype_analysis.py
+│   ├── evidence_sensitivity.py
+│   ├── model_filter.py
+│   ├── parameter_analysis.py
+│   ├── pdf_report.py
+│   └── statistical_runner.py
 │
 ├── config/
 │   ├── schemas/
@@ -59,7 +64,10 @@ OASIOS/
 │   ├── logging.json
 │   ├── models.json
 │   ├── ollama.json
-│   └── settings.json
+│   ├── feeds.json
+│   ├── settings.json
+│   ├── source_registry.json
+│   └── sources.yaml
 │
 ├── core/
 │   ├── __init__.py
@@ -267,7 +275,12 @@ Responsible for statistical, comparative, and research-oriented analysis of expe
 | `evidence_analysis.py` | Examines evidence-to-scenario relationships |
 | `evolutionary_analysis.py` | Analyzes evolutionary populations |
 | `novelty_analysis.py` | Measures scenario novelty |
+| `archetype_analysis.py` | Silhouette-selected k-means clustering and possibility-space coverage |
+| `evidence_sensitivity.py` | Step 19 category-level parameter sensitivity & reviewed vs. full comparison |
+| `model_filter.py` | Per-model pinned (`digest != latest`) vs. unpinned scenario cohort partitioning |
 | `parameter_analysis.py` | Analyzes parameter distributions |
+| `pdf_report.py` | Modular, provenance-stamped PDF report generator (`full`, single-section, `scenarios_detail`, `signals_detail`) |
+| `statistical_runner.py` | Multi-seed bootstrap CI, Cohen's d, and permutation tests |
 
 Analysis operates on persisted research data rather than implementing independent generation or persistence functionality.
 
