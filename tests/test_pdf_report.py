@@ -63,20 +63,38 @@ def test_generate_filtered_scenarios_10_and_signals_100_reports(tmp_path):
     try:
         gen = SpeculativeParameterGenerator(config=ConfigManager(load_environment=False))
         exp = ctx.experiment_manager.create_experiment(name="Detail Report Exp", generation_method="speculative", random_seed=1)
+        sig_link = ctx.signals.create(
+            title="Linked Evidence Signal",
+            source_name="arxiv",
+            classification="capability_scaling",
+            relevance_score=0.95,
+            classification_confidence=0.9,
+            review_status_at_collection="reviewed",
+        )
         for i in range(15):
             params = gen.generate_parameters(10 + i)
             params["ai_capability_progression"]["horizon_years"] = 5 + i
             pset = ctx.parameters.create(experiment_id=exp["id"], generation_method="speculative", parameters=params, random_seed=10 + i)
-            ctx.scenarios.create(
+            sc_row = ctx.scenarios.create(
                 experiment_id=exp["id"],
                 parameter_set_id=pset["id"],
                 generation_method="speculative",
                 title=f"Scenario #{i}",
                 summary=f"Summary for scenario {i}",
+                narrative=f"Full narrative for scenario {i}.",
+                assembled_data={
+                    "scenario": {
+                        "narrative_arcs": {"catalyst": f"Catalyst {i}"},
+                        "implications": {"economic": f"Economic impact {i}"},
+                        "wildcards": [f"Wildcard A{i}", f"Wildcard B{i}"],
+                    }
+                },
                 model_name="Gemma3:4b",
                 model_version="sha256:test",
                 random_seed=10 + i,
             )
+            if i in (0, 14):
+                ctx.scenarios.add_signal(sc_row["id"], sig_link["id"], relationship_description="Drives catalyst")
 
         for i in range(120):
             ctx.signals.create(
@@ -91,6 +109,12 @@ def test_generate_filtered_scenarios_10_and_signals_100_reports(tmp_path):
 
         sc_default = filter_scenarios_for_report(ctx, limit=10)
         assert len(sc_default) == 10
+        assert sc_default[0]["narrative_arcs"]
+        assert sc_default[0]["implications"]
+        assert sc_default[0]["wildcards"]
+        assert sc_default[0]["created_at"]
+        assert sc_default[0]["model_name"] == "Gemma3:4b"
+        assert any(len(s["linked_signals"]) == 1 for s in sc_default)
         sc_filtered = filter_scenarios_for_report(ctx, limit=10, min_horizon=15, max_horizon=19)
         assert len(sc_filtered) == 5
 

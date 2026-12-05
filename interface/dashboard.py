@@ -139,15 +139,60 @@ def run_app(db_path: Optional[str] = None) -> None:
         elif page == "Analysis":
             analysis_view.render(ctx)
         with st.sidebar.expander("PDF Report Export", expanded=False):
-            from analysis.pdf_report import REPORT_SECTIONS, generate_pdf_report
+            from analysis.pdf_report import (
+                REPORT_SECTIONS,
+                generate_pdf_report,
+                generate_scenarios_report,
+                generate_signals_report,
+            )
+            from signal_intelligence.connectors.credibility import ASI_TAXONOMY_CATEGORIES
             import tempfile
 
             page_key = page.lower()
             export_scope = st.radio(
                 "Report scope",
-                ["Current page only", "Full Observatory report"],
+                [
+                    "Current page only",
+                    "Full Observatory report",
+                    "Selected Scenarios (10)",
+                    "Filtered Signals (100)",
+                ],
                 key="pdf_export_scope",
             )
+
+            sc_limit = 10
+            sc_method = "all"
+            sc_status = "all"
+            sc_min_h = 0
+            sc_max_h = 100
+            sc_param_filter = ""
+
+            sig_limit = 100
+            sig_cls = "all"
+            sig_src = ""
+            sig_min_rel = 0.0
+            sig_min_conf = 0.0
+            sig_query = ""
+
+            if export_scope == "Selected Scenarios (10)":
+                sc_limit = int(st.number_input("Max scenarios", min_value=1, max_value=100, value=10, key="pdf_sc_limit"))
+                sc_method = st.selectbox("Method", ["all", "speculative", "evidence_based", "genetic"], key="pdf_sc_method")
+                sc_status = st.selectbox("Status", ["all", "validated", "rejected", "draft"], key="pdf_sc_status")
+                sc_min_h = int(st.number_input("Min horizon (y)", min_value=0, max_value=100, value=0, key="pdf_sc_min_h"))
+                sc_max_h = int(st.number_input("Max horizon (y)", min_value=0, max_value=100, value=100, key="pdf_sc_max_h"))
+                sc_param_filter = st.text_input("Param filter (section.field=value)", value="", key="pdf_sc_pf")
+            elif export_scope == "Filtered Signals (100)":
+                sig_limit = int(st.number_input("Max signals", min_value=1, max_value=500, value=100, key="pdf_sig_limit"))
+                sig_cls = st.selectbox(
+                    "Classification",
+                    ["all", *ASI_TAXONOMY_CATEGORIES, "unclassified"],
+                    key="pdf_sig_cls",
+                )
+                sig_src = st.text_input("Source filter (optional)", value="", key="pdf_sig_src")
+                sig_min_rel = float(st.slider("Min relevance", 0.0, 1.0, 0.0, 0.05, key="pdf_sig_rel"))
+                sig_min_conf = float(st.slider("Min confidence", 0.0, 1.0, 0.0, 0.05, key="pdf_sig_conf"))
+                sig_query = st.text_input("Keyword filter (optional)", value="", key="pdf_sig_query")
+
             allow_unreviewed_ui = st.checkbox(
                 "Include unreviewed signals",
                 value=False,
@@ -159,29 +204,59 @@ def run_app(db_path: Optional[str] = None) -> None:
                 key="pdf_allow_dirty",
             )
             if st.button("Generate PDF Report", key="gen_pdf_btn"):
-                chosen_sections = (
-                    [page_key]
-                    if export_scope == "Current page only" and page_key in REPORT_SECTIONS
-                    else list(REPORT_SECTIONS)
-                )
                 try:
                     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tf:
-                        pdf_path = generate_pdf_report(
-                            tf.name,
-                            ctx=ctx,
-                            sections=chosen_sections,
-                            reviewed_only=not allow_unreviewed_ui,
-                            allow_dirty=allow_dirty_ui,
-                        )
+                        if export_scope == "Selected Scenarios (10)":
+                            pf_list = [sc_param_filter.strip()] if sc_param_filter.strip() else None
+                            pdf_path = generate_scenarios_report(
+                                tf.name,
+                                ctx=ctx,
+                                limit=sc_limit,
+                                method=None if sc_method == "all" else sc_method,
+                                status=None if sc_status == "all" else sc_status,
+                                min_horizon=sc_min_h if sc_min_h > 0 else None,
+                                max_horizon=sc_max_h if sc_max_h < 100 else None,
+                                param_filters=pf_list,
+                                allow_dirty=allow_dirty_ui,
+                            )
+                            dl_name = f"oasios_scenarios_{sc_limit}_report.pdf"
+                        elif export_scope == "Filtered Signals (100)":
+                            pdf_path = generate_signals_report(
+                                tf.name,
+                                ctx=ctx,
+                                limit=sig_limit,
+                                classification=None if sig_cls == "all" else sig_cls,
+                                source_name=sig_src.strip() or None,
+                                min_relevance=sig_min_rel,
+                                min_confidence=sig_min_conf,
+                                reviewed_only=not allow_unreviewed_ui,
+                                query=sig_query.strip() or None,
+                                allow_dirty=allow_dirty_ui,
+                            )
+                            dl_name = f"oasios_signals_{sig_limit}_report.pdf"
+                        else:
+                            chosen_sections = (
+                                [page_key]
+                                if export_scope == "Current page only" and page_key in REPORT_SECTIONS
+                                else list(REPORT_SECTIONS)
+                            )
+                            pdf_path = generate_pdf_report(
+                                tf.name,
+                                ctx=ctx,
+                                sections=chosen_sections,
+                                reviewed_only=not allow_unreviewed_ui,
+                                allow_dirty=allow_dirty_ui,
+                            )
+                            dl_name = f"oasios_{'_'.join(chosen_sections) if len(chosen_sections) == 1 else 'full'}_report.pdf"
                         pdf_bytes = pdf_path.read_bytes()
                     st.download_button(
                         "Download PDF",
                         data=pdf_bytes,
-                        file_name=f"oasios_{'_'.join(chosen_sections) if len(chosen_sections) == 1 else 'full'}_report.pdf",
+                        file_name=dl_name,
                         mime="application/pdf",
                         key="dl_pdf_btn",
                     )
-                except RuntimeError as exc:
+                except (RuntimeError, ValueError) as exc:
                     st.error(str(exc))
     finally:
         ctx.close()

@@ -884,9 +884,19 @@ def filter_scenarios_for_report(
             if not ok:
                 continue
         raw_sc = raw_scen_cache.get(str(r["id"])) or {}
+        assembled_sc = ((raw_sc.get("assembled_data") or {}).get("scenario") or {})
+        linked_sigs = ctx.scenarios.get_signals(str(r["id"]))
         enriched = dict(r)
         enriched["parameters"] = params
-        enriched["summary"] = raw_sc.get("summary") or ""
+        enriched["summary"] = raw_sc.get("summary") or assembled_sc.get("executive_summary") or ""
+        enriched["narrative"] = raw_sc.get("narrative") or ""
+        enriched["narrative_arcs"] = assembled_sc.get("narrative_arcs") or {}
+        enriched["implications"] = assembled_sc.get("implications") or {}
+        enriched["wildcards"] = assembled_sc.get("wildcards") or []
+        enriched["linked_signals"] = linked_sigs
+        enriched["created_at"] = raw_sc.get("created_at") or r.get("created_at") or ""
+        enriched["model_name"] = raw_sc.get("model_name") or r.get("model_name") or "unspecified"
+        enriched["model_version"] = raw_sc.get("model_version") or r.get("model_version") or "unpinned"
         selected.append(enriched)
         if len(selected) >= max(1, int(limit)):
             break
@@ -1036,14 +1046,30 @@ def generate_scenarios_report(
             story.append(_styled_table(t_rows, col_widths=[1.8 * inch, 0.85 * inch, 0.75 * inch, 0.55 * inch, 0.9 * inch, 1.0 * inch, 0.45 * inch]))
             story.append(Spacer(1, 0.14 * inch))
 
+            from xml.sax.saxutils import escape as _xml_escape
+
             for idx, r in enumerate(selected, start=1):
                 params = r.get("parameters") or {}
                 econ = params.get("economic_transformation") or {}
                 gov = params.get("governance_regime") or {}
                 align = params.get("alignment_and_control") or {}
-                story.append(Paragraph(f"{idx}. {r.get('title') or 'Untitled'} ({str(r['id'])[:8]})", styles["SubHeading"]))
-                if r.get("summary"):
-                    story.append(Paragraph(str(r["summary"])[:420], styles["Body"]))
+                gen_date = str(r.get("created_at") or "")[:19].replace("T", " ") or "unknown"
+                model_str = f"{r.get('model_name') or 'unspecified'} ({r.get('model_version') or 'unpinned'})"
+                story.append(
+                    Paragraph(
+                        f"{idx}. {_xml_escape(str(r.get('title') or 'Untitled'))} ({str(r['id'])[:8]})",
+                        styles["SubHeading"],
+                    )
+                )
+                story.append(
+                    Paragraph(
+                        f"<b>Model:</b> {_xml_escape(model_str)} | "
+                        f"<b>Generated:</b> {_xml_escape(gen_date)} | "
+                        f"<b>Method:</b> {_xml_escape(str(r.get('generation_method') or ''))} | "
+                        f"<b>Seed:</b> {r.get('random_seed')}",
+                        styles["Caption"],
+                    )
+                )
                 story.append(
                     Paragraph(
                         f"Productivity: {econ.get('productivity_multiplier', 'n/a')} | "
@@ -1053,6 +1079,56 @@ def generate_scenarios_report(
                         styles["Caption"],
                     )
                 )
+                if r.get("summary"):
+                    story.append(Paragraph(f"<b>Executive Summary:</b> {_xml_escape(str(r['summary']))}", styles["Body"]))
+
+                arcs = r.get("narrative_arcs") or {}
+                if isinstance(arcs, dict) and any(arcs.values()):
+                    story.append(Paragraph("<b>Narrative Arcs:</b>", styles["Body"]))
+                    for arc_key in ("catalyst", "acceleration", "inflection_point", "stabilization"):
+                        if arcs.get(arc_key):
+                            story.append(
+                                Paragraph(
+                                    f"• <b>{arc_key.replace('_', ' ').title()}:</b> {_xml_escape(str(arcs[arc_key]))}",
+                                    styles["Caption"],
+                                )
+                            )
+                elif r.get("narrative"):
+                    story.append(Paragraph(f"<b>Narrative:</b> {_xml_escape(str(r['narrative']))}", styles["Body"]))
+
+                imps = r.get("implications") or {}
+                if isinstance(imps, dict) and any(imps.values()):
+                    story.append(Paragraph("<b>Implications:</b>", styles["Body"]))
+                    for imp_key in ("economic", "geopolitical", "societal", "alignment"):
+                        if imps.get(imp_key):
+                            story.append(
+                                Paragraph(
+                                    f"• <b>{imp_key.title()}:</b> {_xml_escape(str(imps[imp_key]))}",
+                                    styles["Caption"],
+                                )
+                            )
+
+                wcs = r.get("wildcards") or []
+                if wcs:
+                    wc_text = "; ".join(_xml_escape(str(w)) for w in wcs)
+                    story.append(Paragraph(f"<b>Wildcards:</b> {wc_text}", styles["Body"]))
+
+                linked = r.get("linked_signals") or []
+                if linked:
+                    story.append(Paragraph(f"<b>Linked Signals (n={len(linked)}):</b>", styles["Body"]))
+                    for sig in linked:
+                        rel_desc = f" — {sig.get('relationship_description')}" if sig.get("relationship_description") else ""
+                        story.append(
+                            Paragraph(
+                                f"• [{_xml_escape(str(sig.get('source_name') or 'unknown'))} | "
+                                f"{_xml_escape(str(sig.get('classification') or 'unclassified'))}] "
+                                f"{_xml_escape(str(sig.get('title') or ''))}{_xml_escape(rel_desc)}",
+                                styles["Caption"],
+                            )
+                        )
+                else:
+                    story.append(Paragraph("<b>Linked Signals:</b> none (speculative / unlinked)", styles["Caption"]))
+                story.append(Spacer(1, 0.1 * inch))
         else:
             story.append(Paragraph("No scenarios matched the specified parameter filters.", styles["Body"]))
 
