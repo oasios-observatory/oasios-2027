@@ -1,0 +1,25 @@
+# OASIOS Signpost Definitions (TEMPLATE — HUMAN AUTHORSHIP REQUIRED)
+# Signposts without a named human `defined_by`, a `rationale`, and an `active` `hypothesis_id`
+# are saved as `draft` and are NOT evaluated.
+
+archetypes:
+  archetype_0: "Gradual | moderate_years | oligopoly | industry_self_regulation"
+  archetype_1: "Medium-Horizon | moderate_years | oligopoly | national_licensing"
+  archetype_2: "Gradual | hard_months | competitive_ecosystem | laissez_faire"
+  archetype_3: "Medium-Horizon | acute_days | decentralized_mesh | industry_self_regulation"
+  archetype_4: "Gradual | moderate_years | oligopoly | international_treaty"
+
+# Clearly marked example signpost (kept as draft until linked to a human-activated hypothesis)
+signposts:
+  - signpost_key: "example_regulatory_acts_archetype_1"
+    archetype_id: "archetype_1"
+    indicator_id: "binding_ai_regulatory_acts_per_month"
+    direction: "supports"
+    condition_type: "threshold"
+    threshold_operator: ">="
+    threshold_value: 2.0
+    rationale: "Example only: sustained binding national/regional acts align with national licensing."
+    hypothesis_id: ""
+    claim_id: ""
+    defined_by: ""
+    status: "example_only_draft"

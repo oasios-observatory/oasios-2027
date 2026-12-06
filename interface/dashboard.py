@@ -22,6 +22,8 @@ from interface import (
     consistency_view,
     indicators_view,
     hypotheses_view,
+    trends_view,
+    signposts_view,
     evolution_view,
     experiment_view,
     governance_view,
@@ -171,6 +173,8 @@ def run_app(db_path: Optional[str] = None) -> None:
             "World Indicators",
             "Hypotheses",
             "Consistency Matrix",
+            "Trends",
+            "Signposts",
             "Source Governance",
         ],
         key="oasios_nav",
@@ -198,6 +202,10 @@ def run_app(db_path: Optional[str] = None) -> None:
             hypotheses_view.render(ctx)
         elif page == "Consistency Matrix":
             consistency_view.render(ctx)
+        elif page == "Trends":
+            trends_view.render(ctx)
+        elif page == "Signposts":
+            signposts_view.render(ctx)
         elif page == "Source Governance":
             governance_view.render(ctx)
         with st.sidebar.expander("PDF Report Export", expanded=False):

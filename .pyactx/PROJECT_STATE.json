@@ -2,7 +2,7 @@
   "metadata": {
     "tool": "pyactx",
     "version": "0.2.0",
-    "generated_at": "2026-12-03T12:46:30.806332+01:00",
+    "generated_at": "2026-12-06T17:59:20.109203+01:00",
     "project_root": "/home/mike/PycharmProjects/PythonProject"
   },
   "files": [
@@ -14,9 +14,9 @@
     },
     {
       "path": "ablation_suite.py",
-      "sha256": "9cbdcd347fe0c61e037eba44d2aa0535d7f694da568e70047f1adc5c88291aa1",
+      "sha256": "cdcc60342cc89ebcee71f0c713f9fcbd265c05705ce920da5ab387bfbd4157a8",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 11958
+      "size_bytes": 12509
     },
     {
       "path": "analysis/__init__.py",
@@ -25,58 +25,142 @@
       "size_bytes": 1722
     },
     {
+      "path": "analysis/adequacy.py",
+      "sha256": "980efe11f1f38410bdeeb0d8ae947cc985251e7ea880d4e20d084aeaa8ecfbb0",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 16663
+    },
+    {
       "path": "analysis/analysis_manager.py",
       "sha256": "7c41a531778d8f50d8c5021b2009513a204c416ef6ef88c074f4fb1d5c8d79bf",
       "implementation_status": "IMPLEMENTED",
       "size_bytes": 6741
     },
     {
-      "path": "analysis/comparative_analysis.py",
-      "sha256": "2451bd7c2923d2082f58f8e47f255e8569f91fadea8b5953254dbd6f30bd945a",
+      "path": "analysis/archetype_analysis.py",
+      "sha256": "6917eeec2c46c4b3d915aa9a09e09e03d4f6ed41a57a1b5fb108de2896729843",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6794
+      "size_bytes": 12638
+    },
+    {
+      "path": "analysis/claim_registry.py",
+      "sha256": "22984bd59a753e89f3dec06d53e54cecbcb35d98bec818c248a8b4e789d03008",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 6365
+    },
+    {
+      "path": "analysis/comparative_analysis.py",
+      "sha256": "8bc1c9d9157fd0ec3bc4cb8cfcc24bcf68f776773b231a5547c6ad1867c41204",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 6961
+    },
+    {
+      "path": "analysis/diversity.py",
+      "sha256": "0876cf334bb0b97923f5763e491b283424d06b3949cd2314fa743f8b69e250fd",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 13884
     },
     {
       "path": "analysis/diversity_analysis.py",
-      "sha256": "cd471ce478658f28551098fcedd73c9a57d91ff18641582141203974a2914a33",
+      "sha256": "687261c4e3cc37a9928823845c21c51975dca2130274513c024939c3c4cbe2f4",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6357
+      "size_bytes": 6429
     },
     {
       "path": "analysis/evidence_analysis.py",
-      "sha256": "129aa69a315e92db815632c6eb72e44d366691f5bf443e03e27b6bdc249b3333",
+      "sha256": "17b46ba73fd0cf22f0d0524ddaae703401be406cbb1b90d7999c055e7add0446",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 10340
+      "size_bytes": 10795
+    },
+    {
+      "path": "analysis/evidence_sensitivity.py",
+      "sha256": "6039b78925fd4c4d182d7e9cd94c372fcab5bc30a878b20c6e2f8d027161276d",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 7481
     },
     {
       "path": "analysis/evolutionary_analysis.py",
-      "sha256": "df7ad64bc27e5518899588620749583170073c7223fb70a805ee8a550739fee1",
+      "sha256": "b4a89a80c8d6e56620fb901beb62e1c7d1dd59298ce30d8e0b0959a3a486a43e",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 14659
+      "size_bytes": 16009
+    },
+    {
+      "path": "analysis/hypothesis_tests.py",
+      "sha256": "531e6525f37f43d5d87ae15c6af1764d1f4c9c71445495f36e4e17e7f7746a9b",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 9060
+    },
+    {
+      "path": "analysis/model_filter.py",
+      "sha256": "1d04cc669be83749da049234897ec8588d536223810309bf7956b126b5e1e9a5",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 2427
     },
     {
       "path": "analysis/novelty_analysis.py",
-      "sha256": "ff0fea1f707cfd1ea5fa2d4420972c3e1e93f38dacebc80a331b55dc0082f362",
+      "sha256": "27554ab41981051bf29f25dc4990136f93b0d7016cbfa5c9c4abf2dede827c09",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 9855
+      "size_bytes": 9942
     },
     {
       "path": "analysis/parameter_analysis.py",
-      "sha256": "d14d09ce77508a4149d564d0c589573f243b9db6f077aba83c45d4271dd13a29",
+      "sha256": "4eaff1c30f6b96966fe0590b83e6e85f22942592eeecb6de2b76788b41b13400",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 10151
+      "size_bytes": 10436
+    },
+    {
+      "path": "analysis/pdf_report.py",
+      "sha256": "35d1e910c2bac9192cd48fd90c490eda9cde6792afb95633c617dcea452a25a8",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 84147
+    },
+    {
+      "path": "analysis/statistical_runner.py",
+      "sha256": "ab6623ed6812d52d8a9300cdd06074cac18f1903a178ab6fe2086ead252c15e0",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 6861
     },
     {
       "path": "audit_scenarios.py",
-      "sha256": "12ed6d3e0c19a8444b568b1d93d920f72a093f767d9ee92c073cc0dbf7cf553d",
+      "sha256": "326598fbd8fb88e949a138e79c0985f058589d404898b56b6cd9fa13d625da7b",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 5874
+      "size_bytes": 6161
+    },
+    {
+      "path": "black.txt",
+      "sha256": "d98aa234e000b9fb196da47e91f5fa1777a6c672c152a225f26b099d84566c8c",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 12636
     },
     {
       "path": "calibrate_validation.py",
-      "sha256": "815f9588cae1fa8e6e607357e8f072807338bd8a8811cf25041611cd8d72eff4",
+      "sha256": "11deaa2be9106f69c4a37ba57100877479c1acc0d333149cb6c9e6f5607a43b2",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 17202
+      "size_bytes": 17870
+    },
+    {
+      "path": "config/adequacy.yaml",
+      "sha256": "df71ca5bce95572ef8a8ccfa9ff4a217d8a7f91c71a3ab52327fcf0154a00fe9",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 394
+    },
+    {
+      "path": "config/claim_registry.json",
+      "sha256": "8fe394f5d50794dfe96c05db83df82a5f275c6bfbc89558c9ae889f57b051108",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 4905
+    },
+    {
+      "path": "config/consistency_matrix.yaml",
+      "sha256": "b536c49d59d7de8078188578fe9af17645957ad37d99d4150282f52928ed95b4",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 22096
+    },
+    {
+      "path": "config/consistency_matrix_template.yaml",
+      "sha256": "0fe14d9daf8df9f27e43d8459d22b4acc69f0c26953e853e0bbd99e389ad160d",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 1074136
     },
     {
       "path": "config/database.json",
@@ -89,6 +173,18 @@
       "sha256": "846adb5248ee794472751b0158aa80b92e9f31557ef2db1ea4e1aecdf6bfede0",
       "implementation_status": "UNKNOWN",
       "size_bytes": 152
+    },
+    {
+      "path": "config/feeds.json",
+      "sha256": "7dd928022e201292e44c280f8d965a833bc22168f45b8d29faa261c762ae5c98",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 6501
+    },
+    {
+      "path": "config/indicators.yaml",
+      "sha256": "75e2ed8d6cc2fc7fe72cd683b3a86c5d0ca88258d74a9a3e99f22fd601237523",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 5538
     },
     {
       "path": "config/logging.json",
@@ -134,9 +230,21 @@
     },
     {
       "path": "config/settings.json",
-      "sha256": "8a01ca144a6329eca693b03890768643393740e239ddf044079a7fb94660f594",
+      "sha256": "6502deb07902b30b67e9437084bf917c85076ff3b4baf1522a7a94225c5a99e0",
       "implementation_status": "UNKNOWN",
-      "size_bytes": 613
+      "size_bytes": 1368
+    },
+    {
+      "path": "config/source_registry.json",
+      "sha256": "949d4fc4a50c79b94d632b744a32c91083bc93f1d1751e612c15bb5b0d8e73ba",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 14386
+    },
+    {
+      "path": "config/sources.yaml",
+      "sha256": "b588eba56dcd33653aa0470e500f0db93af06e5d1b5120391625bf8e04f0b63e",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 12085
     },
     {
       "path": "core/__init__.py",
@@ -146,123 +254,255 @@
     },
     {
       "path": "core/config_manager.py",
-      "sha256": "e2d684d5d3ba9af55b94a12e288c58739a574f7e7cc5a08643227bc70a059904",
+      "sha256": "f90ccbe97dc035b7f3783ae56200758302025e7e11b4eb6195ee26437a5eb9ab",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 15684
+      "size_bytes": 15293
     },
     {
       "path": "core/execution_manager.py",
-      "sha256": "01ebf312a762d39da4ff624d1b7db8bda87e13e835ac35281a4447f1a561a58e",
+      "sha256": "56a79cb22a50177027aea89b6169280e961e44a89365d6633e95d195b5d833a8",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 24280
+      "size_bytes": 36818
     },
     {
       "path": "core/experiment_manager.py",
-      "sha256": "b82239ee91d6358253c4ccf50cd6ca40e44853f2ead4c075c10c1b02ff8448aa",
+      "sha256": "d13b9aaddf71adedf3c8a824ab06c86d0fea9e0285248514878308ae630f29db",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 20319
+      "size_bytes": 19831
+    },
+    {
+      "path": "core/llm_provider.py",
+      "sha256": "350e0972caa84e28458510744c9df04f24e1583bd10b0a9c04dad09654eaf6de",
+      "implementation_status": "PARTIAL",
+      "size_bytes": 11945
     },
     {
       "path": "core/logging_manager.py",
-      "sha256": "1119127febc0ae3ef9a7c4ac5f1172da6df6f93ccf1f5f088174e2ea1271b48d",
+      "sha256": "274cd7426507425570b8965bbe4f1d140f08fb7f2c26966e08066f76ede91ca2",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 16837
+      "size_bytes": 16409
     },
     {
       "path": "core/ollama_client.py",
-      "sha256": "ba934e3ce5c0a04df0a867abd8a3ada899c7f33d54d9e68a9ad21fe4dec1d009",
+      "sha256": "fc73ff0bb5eb449cd4510d8d2bef7ee4bfe887fda914a5d771d7c2e503579a19",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 30147
+      "size_bytes": 29945
     },
     {
       "path": "core/resource_manager.py",
-      "sha256": "ced1c2e2baed7378f0dafdb1fde45c7dce248e94e2c1cdf12a4338712de336b6",
-      "implementation_status": "DOCUMENTED",
-      "size_bytes": 37
+      "sha256": "a9498c596f2e00429baf91bd1c223a5e4a9a0b1a0abd8af283192f02857643fb",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 3745
+    },
+    {
+      "path": "data/claims_seed_template.yaml",
+      "sha256": "8e0b7b86ef1f459fdc55acd32eaa33e0b9333611fcca31e17ef5e7b340ae1470",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 1886
     },
     {
       "path": "database/__init__.py",
-      "sha256": "8d13d0ec680d9b31ac889fdccc0d611eeae3d0f99ea2b6bebdacdeb7c3624dc8",
+      "sha256": "b24003089e7cce7c37019432690075993150e3006aadd2a932567bf03f72e58c",
       "implementation_status": "IMPLEMENTED",
       "size_bytes": 275
     },
     {
       "path": "database/database.py",
-      "sha256": "d7c061abf0a5e735d2e78e48fec20fbe79646a9712e7fde7a4cc80b85b585268",
+      "sha256": "157c12ef24d140ce0793727e70d8aae63d3216b0ade3bcb0b5cba18d9e3bce55",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 9274
+      "size_bytes": 13199
     },
     {
-      "path": "database/repositories/__init__.py",
-      "sha256": "35c474e520f1f1fad2294df537aca21cc4c66b472178b99a0b3fbe4d4a6cfb53",
-      "implementation_status": "IMPLEMENTED",
-      "size_bytes": 260
-    },
-    {
-      "path": "database/repositories/evolution_repository.py",
-      "sha256": "dbad1b192c45ab370e6d00822561d074c18b63fce18d6b84b6605b631aa4b3c1",
-      "implementation_status": "IMPLEMENTED",
-      "size_bytes": 34542
-    },
-    {
-      "path": "database/repositories/experiment_repository.py",
-      "sha256": "d9b6942d9c007e7130bbd903c783004c52a118b8ebc80130ecdb6b80212a3e64",
-      "implementation_status": "IMPLEMENTED",
-      "size_bytes": 13129
-    },
-    {
-      "path": "database/repositories/parameter_repository.py",
-      "sha256": "5c2513ad36f27eb549a93e826865454084260468b1d34990cf5a1c33899223aa",
-      "implementation_status": "IMPLEMENTED",
-      "size_bytes": 14501
-    },
-    {
-      "path": "database/repositories/scenario_repository.py",
-      "sha256": "e02cd47841e482df8d93c0e1c266cd10933436cdf363e1bc06a348200864ed4e",
-      "implementation_status": "IMPLEMENTED",
-      "size_bytes": 31633
-    },
-    {
-      "path": "database/repositories/signal_repository.py",
-      "sha256": "714de29bd37508db64bd42e23c6285af73d61ef7f730ae161977805fda91441f",
-      "implementation_status": "IMPLEMENTED",
-      "size_bytes": 23996
-    },
-    {
-      "path": "database/schema.sql",
+      "path": "database/migrations/001_initial_schema.sql",
       "sha256": "0058dabf070751e23407b0b6591904b44cd7fbb528c9c0ac2717be8e13fa62f0",
       "implementation_status": "UNKNOWN",
       "size_bytes": 10728
     },
     {
+      "path": "database/migrations/002_add_run_checkpoints.sql",
+      "sha256": "8fa14e68093236ffbc192eff99767e938e1f3895e5b489c13536a014df25e0b6",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 561
+    },
+    {
+      "path": "database/migrations/003_fix_scenario_generation_method.sql",
+      "sha256": "e886ecd4b7ddcfc3847b5ede7d14af489542d8b24f183a03e11e5ebb2230ebc8",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 416
+    },
+    {
+      "path": "database/migrations/004_source_registry_and_integrity.sql",
+      "sha256": "44da47fc1dee98f2ccbfadff1049212cb6c1346865f03b8496fe7737884bf276",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 892
+    },
+    {
+      "path": "database/migrations/005_registry_governance_reset.sql",
+      "sha256": "eea650d1cd5afa5f5659aec19a056cdff94a703310caec14874943e91758b3ce",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 1070
+    },
+    {
+      "path": "database/migrations/006_collection_runs_coverage_alerts.sql",
+      "sha256": "844018f061ec34d614798d924715fdc1e87e3c06d62a9ec13d79f76b3a2bef80",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 2498
+    },
+    {
+      "path": "database/migrations/007_forecast_claims_and_resolutions.sql",
+      "sha256": "4a69383024a82fc00a02955fd44e50d2484f26c059a765c695c1684ff4868467",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 3293
+    },
+    {
+      "path": "database/migrations/008_corpus_snapshots.sql",
+      "sha256": "9bb9ecee7396e213f0f4f8efef430211e1aca769e97bb42ce9576cb20c3fdc50",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 1437
+    },
+    {
+      "path": "database/migrations/009_indicators.sql",
+      "sha256": "c002700e7f9927faa47d998cba4abd3a38755d7596c562eca3fa6b6797e5f0a7",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 2998
+    },
+    {
+      "path": "database/migrations/010_indicator_adequacy.sql",
+      "sha256": "b240b692b46f5005aeae0b2247f74f725544bc1464e97b99550d5a896f12bc03",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 2055
+    },
+    {
+      "path": "database/migrations/011_causal_hypotheses.sql",
+      "sha256": "c85573dc95657ce890fe0687ae6c9caa8dba233e6a0876ebc250290caaed2bba",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 3670
+    },
+    {
+      "path": "database/repositories/__init__.py",
+      "sha256": "6eb0efc8e06f022ee99a7280f097fedffc829964093fc2981de289c4e277a0a6",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 762
+    },
+    {
+      "path": "database/repositories/claim_repository.py",
+      "sha256": "b4799df8b86a1d9cf2c316d3747b008265246acfec8565916e7e84bb9df13182",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 17298
+    },
+    {
+      "path": "database/repositories/collection_repository.py",
+      "sha256": "328baf4c3257d8aae0b5100f5558137d241e5b67246805fdf9d6f8a98c7b3ad3",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 11950
+    },
+    {
+      "path": "database/repositories/evolution_repository.py",
+      "sha256": "ac7f66de2ba863ef653a351aea8ad7b00471f7042d5ea32dc6261533ad4e278e",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 33495
+    },
+    {
+      "path": "database/repositories/experiment_repository.py",
+      "sha256": "67617002dab0191a237b28ae25b7704f20d17cb68fb5d26e49e4014a093c7279",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 12733
+    },
+    {
+      "path": "database/repositories/hypothesis_repository.py",
+      "sha256": "5ec2e9d8928ad3d2abc8d72b0ee1a1224337c37eab866d7fb665a2c923c4fe28",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 18527
+    },
+    {
+      "path": "database/repositories/indicator_repository.py",
+      "sha256": "e869cb81bf089ded3a5fa313745c66906c13c0841e85c7aa6eb60b65e8031887",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 20883
+    },
+    {
+      "path": "database/repositories/parameter_repository.py",
+      "sha256": "8546c3f6ebb8b8dcd8f896d7b33e51c983469a261809adcd187996d9de286863",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 14239
+    },
+    {
+      "path": "database/repositories/scenario_repository.py",
+      "sha256": "c9ab77863bfa9689e681b00f70cf2da854809d23046437659e3cad02060508d9",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 30496
+    },
+    {
+      "path": "database/repositories/signal_repository.py",
+      "sha256": "024e9e35c96380e6ac831cbfbbf717958763eae2fcdcc64e23ce2dfe31ac8333",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 24599
+    },
+    {
+      "path": "database/repositories/snapshot_repository.py",
+      "sha256": "c4f5cfa1dcd08c5b2d7cc95495d493daf2b4e1c3e8718dcdeef331c9092f274c",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 16541
+    },
+    {
+      "path": "database/schema.sql",
+      "sha256": "3d1381a555c0f105f58581ffd335b8f5a5ce56e0ef3d43c62daf3eebb3aa04f5",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 11031
+    },
+    {
+      "path": "docs/CLAIMS_PROTOCOL.md",
+      "sha256": "568b57633479ee73bc69904f3d9ef1d66a33fa39cd03b069a4067d108c4a8f5c",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 3650
+    },
+    {
+      "path": "docs/CONNECTOR_TERMS_CHECKLIST.md",
+      "sha256": "54d41d5ea391c6cb47d4c08ab3c869c950a2f3d2d195306efbb342b16484ff67",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 4019
+    },
+    {
+      "path": "docs/HYPOTHESES.md",
+      "sha256": "fd1a0d8fbcfc6719825c05a81008ce435d4b72e7e723f9ca570877aea96f9fe1",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 2350
+    },
+    {
+      "path": "docs/INDICATORS.md",
+      "sha256": "103beaf0833ac97716e0a7cd78f6810b2d32ad5e176180689312682f65131256",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 6208
+    },
+    {
       "path": "docs/OASIOS_CODING_GUIDELINES.md",
-      "sha256": "6ca637a3d0af1cf9fe5cec0904b1ef5f78d6e7c01f69fb52016e4b1c594d1631",
+      "sha256": "5ef09958cff9fc3160be8d1d24db0471951f76069c1136b061d259b7a301bbec",
       "implementation_status": "UNKNOWN",
       "size_bytes": 9966
     },
     {
       "path": "docs/OASIOS_IMPLEMENTATION_STATUS.md",
-      "sha256": "5e8438e611b32c5b926fad8dda086e355646fcb3b113c45a16cc89f9fd25a655",
+      "sha256": "b52e93bc83dae28af771aabca1ad312784caef2e499818375e32849c1537632e",
       "implementation_status": "UNKNOWN",
-      "size_bytes": 18429
-    },
-    {
-      "path": "docs/OASIOS_IMPLEMENTATION_STATUS_OLD.md",
-      "sha256": "1ea8771725eebc8f7ddff9342963668ff519090a6a975387845afc21b755fd1c",
-      "implementation_status": "UNKNOWN",
-      "size_bytes": 79043
+      "size_bytes": 25694
     },
     {
       "path": "docs/OASIOS_PROJECT_CONTEXT.md",
-      "sha256": "4b70da836787c60055de664b721cf379a49f16a146ba02b81facd2b7214c47c8",
+      "sha256": "f0e4ad240b990a7bba7732d591531beaccc25e511d32e11a0266f5f382d6483c",
       "implementation_status": "UNKNOWN",
-      "size_bytes": 33510
+      "size_bytes": 34587
     },
     {
       "path": "docs/OASIOS_PROJECT_STRUCTURE.md",
-      "sha256": "80666e77d9d7bdd4a95ce52f9d6ff16afc4727bfab92c5862eb7fd5f1e633794",
+      "sha256": "912abe5c48aca0988676f31cd5c966155aac8d26a57cfc3f83b0689272b2c5b8",
       "implementation_status": "UNKNOWN",
-      "size_bytes": 40456
+      "size_bytes": 44183
+    },
+    {
+      "path": "docs/STEP19_PROTOCOL.md",
+      "sha256": "42915781ab800734e9bc4ef20f803fb6cde4b7df1136d9e9ee9d50651618ef7e",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 4637
     },
     {
       "path": "docs/architecture.md",
@@ -301,154 +541,178 @@
       "size_bytes": 79
     },
     {
+      "path": "docs/scheduling.md",
+      "sha256": "67182ac5daf9469f49933d025b79d346e9f17e8cd641bbb27ec2617fed92959c",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 1813
+    },
+    {
       "path": "genetic_algorithm/__init__.py",
-      "sha256": "3253af7624b07096cf9c19ee693d92bbdde0749fd48538ba7b6a6525727a8ce1",
+      "sha256": "e7329b49928bfcf0cae1f24ad4cdb55c18be7ef61f35170e20e7e2d57cf13084",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 899
+      "size_bytes": 900
     },
     {
       "path": "genetic_algorithm/crossover.py",
-      "sha256": "ceccebea622074c8fb8437b12f29daa17344360af17d3a9ad3b373187eaa6ed3",
+      "sha256": "9e34a2d07be1232b0a413c90f0e0530f3ccc178f3ee5048f19d147c1979e3355",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 3547
+      "size_bytes": 3640
     },
     {
       "path": "genetic_algorithm/evolution_manager.py",
-      "sha256": "407b9367ea5c084e61bee27bb17bbe49cc9b5f8fded71d50586a447a6484f996",
+      "sha256": "c46ac8c03721031f017db0cd01c69d82e7ecf3e30aca67f7f4c4f486070f59bc",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 8115
+      "size_bytes": 11992
     },
     {
       "path": "genetic_algorithm/fitness.py",
-      "sha256": "bb3ef66cbd7e87667cca59654a9ba6204cee6490bfcee6b0aa8d549afdc4d4a0",
+      "sha256": "4ff6138c3bc9d4b39b546c28c60b1b1dabd7ba7e7b625d3e501b70048866943a",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 7921
+      "size_bytes": 12041
     },
     {
       "path": "genetic_algorithm/mutation.py",
-      "sha256": "4f80aeda8253987af9e00d7d61a361009c66eb4ee5e013da1866a71072af2e3e",
+      "sha256": "0beba6e4bfc280cab2669a7b40a3515baa9f3657d1e1aa4ec3b455fa9a9ca032",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 8692
+      "size_bytes": 8879
     },
     {
       "path": "genetic_algorithm/population.py",
-      "sha256": "483bffca6dd98604a6cfbf182cd577d92a74356b705c29be0e40bafbcafc1da7",
+      "sha256": "83acc2d92206b2d3027bbc71e7883e9acaa8785b9438213f81fa97b1d49559cb",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 4160
+      "size_bytes": 4239
     },
     {
       "path": "genetic_algorithm/selection.py",
-      "sha256": "f379bc0ee9cad5bfc9f8312313e75842f984a4c402976ad91e073600d235b25a",
+      "sha256": "c52ebdf82f9866a776faf91158cd3f0412171aa9b28078da3c3e8b72c0f113c7",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 3364
+      "size_bytes": 4317
     },
     {
       "path": "interface/__init__.py",
-      "sha256": "9791f1757a3fc31069fa9c95359665610ae550a04aeca326e8b513d8ab6790a6",
-      "implementation_status": "DOCUMENTED",
-      "size_bytes": 29
+      "sha256": "c53994df0200ac53c67ad8a9fdd3cc110610b8132dcec4876881b6595c78e69d",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 5288
     },
     {
       "path": "interface/analysis_view.py",
-      "sha256": "5677cd5d05f1b518a7990a91b7267c7e3d33d7f2081f6f23f204a8a7e949e03f",
-      "implementation_status": "DOCUMENTED",
-      "size_bytes": 54
+      "sha256": "47db997b963d860f560b71da7aa2be50e465897280a64e5f4864e74dfc4746ac",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 23414
+    },
+    {
+      "path": "interface/claims_view.py",
+      "sha256": "d5bac475c88bdc671ad5b989f080ce6c021efc429ae41940904736f142b81d05",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 3017
+    },
+    {
+      "path": "interface/consistency_view.py",
+      "sha256": "4eff00a2ea04f7ad1dc670a8168815b8a41d75e56e853dde29d5abc8b764aeea",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 2533
     },
     {
       "path": "interface/dashboard.py",
-      "sha256": "f138f7c160893ebfbcc610e5c1f2a01eaafd65ac9ee9dada99f646b00c965965",
-      "implementation_status": "DOCUMENTED",
-      "size_bytes": 32
+      "sha256": "0f3252e1f3971d301fd7b262a3e04509006363975f8943867ba56c78a95f1651",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 15038
     },
     {
       "path": "interface/evolution_view.py",
-      "sha256": "c7a0fc9d8c0529a5ae3a0187614c198b7a3c05b974a32f1851be632ae63d2209",
-      "implementation_status": "DOCUMENTED",
-      "size_bytes": 43
+      "sha256": "eae6b0fa5e18300c7a4978ecd69843c15f73b5de34d8fdff89ebe2b100790276",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 8241
     },
     {
       "path": "interface/experiment_view.py",
-      "sha256": "748ad52972c10ed141305676414316d3e185aa73a44d04ffc32875d2b3ff9868",
-      "implementation_status": "DOCUMENTED",
-      "size_bytes": 47
+      "sha256": "2da1828d5182a720158ce2e6e64cdc77c444079db8130cdaae4106efb97ce273",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 9090
+    },
+    {
+      "path": "interface/governance_view.py",
+      "sha256": "8e245c61e4814a82608dfc0b1f03773e3de15c157920a3bf5948f92b203f882c",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 9833
+    },
+    {
+      "path": "interface/hypotheses_view.py",
+      "sha256": "a654174cf39b76469c3ab63dbfae642e2ef5bf8f64e11c24cef04b1289ab14e3",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 3211
+    },
+    {
+      "path": "interface/indicators_view.py",
+      "sha256": "e44a8126cdca8cca9b214722fa383ef5a71bf7a5a63841e319541776488281b9",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 4010
     },
     {
       "path": "interface/scenario_view.py",
-      "sha256": "df4760b47fb173c3322df8dd2c7a9cc58faff9024c04e3c521d518b60fe2eee9",
-      "implementation_status": "DOCUMENTED",
-      "size_bytes": 43
+      "sha256": "83140a714e452f2f259e714d3689c1bd30c96f707bbc8709927dfc1b9cb475b9",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 14975
     },
     {
       "path": "interface/signal_view.py",
-      "sha256": "b783faec6b657e42331de540e923e42a9f8756585d97f3a63ca345c5bd5a1e21",
-      "implementation_status": "DOCUMENTED",
-      "size_bytes": 50
+      "sha256": "f27c2af318ca3a122ff25c8c1e914920360c555c630bb00c067cd59225302ecf",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 32514
     },
     {
       "path": "main.py",
-      "sha256": "8b201e90a6e878ebf88996e3060646711ebbef692dc0999df8edd7da3766a4b7",
+      "sha256": "04df44b3f6c2460f8f900b0a9a6234044f65ce61177c5f2c752450fed3d70ae6",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 192
-    },
-    {
-      "path": "oasios_implementation_status.md",
-      "sha256": "9ca1f874848ab6a1581c6c28bc1e940cfe16cbe2c622607a7a9fcbf05631de6f",
-      "implementation_status": "UNKNOWN",
-      "size_bytes": 2416
-    },
-    {
-      "path": "oasios_project_context.md",
-      "sha256": "e68a6c716ed3121539c6459e31def1ea4493bcf37a0a50624985a5f2ca6e78d8",
-      "implementation_status": "UNKNOWN",
-      "size_bytes": 1412
-    },
-    {
-      "path": "oasios_project_structure.md",
-      "sha256": "11469ec2905e08a0d0c4e63aa376c8f7dac5269045d330002cfce3055cb3fadf",
-      "implementation_status": "UNKNOWN",
-      "size_bytes": 1707
+      "size_bytes": 48576
     },
     {
       "path": "parameter_engine/__init__.py",
-      "sha256": "0f62fdf470eff3e3055dddd9b91ecca165721723010d1698a656fbf84d4191a6",
+      "sha256": "6bffb27645cf708d39b5b4767b60725f053107c4d64781a10e610605ae7268e6",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 732
+      "size_bytes": 733
+    },
+    {
+      "path": "parameter_engine/consistency_matrix.py",
+      "sha256": "7b3942f5c809f0a0738ebde9d80251585c5b674915eac5dda28c566800dbc240",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 16466
     },
     {
       "path": "parameter_engine/evidence_generator.py",
-      "sha256": "5b6e01854cacaf4bcfc9b9eab11c32f54e4d6127852ca9ab44bc96ca17fa2116",
+      "sha256": "d646c7efd7af7b5e7e64084f54abbefc9a1c3e7a0922e5ebb4bdd9fa741b4232",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 15407
+      "size_bytes": 24548
     },
     {
       "path": "parameter_engine/genetic_generator.py",
-      "sha256": "6b7c4ccf602a1030860ac0e3e9dad61a8238e455c13734311fd660f72a51be3d",
+      "sha256": "8c7bfe278cd1fe14cf753dfd1e3dcc85774d1f4bffcb778688d4857919cdbf37",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 14822
+      "size_bytes": 15008
     },
     {
       "path": "parameter_engine/parameter_generator.py",
-      "sha256": "f6d0dcb1237393042c516ee08cb1f1356bf0f7cb4a6988d85c576e346ae44568",
+      "sha256": "fe2603267da17c7fcb7ab7bb20419b41f55e270a38c1fc9a6c6eed2b4ff9c58f",
       "implementation_status": "PARTIAL",
-      "size_bytes": 6493
+      "size_bytes": 6494
     },
     {
       "path": "parameter_engine/parameter_mapper.py",
-      "sha256": "52d9b24362b0a7a05d5f7a2ba0ac1f09760b8ddb73b704b919357e438c9346a6",
+      "sha256": "92dcfa2ea109184bac44f478bf873468fdcdb4761e8bbdcb302050852cfbf08c",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 4801
+      "size_bytes": 4762
     },
     {
       "path": "parameter_engine/parameter_validator.py",
-      "sha256": "62463e60334e9fb49464db8590316644b2fe9b3553b294164615f935938df1c3",
+      "sha256": "de2ca28e34159c6d87dfbce81067ba9614573f87a25c02fe89ccb73c69d2e40e",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 10772
+      "size_bytes": 10905
     },
     {
       "path": "parameter_engine/speculative_generator.py",
-      "sha256": "6c24b009a670129657dc3f4e27e496fb03e6450f1aa803dabbcb0e201212bf8f",
+      "sha256": "6c9bb2d13037a37433611f92c1441c6affe7ce23de3f0714dbaa73b740207f58",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 10335
+      "size_bytes": 12804
     },
     {
       "path": "prompts/evidence_interpretation.txt",
@@ -524,27 +788,27 @@
     },
     {
       "path": "pyactx/analysis/__init__.py",
-      "sha256": "8a74131c95439d10d90be250f8832a67917e78dab4d3c9980ca05683a37a1e26",
+      "sha256": "b6253609c8798bc63abc174f65e6b11a3eaadc0b152b077ca27d530b87e5dcf2",
       "implementation_status": "IMPLEMENTED",
       "size_bytes": 461
     },
     {
       "path": "pyactx/analysis/classification.py",
-      "sha256": "fe3fd3f9249e677ae87795b592291e271083a2b8407697ed6a9386676e6679dc",
+      "sha256": "f378cf9979f2ea34815225935dc26ff9b57052466fba25e08d31b6ffeb25a0bd",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 2416
+      "size_bytes": 2408
     },
     {
       "path": "pyactx/analysis/complexity.py",
-      "sha256": "9e5b2fedc55b9ad57bd3fb97150e696131a589a70f9b5b22060852d97df7f1ef",
+      "sha256": "33b7d8fbab234f243a5c01ced8b50882697646ab7240a5aed7eb5710d678b1ef",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 2137
+      "size_bytes": 2121
     },
     {
       "path": "pyactx/analysis/module.py",
-      "sha256": "d2dadbde004735fbb88bcddeb36ae7709a6259d2581ef080c19a25d3e2c9d5b9",
+      "sha256": "d81f09def49831695f0c7db88aa3abd831d0c10ba0a595d0d6a4ca5d668e1463",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6590
+      "size_bytes": 6628
     },
     {
       "path": "pyactx/analysis/stubs.py",
@@ -554,39 +818,39 @@
     },
     {
       "path": "pyactx/analysis/visitors.py",
-      "sha256": "f5474bb895fb6e5f6f4f81c940475e4c7fcf5a86afe684cdb1cb49b7d48b77d5",
+      "sha256": "2679d7c353590ff17f7ac9301402835e1e2f32626c4eedc4012ecc3beb394a78",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 4320
+      "size_bytes": 4327
     },
     {
       "path": "pyactx/cli.py",
-      "sha256": "d3f5914664fa1ef640be4db06238da00373f1a6efebebee2e9e4ae7343e13dce",
+      "sha256": "84fe721672e68c067f00ece8bba37f8faf3a074d61c0caed957f2a3bdcca5e30",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 2003
+      "size_bytes": 1999
     },
     {
       "path": "pyactx/constants.py",
-      "sha256": "cf679f5c4bcff025c07a961251db0a37d1421d12046dbdcad40fe507207304e2",
+      "sha256": "d27b70e31fad028075121668a034b51acd4aa0a8b66dc98d359444a18e3fb5ea",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 870
+      "size_bytes": 958
     },
     {
       "path": "pyactx/deps.py",
-      "sha256": "2aefe94a36cc1bdb2255e134535f7ac1338cde0dce6e64ad9b65fa84111a7481",
+      "sha256": "df6e51d468fd1d911b489ab46ccf76e782f0f1b4c71a838cdbe3ed4443f268da",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 4806
+      "size_bytes": 4893
     },
     {
       "path": "pyactx/inspector.py",
-      "sha256": "dcb15b6f1b4b00983161cd3f3fe9dd6fe9f80a3da469fb97464dd788907d9f39",
+      "sha256": "816342ee174ba08a7eb5968eca15031ae3a2d2b9cd8417dac05fc07cde030fc2",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 11736
+      "size_bytes": 11897
     },
     {
       "path": "pyactx/models.py",
-      "sha256": "7ad17f86fe7d5c95b38b49844a08fcbf3db2612a7245ef6ca0015709fa481e48",
+      "sha256": "965bb26069a176a125908f908476af6a6c997239a075e77900af72da30babc55",
       "implementation_status": "SCAFFOLD",
-      "size_bytes": 902
+      "size_bytes": 897
     },
     {
       "path": "pyactx/pyproject.toml",
@@ -602,9 +866,9 @@
     },
     {
       "path": "pyactx/reports/ai_context.py",
-      "sha256": "f62d3df5c4c2688c59b3e4944de0e3949c1d86f793e110d918361bee38622df8",
+      "sha256": "6044a5f134d3d3172980be79c3e7a97eb900d211c07970b74b69816712f7b1a5",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 5817
+      "size_bytes": 5845
     },
     {
       "path": "pyactx/reports/base.py",
@@ -620,21 +884,27 @@
     },
     {
       "path": "pyactx/reports/project_status.py",
-      "sha256": "820c0e8155dcc52aa9f0a936d2823a1f1675d1236f67b7b3f8b2b79c2a8e0183",
+      "sha256": "113f48da8df7d1e7485eaf7b1abe96a43200a9a99b22c7892fdcb2ac120f2a72",
       "implementation_status": "PARTIAL",
-      "size_bytes": 7654
+      "size_bytes": 7978
     },
     {
       "path": "pyactx/scan.py",
-      "sha256": "b621be727ded1e11b2106fa7b7811754ae5f52b30dce4ffb4d7686b62317b42d",
+      "sha256": "ce15925000d0cf25335bc414a0a78fe0ac22595dd6c7a7181cc36c6113104819",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 4734
+      "size_bytes": 4810
     },
     {
       "path": "pyproject.toml",
-      "sha256": "71d89cfc6d5216ee55561e9f9212cab59a6d0ed80a2cf0366925f111842036cc",
+      "sha256": "01e24d4b7fcb333d1e3a959665cf61b5742b65bbf79950962dc0db3aa78f70ac",
       "implementation_status": "UNKNOWN",
-      "size_bytes": 696
+      "size_bytes": 1099
+    },
+    {
+      "path": "pytest.txt",
+      "sha256": "88cd6f07d4458a77aefca3abad1e9ea18f520dd0069b0295705b4e8233b96fd9",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 4633
     },
     {
       "path": "reports/validation_calibration_20261121T214014Z.json",
@@ -697,166 +967,268 @@
       "size_bytes": 2561
     },
     {
+      "path": "requirements-lock.txt",
+      "sha256": "f702b33b4173292beb215ab2b6eec0eb262146f0218d83e05ab212c820fb2de2",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 338
+    },
+    {
       "path": "requirements.txt",
       "sha256": "091182bbf6fe7c538fb928c3d563f88385f5c4f8e453b619ddf895547c97ca18",
       "implementation_status": "UNKNOWN",
       "size_bytes": 79
     },
     {
+      "path": "ruff.txt",
+      "sha256": "2f02039f0e9efe998a12e1a4e5ecea970d1b0adde4abdd3cfd00a1f5b884ac73",
+      "implementation_status": "UNKNOWN",
+      "size_bytes": 270
+    },
+    {
       "path": "run_experiment.py",
-      "sha256": "7e122a41a988c66879dd849bcf51603c319c6f958d3f555e00b52c8ed31aa137",
+      "sha256": "db731d8305d6cb293a28bee433199aa084c03dc3855f3071ea4b8a250efebf07",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 7999
+      "size_bytes": 8531
     },
     {
       "path": "scenario_engine/__init__.py",
-      "sha256": "b5e1fd07962657afb773560cad274dc0249c71ea9687a90a042bd82e2d5cac76",
+      "sha256": "0c8ebfc3f37f35eff44380fc5c206c198dc8044034b66d170c80a336fd41085e",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 890
+      "size_bytes": 929
     },
     {
       "path": "scenario_engine/information_extractor.py",
-      "sha256": "b9665871b819a7a5804bcb56a2fe13626db49123d9db496e6568254a584c5ee3",
+      "sha256": "e7691364bbd488b826c1e8a0395108b22ed13f1c69140f0da6cb58388aa7c0af",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 978
+      "size_bytes": 4326
     },
     {
       "path": "scenario_engine/narrative_generator.py",
-      "sha256": "667fce8735869cfe62025461e4c8adf6a3ec067d429fc62b6de2bf77c174fc4d",
+      "sha256": "e6b553bb35bfd4d608fe688f12806b4adefcb7c739a21cebc9920cdca0bc773f",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 4500
+      "size_bytes": 5883
     },
     {
       "path": "scenario_engine/provenance_manager.py",
-      "sha256": "76274126cef5a4c00589942884972ba1a2769ddf7b1a12f679ef68ec71749110",
+      "sha256": "2798a58c8dadca5941f7cc71290b3b266dcb2e4edabcbf1a5558121a552ab01c",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 886
+      "size_bytes": 6537
     },
     {
       "path": "scenario_engine/scenario_assembler.py",
-      "sha256": "705bc3ca51f3bcbce5cfbe9fc1446489d1b5f784986749136f51eac58bb0e847",
+      "sha256": "6cfb051b52e79e401fdfe6a0506257e25669608f5651c389847dd97282009a5e",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 867
+      "size_bytes": 868
     },
     {
       "path": "scenario_engine/scenario_corrector.py",
-      "sha256": "9df305dd6f2f1d140dfcdca2b1590b5eba1785c551860d7c77c2085ad53db602",
+      "sha256": "1331b93c64b973ab5a8bda23a709128987e2486a5201ec9f084d56db92d0230e",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 2258
+      "size_bytes": 3104
     },
     {
       "path": "scenario_engine/scenario_generator.py",
-      "sha256": "75607446261e15bb82077fbc0be8fb09f83f88ba5303a0db5d99598c8afe5596",
+      "sha256": "55fbeedbaad0e8664ee47ae3afbddc703e656f80be37e54696467776cbfe5e31",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 9629
+      "size_bytes": 11816
     },
     {
       "path": "scenario_engine/scenario_manager.py",
-      "sha256": "d46f5929e726882a0ee5a91799dbcb1b4137a3ebeea290e9436a44156296559a",
+      "sha256": "ca282dfacdfa2794f434c294c0818e63d812e538baf9560ad5db66f6f5bffdc4",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 1445
+      "size_bytes": 1446
     },
     {
       "path": "select_model.py",
-      "sha256": "21f69d27723cc8a40edc166cdafc7a7625bc109775a5958d18fa5891fb91d427",
+      "sha256": "d94588be0496c2cfa226627614916af3c519a00bbb6302ec6832707d4b47a3e4",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 12322
+      "size_bytes": 12573
     },
     {
       "path": "signal_intelligence/__init__.py",
-      "sha256": "3daaf1f75e4410b4fd809b8c07001e482713cd4faa10cc3c34403b339683ce1c",
+      "sha256": "d218ba5fe7418dcd8bae54a9e0f5d1a40aeec88f209611efb7a7cd117d648b9a",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 1301
+      "size_bytes": 1302
     },
     {
       "path": "signal_intelligence/connectors/__init__.py",
-      "sha256": "2a770854bbbccd475347b223d5c6c399352d618172b72a9af3e9ed56dce66493",
+      "sha256": "7525336ffdac7de106cdf6ce8ab2fdb0c95927a375d87ec4d079ea0d5b633779",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 545
+      "size_bytes": 2874
     },
     {
       "path": "signal_intelligence/connectors/arxiv.py",
-      "sha256": "39b02ce0a1bea7cfd40c391887081c3846dc675af79fd1ea49db96b1fb9de9ea",
+      "sha256": "f14b4a40a8c081d4ca6554810311c68d2972a8b214dda257f1785356f3ca23d8",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6392
+      "size_bytes": 6454
     },
     {
       "path": "signal_intelligence/connectors/base.py",
-      "sha256": "6a468877ccb753e31830d55ffb798517c1ba1d97a2413bc84ebb8c27a97095b6",
+      "sha256": "cf6a7258e9f07d06e2a11803f33e30b197cf00977c4dd2de134ef1aad650f1be",
       "implementation_status": "PARTIAL",
-      "size_bytes": 9781
+      "size_bytes": 9782
+    },
+    {
+      "path": "signal_intelligence/connectors/credibility.py",
+      "sha256": "3167bd26ca9e0ad3cb6e3a650fe8774b207b2d20eb40ad9a358c346d255fefe0",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 19099
+    },
+    {
+      "path": "signal_intelligence/connectors/epoch_ai.py",
+      "sha256": "5b829c7e77935010a0053898d0c538ed1d4ad59024797c982b64f6284b72148f",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 3067
+    },
+    {
+      "path": "signal_intelligence/connectors/extended_sources.py",
+      "sha256": "a0d5179d85a41a6acb2aa6146d4733a5a1a6e8db6bddea151a2ffd28460be97a",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 4605
+    },
+    {
+      "path": "signal_intelligence/connectors/federal_register.py",
+      "sha256": "6a8ccb77e88e0696bea5360a18721b36ae3f9bd1a1a09be2b530e4575cbc13dc",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 2663
     },
     {
       "path": "signal_intelligence/connectors/feeds.py",
-      "sha256": "8168cff6a683ddd14dee09c68dad97a20c81e55aec9b92b7f59bab45a5035640",
+      "sha256": "841b18d63bcd36cbc90499f261e1cb87da4fef84e8fb6402700a4898a2e0ac7d",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 10324
+      "size_bytes": 10439
+    },
+    {
+      "path": "signal_intelligence/connectors/forecasting.py",
+      "sha256": "7b8f624197e82e9afd0dab85e8ae83b88618f5156a7d2bd0b541518ae8279d38",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 4568
     },
     {
       "path": "signal_intelligence/connectors/github.py",
-      "sha256": "8d7821bc03eea543c9dc6b417db1ca8d4f2f62b577cc265ed2be637cde9a88dc",
+      "sha256": "11c02e85234f6dc8eded90ed80f064d7783cf42c32128ce3c34a1d7f34bc4ee7",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 5118
+      "size_bytes": 5180
     },
     {
       "path": "signal_intelligence/connectors/huggingface.py",
-      "sha256": "40341ab6c85c1395e1ea431cdacb84c273f35e6769dee256f9785f56d7c49f1b",
+      "sha256": "afcc4fd0711777acad5b75ca2a225254968f6d0d3064482ad7dc163973878040",
       "implementation_status": "IMPLEMENTED",
       "size_bytes": 4548
     },
     {
-      "path": "signal_intelligence/duplicate_detector.py",
-      "sha256": "1bc7e60c916b03a0dd0373a4a188d969ae28c2a1576200f9d8fd2f9ea28b2d8d",
+      "path": "signal_intelligence/connectors/openalex.py",
+      "sha256": "b35cf8637960877023cbc7e526851d51a2eb2c264a8e58f3973b1355a5f1d7d4",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 5509
+      "size_bytes": 3281
+    },
+    {
+      "path": "signal_intelligence/connectors/public_reports.py",
+      "sha256": "7cf19af4dfe87b6e16b4ba66591165069b1b712d6cdf6b900ce2647f38eda59a",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 3677
+    },
+    {
+      "path": "signal_intelligence/connectors/safe_base.py",
+      "sha256": "6ae45b09f8a881d021d8131a2514242c3e8e80133ffec29dc0128895c916e95d",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 2929
+    },
+    {
+      "path": "signal_intelligence/connectors/sec_edgar.py",
+      "sha256": "1838c84cbdd398426a942101ca4bd1548bd40d1080f457b12b0e0b28ef60a48e",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 3237
+    },
+    {
+      "path": "signal_intelligence/connectors/shared_runtime.py",
+      "sha256": "d465e906bdeb03339df4d8a615c0e04d6003671ecfbe5119d21604017510bb8a",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 2132
+    },
+    {
+      "path": "signal_intelligence/connectors/source_registry.py",
+      "sha256": "37d91e260ec98ae0822bf09e0d7c8682058eb0b93267389a6124a7e65f72976b",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 7941
+    },
+    {
+      "path": "signal_intelligence/connectors/wikipedia_pageviews.py",
+      "sha256": "88792f1f82adbe7205d53747ea6e195670e3799eee53c30accc4a45f89b4a8f7",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 3814
+    },
+    {
+      "path": "signal_intelligence/duplicate_detector.py",
+      "sha256": "f2936e72d64beeddf02ca69530a84028d25a9cd04ae9a73ce6ad0d6795468460",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 5685
+    },
+    {
+      "path": "signal_intelligence/indicator_collector.py",
+      "sha256": "830dfd2f8ba4249a06f22e09846ab1d70d46cc0e78fcfc99d92842ed87d071b1",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 6224
     },
     {
       "path": "signal_intelligence/relevance_scorer.py",
-      "sha256": "49c5dae8724bff991dd5d8a5a0f197d8eb8e7d5bb4e3376e41b95f7c778ea38a",
+      "sha256": "d05d24ee3f37b7e7f03598c0570c798ed123ea693b385452a773511e741a6d3f",
       "implementation_status": "IMPLEMENTED",
       "size_bytes": 5011
     },
     {
-      "path": "signal_intelligence/scraper.py",
-      "sha256": "61c2f1ec738d7e823ffec9f1c659b6b655e53f9b576be32a2ebea29393e2cb70",
+      "path": "signal_intelligence/scheduled_collector.py",
+      "sha256": "eda46ec74cf7249010cd5417a85243fa33e8b4e756b9d483974be7b26540f622",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 7413
+      "size_bytes": 12214
+    },
+    {
+      "path": "signal_intelligence/scraper.py",
+      "sha256": "60f61616fab1fc7d2da63cdb038cc63de342c117065e3680acdfa2724283ddaa",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 7673
     },
     {
       "path": "signal_intelligence/signal_analyzer.py",
-      "sha256": "96d49049f47f362c60fae5ffa858d540ee2e33c5c7ae39feb068887a5b52b1ed",
+      "sha256": "9c18257e16b9daa9e20ceeaf5e69edf1ca60ee144990c35117cb973359c044d5",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 3971
+      "size_bytes": 4153
     },
     {
       "path": "signal_intelligence/signal_classifier.py",
-      "sha256": "038fb94adf458e750f68dabf6f5b7d79321a3f36288352c026b36a5e88f8cb40",
+      "sha256": "b64b1e145e3c63c85aa68ec4da678673c19484827efa859f36bedac37125f5ae",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6478
+      "size_bytes": 11896
     },
     {
       "path": "signal_intelligence/signal_extractor.py",
-      "sha256": "5ba5caad27760deca76c4ae968def6a54a641765c5f767bb6a4e4c29ab7cc7cb",
+      "sha256": "73bda3e2c13da6948ce1aa3ee4d49d24061a6251b3c1ea2488da4b058154687d",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 3491
+      "size_bytes": 3492
     },
     {
       "path": "signal_intelligence/signal_manager.py",
-      "sha256": "e4990aed25683c6f81e54ed432a59b9d3d296acbd7d203d593aef275a17ddddd",
+      "sha256": "81024db0d3aa599486d8fdfed9ec1788a136cb990d3898dd5cbb21ceba13cd38",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 10385
+      "size_bytes": 10912
     },
     {
       "path": "signal_intelligence/signal_normalizer.py",
-      "sha256": "247fb324b2b7369f8935f14c91fb0ea0c2e10e2df0e0788a96412cd3a1144260",
+      "sha256": "7ca34270505bf396eda824a87fcc5ab81701d2cfe1efee345e1ea92958a4e1d4",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 4799
+      "size_bytes": 4948
     },
     {
       "path": "signal_intelligence/trend_detector.py",
-      "sha256": "c4aaaaaca8df1252fc51801124ad4ca590f79f78d5f2875e482dfece1dc07f94",
+      "sha256": "26a8c2ca7c1a2eaa7d8a0f743a12486a12d11b3488168890609d7a9e4670bea8",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 4249
+      "size_bytes": 4531
+    },
+    {
+      "path": "signal_intelligence/weak_signal_analytics.py",
+      "sha256": "5387af985fa82ef821f2b07f05cbde0afba42f9cfcae4d64fc214793fa3742e8",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 10182
     },
     {
       "path": "tests/__init__.py",
@@ -872,195 +1244,309 @@
     },
     {
       "path": "tests/integration/__init__.py",
-      "sha256": "7500c41caba0c7a8804b14855d48054bc3fea5266cba03b7f5ceb19612c080d6",
+      "sha256": "f1cd2848be609e3c927a2c354418cf9476b82a32a2167135692c05d288ba0f98",
       "implementation_status": "DOCUMENTED",
-      "size_bytes": 38
+      "size_bytes": 39
     },
     {
       "path": "tests/integration/test_experiment_parameter_integration.py",
-      "sha256": "b11c208f46ca0ad9d1846022eda59fe47911f8e37d04947c8e173b5e0b08601f",
+      "sha256": "3aa20d99ef9bd4b7f1a0df3d60c2b894177d33508aae2ae41c78b667e65352f2",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 21711
+      "size_bytes": 20791
     },
     {
       "path": "tests/integration/test_full_repository_integration.py",
-      "sha256": "46e705cfd1025499d48b410f8440a4a1428cc1e7759409014749aa28b53a4abd",
+      "sha256": "d7fc6add808f2976aa99e4486a9bba6b637618b05c3d8fa650b72d49d22c6371",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 26919
+      "size_bytes": 27084
     },
     {
       "path": "tests/test_analysis_manager.py",
-      "sha256": "1696efd8e2fe94cf15dd427a74a232edc6de502a6a175b9876579ad845cb4e00",
+      "sha256": "f90905c636e66543495b476b768e75bb63b3021921d3ba26efaf619fdb03ea03",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6557
+      "size_bytes": 6890
+    },
+    {
+      "path": "tests/test_causal_hypotheses.py",
+      "sha256": "6cbd31e9dfeeb618179ae05593145e6aad14dc46df6985c5bb1166e5e1895749",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 14760
+    },
+    {
+      "path": "tests/test_claim_registry.py",
+      "sha256": "3634a5ce63bcf0b91848859e2a51e8217bec84213b0e1ab348eda3ac22bc697e",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 1716
+    },
+    {
+      "path": "tests/test_cli_orchestrator.py",
+      "sha256": "6fc156818a129f30c99434b97b9740329ce815f08f655069cadd4a7cb2be06cb",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 6740
     },
     {
       "path": "tests/test_config_manager.py",
-      "sha256": "2ce488d9f7b80aae622d208935892a093f1f25a9f261b37e056dcad88dc6b1c8",
+      "sha256": "2b3f5db5b030614fc086dcf357bfeb87b58356c04a9dbd772fb6a4b4150fae2b",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 5009
+      "size_bytes": 5104
     },
     {
       "path": "tests/test_connectors.py",
-      "sha256": "8e7a09369020b0adb5b61288f8163611d8e74250ecb6dcf760e56685abe8b636",
+      "sha256": "2f5fec9eaa9c72bbfdb0c8c1c91d062f01a3a6e110be4f3bf153cfd6d0f45117",
       "implementation_status": "IMPLEMENTED",
       "size_bytes": 5418
     },
     {
-      "path": "tests/test_database.py",
-      "sha256": "33d71a93b6b0ac2c3ef759892fd98326ea9232e024acd0624422137971c0fd14",
+      "path": "tests/test_consistency_and_diversity.py",
+      "sha256": "a9e5f032c3d1da0f3cc088bcb37947f6f0c19bd20a6fd17f87c1d88043546b9b",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 7597
+      "size_bytes": 6208
+    },
+    {
+      "path": "tests/test_corpus_snapshots.py",
+      "sha256": "7b2405dd23b4b5742696a0a9ed7df7114bc5e4209d2630d52a46b8d0b0ec200c",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 10451
+    },
+    {
+      "path": "tests/test_data_quality_and_report_fixes.py",
+      "sha256": "37cf01ad57ce34811735c9dac9d3f54f695fff9267ccc43437ae0737ada0ec7c",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 37235
+    },
+    {
+      "path": "tests/test_database.py",
+      "sha256": "e47ed15179e056b113417d6087439c946a594a1a7f7928a876c8c0169e50bc18",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 7578
+    },
+    {
+      "path": "tests/test_deterministic_replay.py",
+      "sha256": "eef83a398e40e38ce4fc02fa3a75ec484fcf7f99a961bb1a4f07ad863e0f44a6",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 5114
     },
     {
       "path": "tests/test_diversity_and_novelty.py",
-      "sha256": "0185acc0b5f0a9c29dc0a29ab57dd771c280e35b37bf2ec4138b84019636d43c",
+      "sha256": "fca9998a0c875b62e4a62b0a849fff7d579805ee5e3778f20029fa8b29d8df62",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6687
+      "size_bytes": 7555
     },
     {
       "path": "tests/test_evidence_analysis.py",
-      "sha256": "9747f0d6b9f0add75d98bae9bf516ab25ab733e4aefe870c80c2d88ffe3726d4",
+      "sha256": "fedcd3a8e40e2382a74ff0b0e8e89527d4e797a8f0146a04856480b6d9cad9ca",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6921
+      "size_bytes": 7695
     },
     {
       "path": "tests/test_evolution_repository.py",
-      "sha256": "8c924d492173f493c6b2013abc03bf42f1aa9e24364b8d4f014f9bd132cf518f",
+      "sha256": "68f63e93a07b13e86451ec22576afec888dcaafc19a2ff4f60aaece678df05a3",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 17281
+      "size_bytes": 16742
     },
     {
       "path": "tests/test_evolutionary_analysis.py",
-      "sha256": "caed83177efe8b766513b6d099734823cab864f0abc1af7100142f40a9fdbe5d",
+      "sha256": "8b5124c5bfebb8368f961c08f88a9af0a5393d3c50bc2e2757437b0e510f999e",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6105
+      "size_bytes": 6943
     },
     {
       "path": "tests/test_experiment_execution.py",
-      "sha256": "afe63535ec196c299fa70252a247e10c7731c135f1df4ca995f73ce6c4cf2f7e",
+      "sha256": "b4781df062b29cb73fdad0e2a8af4962b0c4dd2498359320f5bbdfff303cedad",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 20337
+      "size_bytes": 20698
     },
     {
       "path": "tests/test_experiment_repository.py",
-      "sha256": "a3d02ede3884c20286866b44943cde2cdc22e0f2d0bc99a6accfa65090dcb33a",
+      "sha256": "dbe1d1f45ba8a500a7b28aabd7da0865eb218d84abc37920663b818730d6e12d",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 12012
+      "size_bytes": 11922
     },
     {
       "path": "tests/test_experiments.py",
-      "sha256": "12584d6e1a51746f4722e38c006d96cb225b7eb009852fef3444c252be9f7d33",
+      "sha256": "02f4855cb6440f45e3c533e63fc59949ec4cec1fdc6c1245be8bb34164a7736f",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 15952
+      "size_bytes": 15915
+    },
+    {
+      "path": "tests/test_forecast_claims.py",
+      "sha256": "68e8a7451ac362c39c4376675f20e83f33f523d44fe6be52866832f9b1a21449",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 11870
     },
     {
       "path": "tests/test_genetic_algorithm.py",
-      "sha256": "7825d06fc2b351789ee8029d53e38cca0fae3e5bd2ffda94c273723f60887750",
+      "sha256": "cac551ec2967531eff61dde79bb918b6f5da1438a17c7c500f6b355e65d3ef4a",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 9402
+      "size_bytes": 9513
     },
     {
       "path": "tests/test_genetic_execution.py",
-      "sha256": "d64b3900c4032a133ac89e89667847ed5abea0e51a6df72966b26a3500b1a55e",
+      "sha256": "c82e42cb53cf934bd831219e47c5dd943348cbbe95add176a0881ef81553d0aa",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 11861
+      "size_bytes": 13564
     },
     {
       "path": "tests/test_genetic_pipeline.py",
-      "sha256": "8c0e8f14bb7110c829ba61ef9b37418f9b9cd80cc542cb0a65b4fda40c56a76a",
+      "sha256": "a4148958cfc6fe269047e42a1fec58f37d53a2e7e1d7131e7cafb82e51562f49",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 4695
+      "size_bytes": 4718
+    },
+    {
+      "path": "tests/test_indicator_adequacy.py",
+      "sha256": "a3b7a6d640105126b9680c790b1bd50c0ea86165ca6e2b05a590118d9fbafdae",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 13653
+    },
+    {
+      "path": "tests/test_indicators.py",
+      "sha256": "b3004d27290a17fd8e859bb6f56ba069ad55fff4d82a3715299bfb4d4ec86f06",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 10301
+    },
+    {
+      "path": "tests/test_interface.py",
+      "sha256": "b96517a32598e4ea2cae9a0a3bc0ae61ddd6d113cdbac1de477ae99a6669a0cb",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 19903
+    },
+    {
+      "path": "tests/test_level2_correctness.py",
+      "sha256": "0bae1a0d6c6db6a40230cb47f6c03c2b1db9444eb65ffa43a39cad629f065b70",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 9342
+    },
+    {
+      "path": "tests/test_level3_infrastructure.py",
+      "sha256": "d123410eaf76b2e4588f95ca2fb8b8b19bdd8038a6f1d168d21b765ee6504eeb",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 7980
+    },
+    {
+      "path": "tests/test_level4_analysis.py",
+      "sha256": "6f87beaf09889e755f979b9e2dcd1c54baf62336219c1762caaf791395336032",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 11293
     },
     {
       "path": "tests/test_logging_manager.py",
-      "sha256": "2bbd9618fa835fc153e23d1cfea6505d1ef8ed76cbf873bf33134a088a32be32",
+      "sha256": "5f5fe987e3cf4d6d49e42314877679aa99345411a2045df4635dd5dbbef0ed82",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 9001
+      "size_bytes": 8881
+    },
+    {
+      "path": "tests/test_main_entrypoint.py",
+      "sha256": "fda035eb6bb8eb085147f33bd1a1930b56d5442146a53896e8013568455effa2",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 1456
     },
     {
       "path": "tests/test_narrative_generator.py",
-      "sha256": "9fdc97c0233d7dd844d855e415d7be68fc8940bc86ba02741256022a0738d08a",
+      "sha256": "7d4214948a45f194a8629504a18759f7b7a3ac95fba17aec6eb9a1c5c81eb4cf",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6754
+      "size_bytes": 6755
     },
     {
       "path": "tests/test_ollama_client.py",
-      "sha256": "1d6c85baaed9fb3b6b555308d7153010433cefd7db53efce194deb34b7973aeb",
+      "sha256": "4f30aed37fb2fcacffcbb248a1834eab3f4ada2b3543f987dc7acd53c4c19d66",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 10404
+      "size_bytes": 10420
     },
     {
       "path": "tests/test_parameter_analysis.py",
-      "sha256": "8b7f6e0fb0db4fed4ddeeccd134d446de0c237f52ef961c7691e701e53f3e3c9",
+      "sha256": "6e0a0546311ba1eb548b6b14bd7d4103f7565e0c4d27dc8f8d12c543e1c58e16",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6704
+      "size_bytes": 6970
     },
     {
       "path": "tests/test_parameter_repository.py",
-      "sha256": "47250a83b82e03d8d5c1e5b3901dd81cc676d53aa3c632567762dab549374785",
+      "sha256": "17eafc58c9240aa54115e2e3b2eaa34d1bdf1e8616b50eff9b02e2e331c6d753",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 16648
+      "size_bytes": 16316
     },
     {
       "path": "tests/test_parameters.py",
-      "sha256": "94ce6a915957a4f0248b13eec4c6bef2113e22178881f783b13f67061fa8e352",
+      "sha256": "c70c45d9b282311fa6f46af33536b2cdfbef6f3016ca535b3131fb1713e0fce3",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 13048
+      "size_bytes": 14578
+    },
+    {
+      "path": "tests/test_pdf_report.py",
+      "sha256": "cbae489b93cca57f0904486f3b5a22e80558d3fc0925247e1e9e4009d0525f1e",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 6489
+    },
+    {
+      "path": "tests/test_pinned_step19.py",
+      "sha256": "b93a69d646ddb1810b431fca8b7a3e34bd4891ee503a8a61b77bc76c8cdb8fa9",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 2088
+    },
+    {
+      "path": "tests/test_resource_manager.py",
+      "sha256": "910ae0c547b75093f7f8703f1bb06d7356fbc741d8cb4b51472416c5620d6c88",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 752
     },
     {
       "path": "tests/test_scenario_repository.py",
-      "sha256": "0345cdd6170c58e3e8722790355517ddc0924a2d6098076eef288615cf6498f1",
+      "sha256": "46e8c1771426bdb6e0911a0101cf2abff70e230ec985f14765b9a54fb844b6a4",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 36952
+      "size_bytes": 36714
     },
     {
       "path": "tests/test_scenarios.py",
-      "sha256": "b9bcff577d5c05d1f1a1c49517905a698be3526192d108caac9eaadc66503803",
+      "sha256": "35881295f335729560bbdd61dc959b1b5a8c49ac0224c5d96d7aeb2397521ab2",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 5343
+      "size_bytes": 5296
+    },
+    {
+      "path": "tests/test_scheduled_collection.py",
+      "sha256": "40a5bfbf97b06910d6d323f0b378bf14e9bb5d74d294ab04013035be60c9e778",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 11210
     },
     {
       "path": "tests/test_seed_propagation.py",
-      "sha256": "fd8b3a5ea29aff755be6c3eaa86c7578addc2ab54d944576d09a284a195da1c9",
+      "sha256": "4b27221180c3b07a28bc2f201da7fc4ac6452928b6e95437a1ea4c9b6ec1a735",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 8038
+      "size_bytes": 8098
     },
     {
       "path": "tests/test_select_model.py",
-      "sha256": "17f492a6e2b76861bb4686001c685ea31cf56e20ca56babc260df50352241346",
+      "sha256": "ca6de130e1b48a00d289995a70b177e80d008c22bfd6a448457c590ee7f411f4",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 13167
+      "size_bytes": 13829
     },
     {
       "path": "tests/test_signal_provenance.py",
-      "sha256": "a6b26496464322460cd9508a3f0c0d6061fcf66057abd97bf5d3be761ef355f5",
+      "sha256": "c90ba646ba5a4b51df5f4bac315cd82445337def565f467fb86217cf1c0c2c8a",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 12315
+      "size_bytes": 15681
     },
     {
       "path": "tests/test_signal_repository.py",
-      "sha256": "10d58d95dbe1031ca3ea5be36b60988315817f2d40b4a1102cf4daf29daaf6eb",
+      "sha256": "c9353904f5effcab2771db385a8603e1580d51f0cfb102f08766394b76c3144f",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 21508
+      "size_bytes": 20291
     },
     {
       "path": "tests/test_signals.py",
-      "sha256": "7cebabc64ac15297e5dabb2c50caf6ed1165279b5031032c3d51c7e4b9082091",
+      "sha256": "f4f03c9e2020ba209721314f17dea47eae9d753e59821eebc818800c2efebea0",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 9568
+      "size_bytes": 9788
     },
     {
       "path": "tests/test_streaming.py",
-      "sha256": "4f7c154bccac2a87de2466186f873d7a835402846256c87512e508fbc42bc020",
+      "sha256": "5f12b48f202723bfd61e5737d8b20c9b1342135d176ead25aa2ae6414f13fc69",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 7295
+      "size_bytes": 7425
     },
     {
       "path": "tests/test_validation.py",
-      "sha256": "00df649bd31097f5747a30dd473a820dc6a57133b25f798152399fe547847761",
+      "sha256": "de33936fbba45f531fb65c16dafd6c87644248f6f4010620a8789793edee3a3a",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 53109
+      "size_bytes": 54497
     },
     {
       "path": "tools/__init__.py",
@@ -1069,100 +1555,130 @@
       "size_bytes": 0
     },
     {
-      "path": "tools/cli_orchestrator.py",
-      "sha256": "42d584288ed8db62f9fd35d4b1101be385bd6b8dcd844f853d3dc7d8ef91c368",
+      "path": "tools/backfill_signals.py",
+      "sha256": "82961ca1f94287348fa289397ac1550ea4b15176348e238830f199a4f4b741c7",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 25398
+      "size_bytes": 5828
+    },
+    {
+      "path": "tools/clean_test_data.py",
+      "sha256": "1e30e56dfe8f07dc0554aa7083d5c230104ed27db948f76ec27299da11090a7f",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 5571
+    },
+    {
+      "path": "tools/cli_orchestrator.py",
+      "sha256": "e15831dc9ec6f2a97657b173d25f5e08009e1cf67e9079c70b519ad14c687963",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 36904
     },
     {
       "path": "tools/create_oasios.py",
-      "sha256": "4beff15cee17ac41737c2d2986525c36d07a8f70e3948fec81460005f68d4abc",
+      "sha256": "efc7fec3821d8499721c7b749bf3aa6240e02cb3cd250710a99b09b8f521e4ae",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 35302
+      "size_bytes": 33883
     },
     {
       "path": "tools/evaluate_scenario_depth.py",
-      "sha256": "55f7952714470f40c1dfcf6e9877a61ab9e68fbdbd65e3a17bbfad9bb4d88094",
+      "sha256": "6722dcaf5ff5a84918747bdff4ef8820f1baaef9886d8d39f3b8ce7a508fd4c5",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6205
+      "size_bytes": 6709
+    },
+    {
+      "path": "tools/import_influence_hypotheses.py",
+      "sha256": "85e57d6431089ae7a57f51641a8ba84d20edc9d12df23b2f9d810c921e389fbe",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 6929
     },
     {
       "path": "tools/inspect_evidence_provenance.py",
-      "sha256": "838cf179239587c5ad6ae0be6bba5bd6682dfd0df75f23778d33c46d1ba127dc",
+      "sha256": "cca985349045809b88c10f79e75b60d25152c8c8b03326725a33a6a1972c95a2",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 2864
+      "size_bytes": 4049
+    },
+    {
+      "path": "tools/integrity_report.py",
+      "sha256": "a9eb234bc23f8979057f2dd468fb02da5d872b0045b4321497701a35414b4aa0",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 8881
     },
     {
       "path": "tools/project_inspector.py",
-      "sha256": "0935b8d85842bb4976337caa6553e089d1afdfb6bdd0ccaf3af18f28b1232567",
+      "sha256": "fbcae35f2f553119ff72838b3d7a3b1dc03ac3f8e576d6c16fef349b5a0187b1",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 93461
+      "size_bytes": 92342
     },
     {
       "path": "tools/project_structure_verifier.py",
-      "sha256": "d4ebea23b471e8737578e49a33a3a4e14cb4f826f54b89868ae8728521025b28",
+      "sha256": "0458608263abc5ecf75a911b4b3bce7b927303642acddda7c8b626d462a0f9fe",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 8968
+      "size_bytes": 8717
+    },
+    {
+      "path": "tools/run_pinned_step19.py",
+      "sha256": "d5cb99db84b3e7c42a2cda36c605f2405798e473d35fcb689c1b08afebaaf5de",
+      "implementation_status": "IMPLEMENTED",
+      "size_bytes": 13763
     },
     {
       "path": "validation/__init__.py",
-      "sha256": "29921849ba8a8ba0738c7c1f457ff444dd6d9d6e911eae565b01fea4490788e0",
+      "sha256": "e0f0c2cabfecd7a71949b3d96d307fbb0df1c3b43f66398cd4c9e42d099e8a55",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 701
+      "size_bytes": 702
     },
     {
       "path": "validation/consistency_validator.py",
-      "sha256": "e6c0f86a6fcc5a1692be067452534d7f73ed18a92ac3225e137424ba79fe5aef",
+      "sha256": "b80f477e74dc08d324779eda5f4866bc42eced7b6c0a1628fffabab4ca0f8ad9",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 10247
+      "size_bytes": 13138
     },
     {
       "path": "validation/results.py",
-      "sha256": "f4eb07b38708eefb646406654c2e999ba8ac49b0eace6a5ca7afe43034ddf08e",
+      "sha256": "b8afdba2f1b943d9e525ab833b9f3dc4812942fd0d4db2ef58e6a11d0f352805",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 6065
+      "size_bytes": 6088
     },
     {
       "path": "validation/semantic_validator.py",
-      "sha256": "6014981d830d2c146ca10110525377b805209892a32841a0d08d25369e6de007",
+      "sha256": "34e7c8280c20f30f04fbec853b15cab737133b1d22c5ced62d7db3b26d9460a3",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 11514
+      "size_bytes": 11479
     },
     {
       "path": "validation/structural_validator.py",
-      "sha256": "575b7a4070ae3735c91675cb3d47a63fb6e53a2f4d3e4eeeb775718da094aaf9",
+      "sha256": "cd2b728b60e5ada9cb5e9f7dfbb101988cacfb9d99855ac5b3caa08c92b3db5e",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 4631
+      "size_bytes": 4602
     },
     {
       "path": "validation/validation_manager.py",
-      "sha256": "efedaf390a67a8bd9dccbdf09697ea13a89e655c6b0f84bf9c470570d7638855",
+      "sha256": "70f8e16c742f99f0eb0e37390334b01bd8212b3a76167c604e6c50bdc6c89bd3",
       "implementation_status": "IMPLEMENTED",
-      "size_bytes": 16220
+      "size_bytes": 16406
     }
   ],
   "statistics": {
-    "file_count": 189,
-    "directory_count": 31,
-    "python_file_count": 140,
-    "class_count": 232,
-    "function_count": 459,
-    "method_count": 1120,
-    "stub_function_count": 2,
-    "total_function_definitions": 1612,
-    "dependency_count": 475,
-    "circular_dependency_count": 1,
+    "file_count": 275,
+    "directory_count": 32,
+    "python_file_count": 200,
+    "class_count": 289,
+    "function_count": 769,
+    "method_count": 1290,
+    "stub_function_count": 7,
+    "total_function_definitions": 2110,
+    "dependency_count": 1180,
+    "circular_dependency_count": 2,
     "todo_marker_count": 2
   },
   "implementation": {
-    "python_files": 140,
+    "python_files": 200,
     "empty_python_files": 2,
     "scaffold_files": 1,
-    "documented_files": 11,
-    "partial_files": 3,
-    "implemented_files": 123,
+    "documented_files": 3,
+    "partial_files": 4,
+    "implemented_files": 190,
     "invalid_files": 0,
     "unknown_files": 0,
-    "python_implementation_ratio_percent": 90.0
+    "python_implementation_ratio_percent": 97.0
   }
 }

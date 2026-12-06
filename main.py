@@ -625,6 +625,76 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p_h_test.add_argument("--seed", type=int, default=42, help="Random seed.")
     p_h_test.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    # trends
+    p_trends = sub.add_parser(
+        "trends", help="Run safeguarded trend detection and inspect stored results."
+    )
+    trends_sub = p_trends.add_subparsers(dest="trends_command", required=True)
+
+    p_t_run = trends_sub.add_parser(
+        "run",
+        help="Run trend detection across world indicators, coverage-adjusted signals, and Tool Health.",
+    )
+    p_t_run.add_argument(
+        "--min-length", type=int, default=20, help="Minimum series length."
+    )
+    p_t_run.add_argument(
+        "--alpha", type=float, default=0.05, help="Significance level."
+    )
+    p_t_run.add_argument(
+        "--null-runs", type=int, default=200, help="Permutation null runs."
+    )
+    p_t_run.add_argument("--seed", type=int, default=42, help="Random seed.")
+    p_t_run.add_argument(
+        "--snapshot", dest="snapshot_id", default=None, help="Optional snapshot ID."
+    )
+    p_t_run.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_t_list = trends_sub.add_parser(
+        "list", help="List persisted trend detection results."
+    )
+    p_t_list.add_argument(
+        "--scope",
+        default="all",
+        choices=["all", "world_indicator", "world_coverage_signal", "tool_health"],
+    )
+    p_t_list.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    # signposts
+    p_sp = sub.add_parser(
+        "signposts",
+        help="Manage signposts and compute per-archetype indicator alignment.",
+    )
+    sp_sub = p_sp.add_subparsers(dest="signposts_command", required=True)
+
+    p_sp_list = sp_sub.add_parser("list", help="List registered signposts.")
+    p_sp_list.add_argument(
+        "--config-path", default="config/signposts.yaml", help="Signposts YAML path."
+    )
+    p_sp_list.add_argument(
+        "--status",
+        default="all",
+        choices=["all", "draft", "active"],
+        help="Filter status.",
+    )
+    p_sp_list.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_sp_eval = sp_sub.add_parser("evaluate", help="Evaluate all active signposts.")
+    p_sp_eval.add_argument(
+        "--config-path", default="config/signposts.yaml", help="Signposts YAML path."
+    )
+    p_sp_eval.add_argument(
+        "--snapshot", dest="snapshot_id", default=None, help="Optional snapshot ID."
+    )
+    p_sp_eval.add_argument("--seed", type=int, default=42, help="Random seed.")
+    p_sp_eval.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_sp_align = sp_sub.add_parser(
+        "alignment", help="Show per-archetype indicator alignment summary."
+    )
+    p_sp_align.add_argument(
+        "--include-non-discriminating", action="store_true", default=False
+    )
+    p_sp_align.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
     return parser
 
@@ -1209,6 +1279,80 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                         {"count": len(results), "tests": results}, indent=2, default=str
                     )
                 )
+                return 0
+        finally:
+            ctx.close()
+    if args.command == "trends":
+        from analysis.trend_detection import run_trend_detection
+
+        ctx = open_services(
+            db_path=args.db_path,
+            with_ollama=False,
+            snapshot_id=getattr(args, "snapshot_id", None),
+        )
+        try:
+            if args.trends_command == "run":
+                res = run_trend_detection(
+                    indicator_repository=ctx.indicators,
+                    collection_repository=ctx.collection,
+                    trend_repository=ctx.trends,
+                    min_length=args.min_length,
+                    alpha=args.alpha,
+                    n_null=args.null_runs,
+                    seed=args.seed,
+                    snapshot_id=args.snapshot_id,
+                )
+                print(json.dumps(res, indent=2, default=str))
+                return 0
+            if args.trends_command == "list":
+                rows = ctx.trends.list_trend_results(scope=args.scope)
+                print(
+                    json.dumps(
+                        {"count": len(rows), "trends": rows}, indent=2, default=str
+                    )
+                )
+                return 0
+        finally:
+            ctx.close()
+    if args.command == "signposts":
+        from analysis.signpost_evaluator import (
+            compute_alignment_summary,
+            evaluate_all_signposts,
+        )
+
+        ctx = open_services(
+            db_path=args.db_path,
+            with_ollama=False,
+            snapshot_id=getattr(args, "snapshot_id", None),
+        )
+        try:
+            if args.signposts_command == "list":
+                ctx.signposts.sync_from_config(args.config_path)
+                rows = ctx.signposts.list_signposts(status=args.status)
+                print(
+                    json.dumps(
+                        {"count": len(rows), "signposts": rows}, indent=2, default=str
+                    )
+                )
+                return 0
+            if args.signposts_command == "evaluate":
+                ctx.signposts.sync_from_config(args.config_path)
+                res = evaluate_all_signposts(
+                    signpost_repository=ctx.signposts,
+                    indicator_repository=ctx.indicators,
+                    trend_repository=ctx.trends,
+                    signal_repository=ctx.signals,
+                    snapshot_id=args.snapshot_id,
+                    seed=args.seed,
+                )
+                print(json.dumps(res, indent=2, default=str))
+                return 0
+            if args.signposts_command == "alignment":
+                summary = compute_alignment_summary(
+                    signpost_repository=ctx.signposts,
+                    include_non_discriminating=bool(args.include_non_discriminating),
+                )
+                print(json.dumps(summary, indent=2, default=str))
                 return 0
         finally:
             ctx.close()

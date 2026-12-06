@@ -1,0 +1,72 @@
+"""Streamlit view for OASIOS Trend Detection (World Signals separate from Tool Health)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from interface import ServiceContext
+
+
+def load_trends_overview(ctx: ServiceContext) -> dict[str, Any]:
+    """Load latest World Signals trends separately from Tool Health trends."""
+    if not hasattr(ctx, "trends") or ctx.trends is None:
+        return {"world_signals": [], "tool_health": []}
+    all_rows = ctx.trends.list_trend_results(limit=200)
+    world = [
+        r
+        for r in all_rows
+        if r["scope"] in ("world_indicator", "world_coverage_signal")
+    ]
+    tool = [r for r in all_rows if r["scope"] == "tool_health"]
+    return {"world_signals": world, "tool_health": tool}
+
+
+def _format_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "series_id": r["series_id"],
+            "scope": r["scope"],
+            "n": r["n"],
+            "method": r["method"],
+            "slope": r.get("statistic"),
+            "ci_95_conditional": (
+                f"[{r['interval_low']}, {r['interval_high']}] ({r['interval_label']})"
+                if r.get("interval_low") is not None
+                else "n/a"
+            ),
+            "p_adj": r.get("p_value_adjusted"),
+            "survives_correction": r.get("survives_correction"),
+            "adequacy": r.get("adequacy_label") or r.get("adequacy_status") or "n/a",
+            "mdc_value": r.get("mdc_value"),
+            "status_label": r["status_label"],
+            "source_events": len(r.get("source_events") or []),
+        }
+        for r in rows
+    ]
+
+
+def render(ctx: ServiceContext) -> None:
+    """Render the Trends page with World Signals and Tool Health kept separate."""
+    import streamlit as st
+
+    st.header("Trend Detection & Safeguards")
+    st.caption(
+        "All uncertainty intervals are conditional on the model structure. "
+        "Insufficient indicators return 'insufficient data'; changes below MDC are labeled 'below detectable change'."
+    )
+
+    ov = load_trends_overview(ctx)
+
+    st.subheader("World Signals (Indicators & Coverage-Adjusted Signals)")
+    if ov["world_signals"]:
+        st.dataframe(_format_rows(ov["world_signals"]), width="stretch")
+    else:
+        st.info(
+            "No world signal trend evaluations recorded yet. Run `python main.py trends run`."
+        )
+
+    st.subheader("Tool Health (Generator, Fitness & Narrative Theme Trends)")
+    if ov["tool_health"]:
+        st.dataframe(_format_rows(ov["tool_health"]), width="stretch")
+    else:
+        st.info("No tool health trend evaluations recorded yet.")

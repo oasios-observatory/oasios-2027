@@ -59,6 +59,8 @@ REPORT_SECTIONS: tuple[str, ...] = (
     "claims",
     "indicators",
     "hypotheses",
+    "trends",
+    "signposts",
 )
 
 
@@ -1525,6 +1527,282 @@ def _build_hypotheses_section(
         )
 
 
+def _build_trends_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
+    from interface.trends_view import load_trends_overview
+
+    ov = load_trends_overview(ctx)
+    world = ov["world_signals"]
+    tool = ov["tool_health"]
+
+    def _rows_for(items: list[dict[str, Any]]) -> list[list[Any]]:
+        rows: list[list[Any]] = [
+            [
+                "Series",
+                "n",
+                "Method",
+                "Slope (95% CI, conditional)",
+                "Adequacy",
+                "Corr / Status",
+            ]
+        ]
+        for r in items[:25]:
+            ci = (
+                f"{r.get('statistic')} [{r.get('interval_low')}, {r.get('interval_high')}]"
+                if r.get("interval_low") is not None
+                else "n/a"
+            )
+            adeq = str(r.get("adequacy_label") or r.get("adequacy_status") or "n/a")
+            if r.get("mdc_value") is not None:
+                adeq = f"{adeq} (MDC={r['mdc_value']})"
+            status_str = f"{'sig' if r.get('survives_correction') else 'ns'} | {r.get('status_label')}"
+            rows.append(
+                [
+                    Paragraph(str(r.get("series_id") or ""), styles["Cell"]),
+                    str(r.get("n") or 0),
+                    Paragraph(str(r.get("method") or ""), styles["Cell"]),
+                    Paragraph(ci, styles["Cell"]),
+                    Paragraph(adeq, styles["Cell"]),
+                    Paragraph(status_str, styles["Cell"]),
+                ]
+            )
+        return rows
+
+    story.append(
+        Paragraph("10. World Signals: Trend Detection", styles["SectionHeading"])
+    )
+    story.append(
+        Paragraph(
+            f"World indicator and coverage-adjusted signal trends (n={len(world)} rows). "
+            "All intervals are conditional on the model structure.",
+            styles["Body"],
+        )
+    )
+    if world:
+        story.append(
+            _styled_table(
+                _rows_for(world),
+                col_widths=[
+                    1.2 * inch,
+                    0.4 * inch,
+                    1.15 * inch,
+                    1.35 * inch,
+                    1.1 * inch,
+                    1.1 * inch,
+                ],
+            )
+        )
+        if (
+            hasattr(ctx, "trends")
+            and ctx.trends is not None
+            and hasattr(ctx, "collection")
+            and ctx.collection is not None
+        ):
+            try:
+                from analysis.trend_detection import (
+                    build_coverage_adjusted_signal_series,
+                )
+
+                cov_s = build_coverage_adjusted_signal_series(
+                    ctx.trends, ctx.collection, "alignment_safety"
+                )
+                if len(cov_s["weeks"]) >= 2:
+                    fig, ax = plt.subplots(figsize=(6.4, 2.2))
+                    ax.plot(
+                        cov_s["weeks"],
+                        cov_s["values"],
+                        marker="o",
+                        color="#2563eb",
+                        linewidth=1.6,
+                    )
+                    for ev in cov_s["source_events"]:
+                        wk = ev.get("iso_week")
+                        if wk in cov_s["weeks"]:
+                            ax.axvline(
+                                x=cov_s["weeks"].index(wk),
+                                color="#dc2626",
+                                linestyle="--",
+                                linewidth=1.0,
+                            )
+                    ax.set_ylabel("Share")
+                    ax.set_title(
+                        f"Coverage-Adjusted Share: alignment_safety (n={len(cov_s['weeks'])})"
+                    )
+                    _add_chart_block(
+                        story,
+                        styles,
+                        title="Coverage-Adjusted Signal Share (with Source Event Markers)",
+                        description="Dashed red vertical lines mark recorded source_events dates.",
+                        fig=fig,
+                    )
+            except Exception:
+                pass
+    else:
+        story.append(
+            Paragraph(
+                "No world signal trend evaluations recorded yet.", styles["Caption"]
+            )
+        )
+
+    story.append(Spacer(1, 0.14 * inch))
+    story.append(
+        Paragraph(
+            "11. Tool Health: Generator, Fitness & Narrative Trends",
+            styles["SectionHeading"],
+        )
+    )
+    story.append(
+        Paragraph(
+            f"Operational Tool Health trends (n={len(tool)} rows; kept separate from World Signals). "
+            "All intervals are conditional on the model structure.",
+            styles["Body"],
+        )
+    )
+    if tool:
+        story.append(
+            _styled_table(
+                _rows_for(tool),
+                col_widths=[
+                    1.2 * inch,
+                    0.4 * inch,
+                    1.15 * inch,
+                    1.35 * inch,
+                    1.1 * inch,
+                    1.1 * inch,
+                ],
+            )
+        )
+    else:
+        story.append(
+            Paragraph(
+                "No tool health trend evaluations recorded yet.", styles["Caption"]
+            )
+        )
+
+
+def _build_signposts_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
+    from interface.signposts_view import load_signposts_overview
+
+    ov = load_signposts_overview(ctx)
+    archetypes = ov["archetypes"]
+    sps = ov["signposts"]
+    non_disc = ov["non_discriminating_signposts"]
+
+    story.append(
+        Paragraph(
+            "12. Monthly Signposts & Indicator Alignment", styles["SectionHeading"]
+        )
+    )
+    story.append(Paragraph(ov["disclaimer"], styles["Body"]))
+
+    if archetypes:
+        a_rows = [
+            [
+                "Archetype",
+                "Disc. Signposts",
+                "Supp (Trig/Unc/Ins)",
+                "Opp (Trig/Unc/Ins)",
+                "Aligned",
+            ]
+        ]
+        for a in archetypes:
+            a_rows.append(
+                [
+                    Paragraph(str(a["archetype_id"]), styles["Cell"]),
+                    str(a["discriminating_signposts_count"]),
+                    f"{a['supporting_triggered']}/{a['supporting_uncertain']}/{a['supporting_insufficient']}",
+                    f"{a['opposing_triggered']}/{a['opposing_uncertain']}/{a['opposing_insufficient']}",
+                    "Yes" if a["aligned"] else "No",
+                ]
+            )
+        story.append(
+            _styled_table(
+                a_rows,
+                col_widths=[1.7 * inch, 1.0 * inch, 1.4 * inch, 1.4 * inch, 0.8 * inch],
+            )
+        )
+    else:
+        story.append(
+            Paragraph(
+                "No active discriminating signposts evaluated yet.", styles["Caption"]
+            )
+        )
+
+    if sps:
+        story.append(Spacer(1, 0.1 * inch))
+        story.append(
+            Paragraph("Signpost Statuses & Evidence Values", styles["SubHeading"])
+        )
+        s_rows = [
+            ["Key", "Archetype", "Indicator", "Eval Status", "Value [CI]", "Adequacy"]
+        ]
+        for s in sps[:30]:
+            ls = s.get("latest_status") or {}
+            ci_str = (
+                f"{ls.get('evidence_value')} [{ls.get('interval_low')}, {ls.get('interval_high')}]"
+                if ls.get("interval_low") is not None
+                else str(ls.get("evidence_value") or "n/a")
+            )
+            s_rows.append(
+                [
+                    Paragraph(str(s["signpost_key"]), styles["Cell"]),
+                    str(s["archetype_id"]),
+                    Paragraph(str(s["indicator_id"]), styles["Cell"]),
+                    str(ls.get("status") or s["status"]),
+                    Paragraph(ci_str, styles["Cell"]),
+                    str(ls.get("adequacy_label") or ls.get("adequacy_status") or "n/a"),
+                ]
+            )
+        story.append(
+            _styled_table(
+                s_rows,
+                col_widths=[
+                    1.2 * inch,
+                    0.85 * inch,
+                    1.2 * inch,
+                    0.9 * inch,
+                    1.3 * inch,
+                    0.85 * inch,
+                ],
+            )
+        )
+
+    if non_disc:
+        story.append(Spacer(1, 0.1 * inch))
+        story.append(
+            Paragraph(
+                f"Non-Discriminating Signposts (n={len(non_disc)}, excluded from alignment summary)",
+                styles["SubHeading"],
+            )
+        )
+        nd_rows = [["Key", "Archetype", "Indicator", "Direction"]]
+        for s in non_disc[:20]:
+            nd_rows.append(
+                [
+                    Paragraph(str(s["signpost_key"]), styles["Cell"]),
+                    str(s["archetype_id"]),
+                    Paragraph(str(s["indicator_id"]), styles["Cell"]),
+                    str(s["direction"]),
+                ]
+            )
+        story.append(
+            _styled_table(
+                nd_rows, col_widths=[1.8 * inch, 1.2 * inch, 2.3 * inch, 1.0 * inch]
+            )
+        )
+
+
 _SECTION_BUILDERS = {
     "dashboard": _build_dashboard_section,
     "experiments": _build_experiments_section,
@@ -1535,6 +1813,8 @@ _SECTION_BUILDERS = {
     "claims": _build_claims_section,
     "indicators": _build_indicators_section,
     "hypotheses": _build_hypotheses_section,
+    "trends": _build_trends_section,
+    "signposts": _build_signposts_section,
 }
 
 
