@@ -89,7 +89,9 @@ def summarize_numeric(values: list[float]) -> dict[str, Any]:
     clean = [
         float(v)
         for v in values
-        if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
+        if isinstance(v, (int, float))
+        and not isinstance(v, bool)
+        and math.isfinite(float(v))
     ]
     if not clean:
         return {"count": 0}
@@ -118,8 +120,7 @@ def summarize_categorical(values: list[str]) -> dict[str, Any]:
         return {"count": 0, "unique": 0, "mode": None, "distribution": {}}
     counts = Counter(clean)
     distribution = {
-        k: {"count": v, "share": round(v / total, 6)}
-        for k, v in counts.most_common()
+        k: {"count": v, "share": round(v / total, 6)} for k, v in counts.most_common()
     }
     mode_val = counts.most_common(1)[0][0]
     return {
@@ -157,7 +158,9 @@ def load_parameter_records(
     seed_filter = set(seeds) if seeds is not None else None
     exp_filter = set(experiment_ids) if experiment_ids is not None else None
 
-    experiments = experiment_repo.get_all() if hasattr(experiment_repo, "get_all") else []
+    experiments = (
+        experiment_repo.get_all() if hasattr(experiment_repo, "get_all") else []
+    )
     exp_map: dict[str, Any] = {}
     for exp in experiments:
         exp_id = _get_field(exp, "id", "experiment_id")
@@ -175,7 +178,11 @@ def load_parameter_records(
     grouped: dict[str, list[dict[str, Any]]] = {}
     for exp_id, exp in exp_map.items():
         method = _get_field(exp, "generation_method", default="unknown")
-        p_sets = parameter_repo.get_by_experiment(exp_id) if hasattr(parameter_repo, "get_by_experiment") else []
+        p_sets = (
+            parameter_repo.get_by_experiment(exp_id)
+            if hasattr(parameter_repo, "get_by_experiment")
+            else []
+        )
         for ps in p_sets:
             ps_method = _get_field(ps, "generation_method", default=method)
             if ps_method == "genetic" and _is_population_pool_row(ps):
@@ -184,7 +191,12 @@ def load_parameter_records(
             flat = flatten_parameters(raw_params)
             if not flat:
                 continue
-            ps_seed = _get_field(ps, "random_seed", "seed", default=_get_field(exp, "random_seed", "seed"))
+            ps_seed = _get_field(
+                ps,
+                "random_seed",
+                "seed",
+                default=_get_field(exp, "random_seed", "seed"),
+            )
             grouped.setdefault(ps_method, []).append(
                 {
                     "experiment_id": exp_id,
@@ -223,7 +235,9 @@ def compare_parameter_regimes(
         num_series, cat_series = extract_numeric_and_categorical(flat_list)
 
         num_summary = {k: summarize_numeric(v) for k, v in sorted(num_series.items())}
-        cat_summary = {k: summarize_categorical(v) for k, v in sorted(cat_series.items())}
+        cat_summary = {
+            k: summarize_categorical(v) for k, v in sorted(cat_series.items())
+        }
 
         method_numeric_summaries[method] = num_summary
         method_categorical_summaries[method] = cat_summary
@@ -252,7 +266,11 @@ def compare_parameter_regimes(
                     num_deltas[key] = {
                         "mean_delta": round(o_stats["mean"] - b_stats["mean"], 6),
                         "median_delta": round(o_stats["median"] - b_stats["median"], 6),
-                        "iqr_ratio": round(o_stats["iqr"] / b_stats["iqr"], 6) if b_stats["iqr"] > 0 else None,
+                        "iqr_ratio": (
+                            round(o_stats["iqr"] / b_stats["iqr"], 6)
+                            if b_stats["iqr"] > 0
+                            else None
+                        ),
                     }
 
             cat_shifts: dict[str, Any] = {}

@@ -237,11 +237,19 @@ class ParameterMutation:
                 elif field_name in int_specs:
                     low_i, high_i = int_specs[field_name]
                     span_i = max(1, high_i - low_i)
-                    step_i = int(round(active_rng.gauss(0.0, max(1.0, self.sigma * span_i))))
+                    step_i = int(
+                        round(active_rng.gauss(0.0, max(1.0, self.sigma * span_i)))
+                    )
                     current_i = int(section_data[field_name])
-                    section_data[field_name] = min(high_i, max(low_i, current_i + step_i))
+                    section_data[field_name] = min(
+                        high_i, max(low_i, current_i + step_i)
+                    )
                 elif field_name in literal_specs:
-                    options = [opt for opt in literal_specs[field_name] if opt != section_data[field_name]]
+                    options = [
+                        opt
+                        for opt in literal_specs[field_name]
+                        if opt != section_data[field_name]
+                    ]
                     if options:
                         section_data[field_name] = active_rng.choice(options)
 

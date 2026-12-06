@@ -25,11 +25,10 @@ The filesystem is the authoritative source of project structure.
 ============================================================
 """
 
-from pathlib import Path
-from datetime import datetime, timezone
 import argparse
 import sys
-
+from datetime import datetime, timezone
+from pathlib import Path
 
 # ==========================================================
 # PROJECT CONFIGURATION
@@ -61,6 +60,7 @@ ENCODING = "utf-8"
 # ==========================================================
 # PROJECT STRUCTURE GENERATOR
 # ==========================================================
+
 
 class ProjectStructureGenerator:
     """Generates a Markdown project directory tree."""
@@ -122,9 +122,7 @@ class ProjectStructureGenerator:
         try:
 
             entries = [
-                item
-                for item in directory.iterdir()
-                if self.should_include(item)
+                item for item in directory.iterdir() if self.should_include(item)
             ]
 
             entries.sort(
@@ -139,9 +137,7 @@ class ProjectStructureGenerator:
 
             self.stats["errors"] += 1
 
-            return [
-                f"{prefix}[ACCESS ERROR: {error}]"
-            ]
+            return [f"{prefix}[ACCESS ERROR: {error}]"]
 
         for index, item in enumerate(entries):
 
@@ -155,9 +151,7 @@ class ProjectStructureGenerator:
 
             suffix = " [symlink]" if is_symlink else ""
 
-            lines.append(
-                f"{prefix}{connector}{item.name}{suffix}"
-            )
+            lines.append(f"{prefix}{connector}{item.name}{suffix}")
 
             if is_symlink:
 
@@ -173,9 +167,7 @@ class ProjectStructureGenerator:
 
                 if resolved in self.visited:
 
-                    lines.append(
-                        f"{prefix}    [ALREADY VISITED]"
-                    )
+                    lines.append(f"{prefix}    [ALREADY VISITED]")
 
                     continue
 
@@ -217,18 +209,14 @@ class ProjectStructureGenerator:
             *self.make_tree(self.root),
         ]
 
-        generated_at = datetime.now(
-            timezone.utc
-        ).strftime("%Y-%m-%d %H:%M:%S UTC")
+        generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
         return (
             "# OASIOS Project Structure\n\n"
             f"**Project:** {self.root.name}\n\n"
             f"**Generated:** {generated_at}\n\n"
             "## Directory Tree\n\n"
-            "```text\n"
-            + "\n".join(tree)
-            + "\n```\n\n"
+            "```text\n" + "\n".join(tree) + "\n```\n\n"
             "## Statistics\n\n"
             f"- Directories: {self.stats['directories']}\n"
             f"- Files: {self.stats['files']}\n"
@@ -252,9 +240,7 @@ class ProjectStructureGenerator:
 
         if not self.root.is_dir():
 
-            raise NotADirectoryError(
-                f"Project root does not exist: {self.root}"
-            )
+            raise NotADirectoryError(f"Project root does not exist: {self.root}")
 
         if self.output == self.root or self.root not in self.output.parents:
 
@@ -290,6 +276,7 @@ class ProjectStructureGenerator:
 # ==========================================================
 # COMMAND-LINE INTERFACE
 # ==========================================================
+
 
 def main():
 
@@ -336,11 +323,7 @@ def main():
 
     root = args.root.resolve()
 
-    output = (
-        args.output.resolve()
-        if args.output
-        else root / DEFAULT_OUTPUT
-    )
+    output = args.output.resolve() if args.output else root / DEFAULT_OUTPUT
 
     ignored = DEFAULT_IGNORED.union(args.exclude)
 

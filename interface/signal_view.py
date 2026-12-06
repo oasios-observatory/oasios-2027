@@ -40,13 +40,11 @@ from signal_intelligence.connectors import (
     coverage_report_by_source,
 )
 from signal_intelligence.connectors.source_registry import SourceRegistry
-from signal_intelligence.weak_signal_analytics import analyze_weak_signals
 from signal_intelligence.scraper import SignalScraper
 from signal_intelligence.signal_analyzer import SignalAnalyzer
 from signal_intelligence.signal_manager import SignalIntelligenceManager
 from signal_intelligence.trend_detector import TrendDetector
-
-
+from signal_intelligence.weak_signal_analytics import analyze_weak_signals
 
 _DEFAULT_FEEDS_PATH = Path(__file__).resolve().parent.parent / "config" / "feeds.json"
 
@@ -55,10 +53,20 @@ def load_feed_catalog(feeds_path: Optional[Path] = None) -> dict[str, Any]:
     """Load categorized RSS/web feed presets and sources from config/feeds.json."""
     path = Path(feeds_path) if feeds_path is not None else _DEFAULT_FEEDS_PATH
     if not path.exists():
-        return {"category": "AI_AGI_ASI", "description": "", "presets": {"Custom URLs Only": []}, "sources": []}
+        return {
+            "category": "AI_AGI_ASI",
+            "description": "",
+            "presets": {"Custom URLs Only": []},
+            "sources": [],
+        }
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
-        return {"category": "AI_AGI_ASI", "description": "", "presets": {"Custom URLs Only": []}, "sources": []}
+        return {
+            "category": "AI_AGI_ASI",
+            "description": "",
+            "presets": {"Custom URLs Only": []},
+            "sources": [],
+        }
     return data
 
 
@@ -80,7 +88,14 @@ def save_custom_feed(
     sources = list(catalog.get("sources") or [])
     focus_list = [str(f).strip() for f in focus if str(f).strip()]
 
-    existing = next((s for s in sources if s.get("name") == clean_name or s.get("url") == clean_url), None)
+    existing = next(
+        (
+            s
+            for s in sources
+            if s.get("name") == clean_name or s.get("url") == clean_url
+        ),
+        None,
+    )
     entry = {"name": clean_name, "url": clean_url, "focus": focus_list}
     if existing is not None:
         existing.update(entry)
@@ -202,7 +217,8 @@ def load_signals_overview(
                     if sig.get("classification_confidence") is not None
                     else (sig.get("confidence_score") or 0.0)
                 ),
-                "review_status_at_collection": sig.get("review_status_at_collection") or "unreviewed",
+                "review_status_at_collection": sig.get("review_status_at_collection")
+                or "unreviewed",
                 "source_url": sig.get("source_url"),
                 "collected_at": sig.get("collected_at"),
             }
@@ -212,8 +228,7 @@ def load_signals_overview(
     trend_detector = TrendDetector(config=ctx.config)
     analysis_summary = analyzer.analyze(filtered_raw).to_dict()
     trends = [
-        t.to_dict()
-        for t in trend_detector.detect_trends(filtered_raw, max_trends=10)
+        t.to_dict() for t in trend_detector.detect_trends(filtered_raw, max_trends=10)
     ]
 
     weak_analytics = analyze_weak_signals(filtered_raw)
@@ -347,39 +362,120 @@ def run_signal_scrape(
                 max_items=max_items,
             )
         elif source_key == "metr":
-            connector = METRConnector(config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = METRConnector(
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "nist":
-            connector = NISTConnector(config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = NISTConnector(
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "uk_aisi":
-            connector = UKAISIConnector(config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = UKAISIConnector(
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "caisi":
-            connector = CAISIConnector(config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = CAISIConnector(
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "eia":
-            connector = EIAConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = EIAConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "eur_lex":
-            connector = EurLexConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = EurLexConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "oecd_ai":
-            connector = OECDAIConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = OECDAIConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "patentsview":
-            connector = PatentsViewConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = PatentsViewConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "uspto":
-            connector = USPTOConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = USPTOConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "congress_gov":
-            connector = CongressGovConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = CongressGovConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "gdelt":
-            connector = GDELTConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = GDELTConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "openreview":
-            connector = OpenReviewConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = OpenReviewConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "crossref":
-            connector = CrossrefConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = CrossrefConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "stanford_ai_index":
-            connector = StanfordAIIndexConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = StanfordAIIndexConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "usgs":
-            connector = USGSConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = USGSConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "iea":
-            connector = IEAConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = IEAConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         elif source_key == "semantic_scholar":
-            connector = SemanticScholarConnector(default_query=query, config=ctx.config, logger_manager=ctx.logger_manager, max_items=max_items)
+            connector = SemanticScholarConnector(
+                default_query=query,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                max_items=max_items,
+            )
         else:
             raise ValueError(f"Unsupported signal source: {source!r}")
 
@@ -465,11 +561,15 @@ def _render_signal_charts(st: Any, viz: dict[str, Any]) -> None:
     c1, c2 = st.columns(2)
     with c1:
         st.subheader("1. Classification Distribution")
-        st.caption("Counts collected weak signals by domain classification to show which themes dominate the current corpus.")
+        st.caption(
+            "Counts collected weak signals by domain classification to show which themes dominate the current corpus."
+        )
         rows = viz["classification_distribution"]
         if rows:
             if px is not None:
-                fig = px.bar(rows, x="classification", y="count", color="classification")
+                fig = px.bar(
+                    rows, x="classification", y="count", color="classification"
+                )
                 fig.update_layout(showlegend=False, margin=dict(t=10, b=10))
                 st.plotly_chart(fig, width="stretch")
             else:
@@ -479,7 +579,9 @@ def _render_signal_charts(st: Any, viz: dict[str, Any]) -> None:
 
     with c2:
         st.subheader("2. Source Breakdown")
-        st.caption("Shows how many signals came from each connector or feed, helping spot single-source bias.")
+        st.caption(
+            "Shows how many signals came from each connector or feed, helping spot single-source bias."
+        )
         rows = viz["source_breakdown"]
         if rows:
             if px is not None:
@@ -492,7 +594,9 @@ def _render_signal_charts(st: Any, viz: dict[str, Any]) -> None:
             st.info("No source data.")
 
     st.subheader("3. Relevance vs. Classification Confidence")
-    st.caption("Plots signal relevance against rule-based classification confidence by category (not evidence confidence).")
+    st.caption(
+        "Plots signal relevance against rule-based classification confidence by category (not evidence confidence)."
+    )
     scatter_rows = viz["relevance_confidence_scatter"]
     if scatter_rows:
         if px is not None:
@@ -527,7 +631,35 @@ def render(ctx: ServiceContext) -> None:
         with s1:
             scrape_source = st.selectbox(
                 "Source connector",
-                ["github", "arxiv", "huggingface", "feeds", "openalex", "epoch_ai", "federal_register", "sec_edgar", "wikipedia_pageviews", "metr", "nist", "uk_aisi", "caisi", "eia", "eur_lex", "oecd_ai", "patentsview", "uspto", "congress_gov", "gdelt", "openreview", "crossref", "stanford_ai_index", "usgs", "iea", "semantic_scholar", "seed_records"],
+                [
+                    "github",
+                    "arxiv",
+                    "huggingface",
+                    "feeds",
+                    "openalex",
+                    "epoch_ai",
+                    "federal_register",
+                    "sec_edgar",
+                    "wikipedia_pageviews",
+                    "metr",
+                    "nist",
+                    "uk_aisi",
+                    "caisi",
+                    "eia",
+                    "eur_lex",
+                    "oecd_ai",
+                    "patentsview",
+                    "uspto",
+                    "congress_gov",
+                    "gdelt",
+                    "openreview",
+                    "crossref",
+                    "stanford_ai_index",
+                    "usgs",
+                    "iea",
+                    "semantic_scholar",
+                    "seed_records",
+                ],
                 key="scrape_source",
             )
         with s2:
@@ -538,17 +670,25 @@ def render(ctx: ServiceContext) -> None:
             )
         with s3:
             max_items = int(
-                st.number_input("Max items", min_value=1, max_value=50, value=10, key="scrape_max")
+                st.number_input(
+                    "Max items", min_value=1, max_value=50, value=10, key="scrape_max"
+                )
             )
 
         resolved_feed_urls: list[str] = []
         if scrape_source == "feeds":
             catalog = load_feed_catalog()
             if catalog.get("description"):
-                st.caption(f"**{catalog.get('category', 'AI_AGI_ASI')}**: {catalog['description']}")
+                st.caption(
+                    f"**{catalog.get('category', 'AI_AGI_ASI')}**: {catalog['description']}"
+                )
             presets = catalog.get("presets") or {"Custom URLs Only": []}
             preset_names = list(presets.keys())
-            default_preset_idx = preset_names.index("Frontier Labs") if "Frontier Labs" in preset_names else 0
+            default_preset_idx = (
+                preset_names.index("Frontier Labs")
+                if "Frontier Labs" in preset_names
+                else 0
+            )
             selected_preset = st.selectbox(
                 "Topic / Source Preset",
                 preset_names,
@@ -562,7 +702,9 @@ def render(ctx: ServiceContext) -> None:
                 if isinstance(s, dict) and s.get("name")
             }
             all_names = list(source_labels.keys())
-            preset_defaults = [n for n in (presets.get(selected_preset) or []) if n in source_labels]
+            preset_defaults = [
+                n for n in (presets.get(selected_preset) or []) if n in source_labels
+            ]
             selected_names = st.multiselect(
                 "Sources to scrape",
                 options=all_names,
@@ -590,22 +732,32 @@ def render(ctx: ServiceContext) -> None:
             )
 
             with st.container():
-                st.caption("Add a new RSS/Atom/web feed to save it into the preset menu:")
+                st.caption(
+                    "Add a new RSS/Atom/web feed to save it into the preset menu:"
+                )
                 af1, af2, af3 = st.columns([2, 3, 2])
                 with af1:
                     new_feed_name = st.text_input("New feed name", key="new_feed_name")
                 with af2:
                     new_feed_url = st.text_input("New feed URL", key="new_feed_url")
                 with af3:
-                    new_feed_focus = st.text_input("Focus tags (comma-separated)", key="new_feed_focus")
+                    new_feed_focus = st.text_input(
+                        "Focus tags (comma-separated)", key="new_feed_focus"
+                    )
                 if st.button("Add Feed to Presets", key="add_feed_btn"):
                     try:
                         added = save_custom_feed(
                             new_feed_name,
                             new_feed_url,
-                            focus=[t.strip() for t in new_feed_focus.split(",") if t.strip()],
+                            focus=[
+                                t.strip()
+                                for t in new_feed_focus.split(",")
+                                if t.strip()
+                            ],
                         )
-                        st.success(f"Added feed '{added['name']}' ({added['url']}) to config/feeds.json.")
+                        st.success(
+                            f"Added feed '{added['name']}' ({added['url']}) to config/feeds.json."
+                        )
                     except Exception as exc:
                         st.error(f"Could not add feed: {exc}")
 
@@ -679,7 +831,9 @@ def render(ctx: ServiceContext) -> None:
     if trends:
         st.dataframe(trends, width="stretch")
     else:
-        st.info("No recurring trends meet the minimum occurrence threshold for the current filter.")
+        st.info(
+            "No recurring trends meet the minimum occurrence threshold for the current filter."
+        )
 
     wsa = data.get("weak_signal_analytics") or {}
     st.subheader("Weak-Signal Analytics & Topic Rankings")

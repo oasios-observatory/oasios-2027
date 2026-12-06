@@ -84,9 +84,7 @@ class ScenarioGenerator:
         self.logger = self.logger_manager.get_logger("application")
 
         self.schema = self._load_schema()
-        self._json_validator = (
-            Draft7Validator(self.schema) if self.schema else None
-        )
+        self._json_validator = Draft7Validator(self.schema) if self.schema else None
 
         self.validation_manager = (
             validation_manager
@@ -203,7 +201,9 @@ class ScenarioGenerator:
             else spec["prompt_context"]
         )
         rendered_prompt = (
-            raw_rendered if isinstance(raw_rendered, str) else str(spec["prompt_context"])
+            raw_rendered
+            if isinstance(raw_rendered, str)
+            else str(spec["prompt_context"])
         )
         prompt_hash = ProvenanceManager.hash_text(rendered_prompt)
         raw_digest = (
@@ -231,7 +231,8 @@ class ScenarioGenerator:
             ),
             "keep_alive": (
                 raw_ka
-                if isinstance(raw_ka, (int, float, str)) and not isinstance(raw_ka, bool)
+                if isinstance(raw_ka, (int, float, str))
+                and not isinstance(raw_ka, bool)
                 else None
             ),
         }
@@ -253,7 +254,12 @@ class ScenarioGenerator:
 
         narrative_text = "\n\n".join(
             f"{stage.upper()}: {arcs.get(stage, '')}"
-            for stage in ("catalyst", "acceleration", "inflection_point", "stabilization")
+            for stage in (
+                "catalyst",
+                "acceleration",
+                "inflection_point",
+                "stabilization",
+            )
             if arcs.get(stage)
         )
 
@@ -287,9 +293,7 @@ class ScenarioGenerator:
             model_name=self.ollama_client.model,
             model_version=model_digest or "unpinned",
             prompt_version=self._prompt_version(),
-            schema_version=str(
-                self.config.get("experiments.schema_version", "0.1.0")
-            ),
+            schema_version=str(self.config.get("experiments.schema_version", "0.1.0")),
             random_seed=random_seed,
         )
 

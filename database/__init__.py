@@ -4,8 +4,8 @@ OASIOS Database Package.
 
 from database.database import (
     Database,
-    DatabaseError,
     DatabaseConnectionError,
+    DatabaseError,
     DatabaseTransactionError,
 )
 

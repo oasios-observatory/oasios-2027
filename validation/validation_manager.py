@@ -168,7 +168,9 @@ class ValidationManager:
             result.duration_seconds = time.perf_counter() - started
             results.append(result)
 
-        return ValidationReport(iteration=iteration, results=results, correction=correction)
+        return ValidationReport(
+            iteration=iteration, results=results, correction=correction
+        )
 
     # ------------------------------------------------------------------
     # DETERMINISTIC REPAIR
@@ -202,7 +204,11 @@ class ValidationManager:
 
         def change(name: str, after: Any) -> None:
             changes.append(
-                {"field": name, "before": repaired.get(name), "after": copy.deepcopy(after)}
+                {
+                    "field": name,
+                    "before": repaired.get(name),
+                    "after": copy.deepcopy(after),
+                }
             )
             repaired[name] = copy.deepcopy(after)
 
@@ -215,7 +221,10 @@ class ValidationManager:
         profile_ok = (
             isinstance(profile, dict)
             and set(profile) == set(want)
-            and all(profile[k] == want[k] for k in ("mode", "takeoff_speed", "capability_pace"))
+            and all(
+                profile[k] == want[k]
+                for k in ("mode", "takeoff_speed", "capability_pace")
+            )
             and self.consistency.decisiveness_matches(
                 profile["strategic_decisiveness"], want["strategic_decisiveness"]
             )
@@ -308,7 +317,9 @@ class ValidationManager:
                 }
                 corrections.append(correction)
                 current = repaired
-                report = self.validate(current, parameters, metadata, iteration, correction)
+                report = self.validate(
+                    current, parameters, metadata, iteration, correction
+                )
                 reports.append(report)
                 self._log_report(entity, report)
 

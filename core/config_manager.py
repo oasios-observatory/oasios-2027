@@ -20,21 +20,21 @@ Supports:
 - Runtime configuration modification
 - Configuration export
 """
+
 from __future__ import annotations
 
 import json
 import os
-
 from copy import deepcopy
 from pathlib import Path
 from typing import Any, Optional
 
 from dotenv import load_dotenv
 
-
 # =============================================================
 # EXCEPTIONS
 # =============================================================
+
 
 class ConfigurationError(Exception):
     """Raised when configuration loading or validation fails."""
@@ -43,6 +43,7 @@ class ConfigurationError(Exception):
 # =============================================================
 # CONFIGURATION MANAGER
 # =============================================================
+
 
 class ConfigManager:
     """
@@ -59,7 +60,6 @@ class ConfigManager:
             "version": "0.1.0",
             "debug": False,
         },
-
         "ollama": {
             "host": "http://localhost:11434",
             "model": "Gemma3:4b",
@@ -69,13 +69,11 @@ class ConfigManager:
             "top_p": 0.9,
             "context_length": 4096,
         },
-
         "database": {
             "path": "data/oasios.db",
             "timeout": 30,
             "foreign_keys": True,
         },
-
         "logging": {
             "level": "INFO",
             "directory": "logs",
@@ -153,11 +151,7 @@ class ConfigManager:
 
         # Resolve configuration directory.
 
-        self.config_dir = (
-            Path(config_dir)
-            if config_dir
-            else self.root_dir / "config"
-        )
+        self.config_dir = Path(config_dir) if config_dir else self.root_dir / "config"
 
         if not self.config_dir.is_absolute():
             self.config_dir = self.root_dir / self.config_dir
@@ -166,11 +160,7 @@ class ConfigManager:
 
         # Resolve environment file.
 
-        self.env_file = (
-            Path(env_file)
-            if env_file
-            else self.root_dir / ".env"
-        )
+        self.env_file = Path(env_file) if env_file else self.root_dir / ".env"
 
         if not self.env_file.is_absolute():
             self.env_file = self.root_dir / self.env_file
@@ -263,8 +253,7 @@ class ConfigManager:
             except json.JSONDecodeError as exc:
 
                 raise ConfigurationError(
-                    f"Invalid JSON configuration: {file_path}. "
-                    f"Details: {exc}"
+                    f"Invalid JSON configuration: {file_path}. " f"Details: {exc}"
                 ) from exc
 
             except OSError as exc:
@@ -277,8 +266,7 @@ class ConfigManager:
             if not isinstance(data, dict):
 
                 raise ConfigurationError(
-                    f"Configuration file must contain a JSON object: "
-                    f"{file_path}"
+                    f"Configuration file must contain a JSON object: " f"{file_path}"
                 )
 
             namespace = file_path.stem
@@ -373,11 +361,7 @@ class ConfigManager:
             if not env_name.startswith(prefix):
                 continue
 
-            config_path = (
-                env_name[len(prefix):]
-                .lower()
-                .replace("__", ".")
-            )
+            config_path = env_name[len(prefix) :].lower().replace("__", ".")
 
             if not config_path:
                 continue
@@ -434,9 +418,7 @@ class ConfigManager:
 
         if not isinstance(key, str) or not key:
 
-            raise ValueError(
-                "Configuration key must be a non-empty string."
-            )
+            raise ValueError("Configuration key must be a non-empty string.")
 
         current = self._config
 
@@ -466,9 +448,7 @@ class ConfigManager:
 
         if value is None:
 
-            raise ConfigurationError(
-                f"Required configuration value is missing: {key}"
-            )
+            raise ConfigurationError(f"Required configuration value is missing: {key}")
 
         return value
 
@@ -507,9 +487,7 @@ class ConfigManager:
 
         if not isinstance(key, str) or not key:
 
-            raise ValueError(
-                "Configuration key must be a non-empty string."
-            )
+            raise ValueError("Configuration key must be a non-empty string.")
 
         self._set_nested_value(
             key,
@@ -531,9 +509,7 @@ class ConfigManager:
 
         if not all(parts):
 
-            raise ValueError(
-                "Configuration key contains an empty section."
-            )
+            raise ValueError("Configuration key contains an empty section.")
 
         current = self._config
 
@@ -569,9 +545,7 @@ class ConfigManager:
 
             return path.resolve()
 
-        return (
-            self.root_dir / path
-        ).resolve()
+        return (self.root_dir / path).resolve()
 
     def get_path(
         self,
@@ -592,9 +566,7 @@ class ConfigManager:
 
         if not isinstance(value, (str, Path)):
 
-            raise ConfigurationError(
-                f"Configuration value is not a valid path: {key}"
-            )
+            raise ConfigurationError(f"Configuration value is not a valid path: {key}")
 
         return self.resolve_path(value)
 
@@ -627,8 +599,7 @@ class ConfigManager:
         if missing:
 
             raise ConfigurationError(
-                "Missing required configuration values: "
-                + ", ".join(missing)
+                "Missing required configuration values: " + ", ".join(missing)
             )
 
     # =========================================================

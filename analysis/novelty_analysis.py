@@ -7,13 +7,15 @@ import statistics
 from collections import defaultdict
 from typing import Any
 
-from analysis.diversity_analysis import _flatten_grouped_records, _normalize_record_params
+from analysis.diversity_analysis import (
+    _flatten_grouped_records,
+    _normalize_record_params,
+)
 from analysis.parameter_analysis import (
     _get_field,
     extract_numeric_and_categorical,
     load_parameter_records,
 )
-
 
 _SCENARIO_NUMERIC_KEYS = (
     "quality_score",
@@ -73,7 +75,9 @@ def _load_scenarios_by_experiment(scenario_repo: Any) -> dict[str, list[Any]]:
     return grouped
 
 
-def _extract_scenario_features(scenarios: list[Any]) -> tuple[dict[str, list[float]], dict[str, list[str]]]:
+def _extract_scenario_features(
+    scenarios: list[Any],
+) -> tuple[dict[str, list[float]], dict[str, list[str]]]:
     num_vals: dict[str, list[float]] = defaultdict(list)
     cat_vals: dict[str, list[str]] = defaultdict(list)
     for scen in scenarios:
@@ -176,7 +180,9 @@ def score_parameter_novelty(
     scenarios_by_exp = _load_scenarios_by_experiment(scenario_repo)
 
     if reference_method is not None:
-        ref_records = [r for r in records if r.get("generation_method") == reference_method]
+        ref_records = [
+            r for r in records if r.get("generation_method") == reference_method
+        ]
     else:
         ref_records = records
 
@@ -199,7 +205,9 @@ def score_parameter_novelty(
     for rec in records:
         params = _normalize_record_params(rec)
         exp_id = rec.get("experiment_id")
-        exp_scenarios = scenarios_by_exp.get(str(exp_id), []) if exp_id is not None else []
+        exp_scenarios = (
+            scenarios_by_exp.get(str(exp_id), []) if exp_id is not None else []
+        )
 
         z_scores_by_key: dict[str, float] = {}
         for key, (mean_v, sd_v) in num_stats.items():
@@ -268,7 +276,9 @@ def score_parameter_novelty(
 
     by_method: dict[str, list[float]] = defaultdict(list)
     for item in scored_records:
-        by_method[str(item.get("generation_method", "unknown"))].append(item["novelty_score"])
+        by_method[str(item.get("generation_method", "unknown"))].append(
+            item["novelty_score"]
+        )
 
     method_means = {
         m: round(statistics.mean(vals), 6)

@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from database.database import Database
 import main as oasios_main
+from database.database import Database
 
 
 def test_main_health_scrape_analyze(tmp_path):
@@ -35,7 +35,9 @@ def test_main_health_scrape_analyze(tmp_path):
     # 2. scrape seed_records
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        rc = oasios_main.main(["scrape", "--source", "seed_records", "--db-path", str(db_file)])
+        rc = oasios_main.main(
+            ["scrape", "--source", "seed_records", "--db-path", str(db_file)]
+        )
     assert rc == 0
     scrape_out = json.loads(buf.getvalue())
     assert scrape_out["persisted_count"] >= 1

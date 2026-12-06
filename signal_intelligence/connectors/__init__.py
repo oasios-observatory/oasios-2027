@@ -46,7 +46,9 @@ from signal_intelligence.connectors.source_registry import (
     SourceRegistry,
     SourceRegistryEntry,
 )
-from signal_intelligence.connectors.wikipedia_pageviews import WikipediaPageviewsConnector
+from signal_intelligence.connectors.wikipedia_pageviews import (
+    WikipediaPageviewsConnector,
+)
 
 __all__ = [
     "ASI_TAXONOMY_CATEGORIES",

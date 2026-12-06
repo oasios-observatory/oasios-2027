@@ -45,7 +45,9 @@ class SignalNormalizer:
         self.config = config if config is not None else ConfigManager()
         aliases = dict(self.DEFAULT_TYPE_ALIASES)
         if type_aliases:
-            aliases.update({k.lower().strip(): v.strip() for k, v in type_aliases.items()})
+            aliases.update(
+                {k.lower().strip(): v.strip() for k, v in type_aliases.items()}
+            )
         self.type_aliases = aliases
 
     @staticmethod
@@ -60,13 +62,19 @@ class SignalNormalizer:
     @staticmethod
     def normalize_source(source: str) -> str:
         """Normalize source labels into clean lowercase identifiers."""
-        cleaned = unicodedata.normalize("NFKC", str(source or "unknown")).strip().lower()
+        cleaned = (
+            unicodedata.normalize("NFKC", str(source or "unknown")).strip().lower()
+        )
         cleaned = _SLUG_RE.sub("_", cleaned).strip("_")
         return cleaned or "unknown"
 
     def normalize_signal_type(self, signal_type: Optional[str]) -> str:
         """Normalize signal type strings to canonical snake_case tokens."""
-        raw = unicodedata.normalize("NFKC", str(signal_type or "weak_signal")).strip().lower()
+        raw = (
+            unicodedata.normalize("NFKC", str(signal_type or "weak_signal"))
+            .strip()
+            .lower()
+        )
         if raw in self.type_aliases:
             return self.type_aliases[raw]
         slugged = _SLUG_RE.sub("_", raw).strip("_")
@@ -81,7 +89,9 @@ class SignalNormalizer:
         content = self.clean_text(str(signal.get("content") or ""))
 
         if not title and not content:
-            raise SignalNormalizationError("Signal must contain non-empty title or content.")
+            raise SignalNormalizationError(
+                "Signal must contain non-empty title or content."
+            )
 
         if not title:
             title = (content[:117] + "...") if len(content) > 120 else content
@@ -120,6 +130,8 @@ class SignalNormalizer:
 
         return normalized_record
 
-    def normalize_batch(self, signals: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    def normalize_batch(
+        self, signals: Iterable[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
         """Normalize a collection of signal dictionaries."""
         return [self.normalize(sig) for sig in signals]

@@ -25,7 +25,11 @@ def embed_parameters(params: dict[str, Any]) -> dict[str, float]:
     """Build a normalized [0, 1] numeric feature vector from nested scenario parameters."""
     vec: dict[str, float] = {}
     for (sec, field_name), (low, high) in sorted(_DEFAULT_NUMERIC_BOUNDS.items()):
-        raw = (params.get(sec) or {}).get(field_name) if isinstance(params.get(sec), dict) else None
+        raw = (
+            (params.get(sec) or {}).get(field_name)
+            if isinstance(params.get(sec), dict)
+            else None
+        )
         if isinstance(raw, (int, float)) and not isinstance(raw, bool):
             span = high - low
             norm = (float(raw) - low) / span if span > 0 else 0.0
@@ -50,15 +54,20 @@ def _label_archetype(flat_records: Sequence[dict[str, Any]]) -> str:
     ]
     mean_h = sum(horizons) / len(horizons) if horizons else 15.0
     takeoffs = Counter(
-        str(r.get("asi_emergence.takeoff_speed") or "moderate_years") for r in flat_records
+        str(r.get("asi_emergence.takeoff_speed") or "moderate_years")
+        for r in flat_records
     )
     markets = Counter(
-        str(r.get("technological_concentration.market_structure") or "oligopoly") for r in flat_records
+        str(r.get("technological_concentration.market_structure") or "oligopoly")
+        for r in flat_records
     )
     govs = Counter(
-        str(r.get("governance_regime.regulatory_model") or "national_licensing") for r in flat_records
+        str(r.get("governance_regime.regulatory_model") or "national_licensing")
+        for r in flat_records
     )
-    speed_tag = "Fast" if mean_h <= 10 else ("Gradual" if mean_h >= 22 else "Medium-Horizon")
+    speed_tag = (
+        "Fast" if mean_h <= 10 else ("Gradual" if mean_h >= 22 else "Medium-Horizon")
+    )
     return (
         f"{speed_tag} | {takeoffs.most_common(1)[0][0]} | "
         f"{markets.most_common(1)[0][0]} | {govs.most_common(1)[0][0]}"
@@ -73,7 +82,13 @@ def compute_space_coverage(
     """Measure coverage of the parameter possibility space and highlight empty regions."""
     flat_list = [_flatten_params(p) for p in parameter_records]
     horizon_bins = ["1-12y", "13-25y", "26-38y", "39-50y"][:bins]
-    takeoff_cats = ["acute_days", "rapid_months", "moderate_years", "gradual_decades", "soft_multi_decade"]
+    takeoff_cats = [
+        "acute_days",
+        "rapid_months",
+        "moderate_years",
+        "gradual_decades",
+        "soft_multi_decade",
+    ]
 
     occupied: Counter[tuple[str, str]] = Counter()
     for flat in flat_list:
@@ -120,7 +135,11 @@ def underexplored_region_bonus(
     h = flat.get("ai_capability_progression.horizon_years")
     tk = str(flat.get("asi_emergence.takeoff_speed") or "")
     if isinstance(h, (int, float)):
-        hb = "1-12y" if h <= 12 else ("13-25y" if h <= 25 else ("26-38y" if h <= 38 else "39-50y"))
+        hb = (
+            "1-12y"
+            if h <= 12
+            else ("13-25y" if h <= 25 else ("26-38y" if h <= 38 else "39-50y"))
+        )
     else:
         return 0.0
     for reg in empty_regions:
@@ -129,7 +148,9 @@ def underexplored_region_bonus(
     return 0.0
 
 
-def _run_kmeans(items: Sequence[dict[str, Any]], k_val: int, seed: int) -> tuple[list[int], float]:
+def _run_kmeans(
+    items: Sequence[dict[str, Any]], k_val: int, seed: int
+) -> tuple[list[int], float]:
     n = len(items)
     k_eff = max(1, min(k_val, n))
     rng = random.Random(seed)
@@ -138,7 +159,9 @@ def _run_kmeans(items: Sequence[dict[str, Any]], k_val: int, seed: int) -> tuple
     for _ in range(15):
         changed = False
         for idx, it in enumerate(items):
-            best_c = min(range(k_eff), key=lambda c: _euclidean(it["vec"], centroids[c]))
+            best_c = min(
+                range(k_eff), key=lambda c: _euclidean(it["vec"], centroids[c])
+            )
             if assignments[idx] != best_c:
                 assignments[idx] = best_c
                 changed = True
@@ -173,7 +196,9 @@ def _run_kmeans(items: Sequence[dict[str, Any]], k_val: int, seed: int) -> tuple
                 continue
             others = [j for j in range(n) if assignments[j] == c_other]
             if others:
-                dist = sum(_euclidean(items[i]["vec"], items[j]["vec"]) for j in others) / len(others)
+                dist = sum(
+                    _euclidean(items[i]["vec"], items[j]["vec"]) for j in others
+                ) / len(others)
                 if dist < b_i:
                     b_i = dist
         if not math.isfinite(b_i) or max(a_i, b_i) <= 1e-12:
@@ -192,23 +217,31 @@ def analyze_archetypes(
     seed: int = 42,
 ) -> dict[str, Any]:
     """Cluster parameter/scenario records into archetypes and compute space coverage."""
-    pset_by_id = {str(p["id"]): p for p in parameter_sets if isinstance(p, dict) and p.get("id")}
+    pset_by_id = {
+        str(p["id"]): p for p in parameter_sets if isinstance(p, dict) and p.get("id")
+    }
     items: list[dict[str, Any]] = []
 
     for sc in scenarios:
         if not isinstance(sc, dict):
             continue
         p_id = str(sc.get("parameter_set_id") or "")
-        params = (pset_by_id.get(p_id) or {}).get("parameters") or sc.get("structured_data") or {}
+        params = (
+            (pset_by_id.get(p_id) or {}).get("parameters")
+            or sc.get("structured_data")
+            or {}
+        )
         if isinstance(params, dict) and params:
-            items.append({
-                "scenario_id": str(sc.get("id") or ""),
-                "title": sc.get("title") or "Untitled",
-                "generation_method": sc.get("generation_method") or "unknown",
-                "parameters": params,
-                "vec": embed_parameters(params),
-                "flat": _flatten_params(params),
-            })
+            items.append(
+                {
+                    "scenario_id": str(sc.get("id") or ""),
+                    "title": sc.get("title") or "Untitled",
+                    "generation_method": sc.get("generation_method") or "unknown",
+                    "parameters": params,
+                    "vec": embed_parameters(params),
+                    "flat": _flatten_params(params),
+                }
+            )
 
     if not items:
         return {
@@ -273,23 +306,33 @@ def analyze_archetypes(
     points: list[dict[str, Any]] = []
     for cid, members in sorted(clusters.items()):
         label = _label_archetype([m["flat"] for m in members])
-        archetypes.append({
-            "cluster_id": cid,
-            "label": label,
-            "count": len(members),
-            "methods": dict(Counter(m["generation_method"] for m in members)),
-        })
+        archetypes.append(
+            {
+                "cluster_id": cid,
+                "label": label,
+                "count": len(members),
+                "methods": dict(Counter(m["generation_method"] for m in members)),
+            }
+        )
         for m in members:
             flat = m["flat"]
-            points.append({
-                "scenario_id": m["scenario_id"],
-                "title": m["title"],
-                "generation_method": m["generation_method"],
-                "archetype": label,
-                "horizon_years": flat.get("ai_capability_progression.horizon_years", 15),
-                "productivity_multiplier": flat.get("economic_transformation.productivity_multiplier", 3.5),
-                "alignment_maturity": flat.get("alignment_and_control.alignment_maturity", 0.5),
-            })
+            points.append(
+                {
+                    "scenario_id": m["scenario_id"],
+                    "title": m["title"],
+                    "generation_method": m["generation_method"],
+                    "archetype": label,
+                    "horizon_years": flat.get(
+                        "ai_capability_progression.horizon_years", 15
+                    ),
+                    "productivity_multiplier": flat.get(
+                        "economic_transformation.productivity_multiplier", 3.5
+                    ),
+                    "alignment_maturity": flat.get(
+                        "alignment_and_control.alignment_maturity", 0.5
+                    ),
+                }
+            )
 
     notes: list[str] = []
     if best_sil < 0.5:

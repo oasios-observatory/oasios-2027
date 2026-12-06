@@ -24,7 +24,8 @@ Ollama API: GET  /api/tags POST /api/generate
 
 import json
 import time
-from typing import Optional, Any, Union, Callable
+from typing import Any, Callable, Optional, Union
+
 import requests
 from pydantic import BaseModel, ValidationError
 
@@ -123,11 +124,7 @@ class OllamaClient:
         # CONFIGURATION
         # --------------------------------------------------
 
-        self.config = (
-            config
-            if config is not None
-            else ConfigManager()
-        )
+        self.config = config if config is not None else ConfigManager()
 
         self.host = (
             host
@@ -246,10 +243,7 @@ class OllamaClient:
         if not 0 <= self.top_p <= 1:
             raise ValueError("Top_p must be between 0 and 1.")
 
-        if (
-            not isinstance(self.context_length, int)
-            or self.context_length <= 0
-        ):
+        if not isinstance(self.context_length, int) or self.context_length <= 0:
             raise ValueError("Context length must be positive.")
 
         # --------------------------------------------------
@@ -257,14 +251,10 @@ class OllamaClient:
         # --------------------------------------------------
 
         self.logger_manager = (
-            logger_manager
-            if logger_manager is not None
-            else logging_manager
+            logger_manager if logger_manager is not None else logging_manager
         )
 
-        self.logger = self.logger_manager.get_logger(
-            "application"
-        )
+        self.logger = self.logger_manager.get_logger("application")
 
         # --------------------------------------------------
         # HTTP SESSION
@@ -272,9 +262,7 @@ class OllamaClient:
 
         self.session = requests.Session()
 
-        self.session.headers.update({
-            "Content-Type": "application/json"
-        })
+        self.session.headers.update({"Content-Type": "application/json"})
 
         self._closed = False
 
@@ -292,9 +280,7 @@ class OllamaClient:
         """Prevent operations on a closed client."""
 
         if self._closed:
-            raise OllamaClientError(
-                "Ollama client has been closed."
-            )
+            raise OllamaClientError("Ollama client has been closed.")
 
     # ======================================================
     # SERVER CONNECTION
@@ -314,9 +300,7 @@ class OllamaClient:
 
             response.raise_for_status()
 
-            self.logger.info(
-                "Ollama server connection established."
-            )
+            self.logger.info("Ollama server connection established.")
 
             return True
 
@@ -339,8 +323,7 @@ class OllamaClient:
         if not self.check_connection():
 
             raise OllamaConnectionError(
-                f"Cannot connect to Ollama at {self.host}. "
-                "Ensure Ollama is running."
+                f"Cannot connect to Ollama at {self.host}. " "Ensure Ollama is running."
             )
 
     # ======================================================
@@ -366,21 +349,14 @@ class OllamaClient:
             data = response.json()
 
             if not isinstance(data, dict):
-                raise OllamaResponseError(
-                    "Invalid Ollama model response."
-                )
+                raise OllamaResponseError("Invalid Ollama model response.")
 
             models_data = data.get("models", [])
 
             if not isinstance(models_data, list):
-                raise OllamaResponseError(
-                    "Ollama models field must be a list."
-                )
+                raise OllamaResponseError("Ollama models field must be a list.")
 
-            models = [
-                OllamaModel(**model)
-                for model in models_data
-            ]
+            models = [OllamaModel(**model) for model in models_data]
 
             self.logger.info(
                 "Retrieved %d installed Ollama models.",
@@ -417,10 +393,7 @@ class OllamaClient:
 
             models = self.list_models()
 
-            return any(
-                item.name == target_model
-                for item in models
-            )
+            return any(item.name == target_model for item in models)
 
         except OllamaClientError:
 
@@ -464,22 +437,12 @@ class OllamaClient:
         because Ollama expects a 32-bit seed.
         """
 
-        selected_temperature = (
-            self.temperature
-            if temperature is None
-            else temperature
-        )
+        selected_temperature = self.temperature if temperature is None else temperature
 
-        selected_top_p = (
-            self.top_p
-            if top_p is None
-            else top_p
-        )
+        selected_top_p = self.top_p if top_p is None else top_p
 
         selected_context = (
-            self.context_length
-            if context_length is None
-            else context_length
+            self.context_length if context_length is None else context_length
         )
 
         if not isinstance(selected_temperature, (int, float)):
@@ -494,10 +457,7 @@ class OllamaClient:
         if not 0 <= selected_top_p <= 1:
             raise ValueError("Top_p must be between 0 and 1.")
 
-        if (
-            not isinstance(selected_context, int)
-            or selected_context <= 0
-        ):
+        if not isinstance(selected_context, int) or selected_context <= 0:
             raise ValueError("Context length must be positive.")
 
         options = {
@@ -591,9 +551,7 @@ class OllamaClient:
                     final = chunk
 
         if final is None:
-            raise OllamaResponseError(
-                "Ollama returned an incomplete response."
-            )
+            raise OllamaResponseError("Ollama returned an incomplete response.")
 
         return {**final, "response": "".join(pieces)}
 
@@ -624,16 +582,9 @@ class OllamaClient:
 
         endpoint = f"{self.host}/api/generate"
 
-        request_timeout = (
-            timeout
-            if timeout is not None
-            else self.timeout
-        )
+        request_timeout = timeout if timeout is not None else self.timeout
 
-        if (
-            not isinstance(request_timeout, int)
-            or request_timeout <= 0
-        ):
+        if not isinstance(request_timeout, int) or request_timeout <= 0:
             raise ValueError("Request timeout must be positive.")
 
         last_error = None
@@ -676,9 +627,7 @@ class OllamaClient:
                 result = OllamaResponse(**data)
 
                 if not result.done:
-                    raise OllamaResponseError(
-                        "Ollama returned an incomplete response."
-                    )
+                    raise OllamaResponseError("Ollama returned an incomplete response.")
 
                 status = "SUCCESS"
 
@@ -689,9 +638,7 @@ class OllamaClient:
                 last_error = error
 
                 status_code = (
-                    error.response.status_code
-                    if error.response is not None
-                    else None
+                    error.response.status_code if error.response is not None else None
                 )
 
                 self.logger.error(
@@ -702,10 +649,7 @@ class OllamaClient:
                 )
 
                 # Client errors are generally permanent.
-                if (
-                    status_code is not None
-                    and 400 <= status_code < 500
-                ):
+                if status_code is not None and 400 <= status_code < 500:
                     break
 
             except requests.RequestException as error:
@@ -721,9 +665,7 @@ class OllamaClient:
 
             except (ValueError, ValidationError) as error:
 
-                last_error = OllamaResponseError(
-                    f"Invalid Ollama response: {error}"
-                )
+                last_error = OllamaResponseError(f"Invalid Ollama response: {error}")
 
                 break
 
@@ -759,8 +701,7 @@ class OllamaClient:
                 time.sleep(delay)
 
         raise OllamaGenerationError(
-            f"Generation failed after {attempt} attempts: "
-            f"{last_error}"
+            f"Generation failed after {attempt} attempts: " f"{last_error}"
         ) from last_error
 
     # ======================================================
@@ -813,9 +754,7 @@ class OllamaClient:
         generated_text = result.response.strip()
 
         if not generated_text:
-            raise OllamaResponseError(
-                "Ollama returned an empty response."
-            )
+            raise OllamaResponseError("Ollama returned an empty response.")
 
         self.logger.info(
             "Generation completed | MODEL=%s | EXPERIMENT=%s",
@@ -859,9 +798,7 @@ class OllamaClient:
         )
 
         system_prompt = (
-            f"{system_prompt}\n\n{instructions}"
-            if system_prompt
-            else instructions
+            f"{system_prompt}\n\n{instructions}" if system_prompt else instructions
         )
 
         payload = {
@@ -898,9 +835,7 @@ class OllamaClient:
             ) from error
 
         if not isinstance(parsed, dict):
-            raise OllamaResponseError(
-                "Expected a JSON object."
-            )
+            raise OllamaResponseError("Expected a JSON object.")
 
         self.logger.info(
             "JSON generation completed | MODEL=%s | EXPERIMENT=%s",
@@ -961,7 +896,10 @@ class OllamaClient:
             return cache[target]
         try:
             for item in self.list_models():
-                if item.name == target or item.name.split(":")[0] == target.split(":")[0]:
+                if (
+                    item.name == target
+                    or item.name.split(":")[0] == target.split(":")[0]
+                ):
                     if item.digest:
                         cache[target] = str(item.digest)
                         return cache[target]
@@ -972,10 +910,7 @@ class OllamaClient:
     def get_model_names(self) -> list[str]:
         """Return installed model names."""
 
-        return [
-            model.name
-            for model in self.list_models()
-        ]
+        return [model.name for model in self.list_models()]
 
     # ======================================================
     # CLIENT SHUTDOWN
@@ -991,9 +926,7 @@ class OllamaClient:
 
         self._closed = True
 
-        self.logger.info(
-            "Ollama client session closed."
-        )
+        self.logger.info("Ollama client session closed.")
 
     # ======================================================
     # CONTEXT MANAGER
@@ -1014,6 +947,7 @@ class OllamaClient:
 
         return False
 
+
 # ==========================================================
 # MODULE TEST
 # ==========================================================
@@ -1027,9 +961,7 @@ if __name__ == "__main__":
         with OllamaClient() as client:
 
             if not client.check_connection():
-                raise OllamaConnectionError(
-                    "Ollama is not running."
-                )
+                raise OllamaConnectionError("Ollama is not running.")
 
             print("\n[OK] Ollama server is available.")
 
@@ -1042,9 +974,7 @@ if __name__ == "__main__":
 
             client.require_model()
 
-            print(
-                f"\n[OK] Default model available: {client.model}"
-            )
+            print(f"\n[OK] Default model available: {client.model}")
 
             print("\nTesting text generation...")
 

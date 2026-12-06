@@ -7,12 +7,11 @@ import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
 from core.config_manager import ConfigManager
-from core.logging_manager import LoggingManager
 from database.database import Database
 from database.repositories.evolution_repository import EvolutionRepository
 from database.repositories.experiment_repository import ExperimentRepository
@@ -84,7 +83,10 @@ def test_persisting_parameter_generator_persists_with_experiment_id(temp_orch_db
         generation_method="speculative",
         random_seed=42,
     )
-    delegate = SpeculativeParameterGenerator(config=ConfigManager(load_environment=False), parameter_repository=repos["parameters"])
+    delegate = SpeculativeParameterGenerator(
+        config=ConfigManager(load_environment=False),
+        parameter_repository=repos["parameters"],
+    )
     adapter = cli_orchestrator._PersistingParameterGenerator(
         delegate=delegate,
         parameter_repository=repos["parameters"],
@@ -109,7 +111,9 @@ def test_persisting_parameter_generator_persists_with_experiment_id(temp_orch_db
 def test_cmd_read_scenarios_outputs_json_counts(temp_orch_db, monkeypatch):
     db_path, _ = temp_orch_db
     printed: list[str] = []
-    monkeypatch.setattr("builtins.print", lambda *a, **k: printed.append(" ".join(str(x) for x in a)))
+    monkeypatch.setattr(
+        "builtins.print", lambda *a, **k: printed.append(" ".join(str(x) for x in a))
+    )
 
     args = argparse.Namespace(db_path=str(db_path), use_temp=False, limit=5)
     cli_orchestrator.cmd_read_scenarios(args)
@@ -124,7 +128,9 @@ def test_cmd_read_scenarios_outputs_json_counts(temp_orch_db, monkeypatch):
 def test_cmd_analyze_scenarios_and_compare_cohorts(temp_orch_db, monkeypatch):
     db_path, _ = temp_orch_db
     printed: list[str] = []
-    monkeypatch.setattr("builtins.print", lambda *a, **k: printed.append(" ".join(str(x) for x in a)))
+    monkeypatch.setattr(
+        "builtins.print", lambda *a, **k: printed.append(" ".join(str(x) for x in a))
+    )
 
     args_analyze = argparse.Namespace(
         db_path=str(db_path),
@@ -162,11 +168,17 @@ def test_cmd_generate_runs_through_execution_manager(tmp_path: Path, monkeypatch
     saved_env = dict(os.environ)
     db_path = tmp_path / "gen_test.db"
     printed: list[str] = []
-    monkeypatch.setattr("builtins.print", lambda *a, **k: printed.append(" ".join(str(x) for x in a)))
+    monkeypatch.setattr(
+        "builtins.print", lambda *a, **k: printed.append(" ".join(str(x) for x in a))
+    )
 
-    monkeypatch.setattr(cli_orchestrator, "ConfigManager", lambda: ConfigManager(load_environment=False))
+    monkeypatch.setattr(
+        cli_orchestrator, "ConfigManager", lambda: ConfigManager(load_environment=False)
+    )
     fake_res = SimpleNamespace(validated=1, rejected=0, errors=0, results=[])
-    with patch.object(cli_orchestrator.ExecutionManager, "run_experiment", return_value=fake_res) as mock_run:
+    with patch.object(
+        cli_orchestrator.ExecutionManager, "run_experiment", return_value=fake_res
+    ) as mock_run:
         args = argparse.Namespace(
             db_path=str(db_path),
             use_temp=False,

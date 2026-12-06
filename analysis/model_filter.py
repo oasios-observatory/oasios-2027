@@ -45,7 +45,9 @@ def partition_scenarios_by_model(
     }
 
 
-def summarize_model_cohorts(scenarios: Sequence[dict[str, Any]]) -> dict[str, dict[str, int]]:
+def summarize_model_cohorts(
+    scenarios: Sequence[dict[str, Any]]
+) -> dict[str, dict[str, int]]:
     """Return per-model counts of pinned (digest/tag != 'latest') vs unpinned scenarios."""
     summary: dict[str, dict[str, int]] = {}
     for scen in scenarios:

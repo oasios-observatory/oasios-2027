@@ -38,11 +38,17 @@ def test_claim_confirmatory_gate_blocks_underpowered_or_unreviewed():
         "requires_reviewed_signals": True,
     }
     with pytest.raises(ClaimValidationError):
-        validate_claim_confirmatory_gate(premature_claim, pinned_scenarios=16, reviewed_signals=58)
+        validate_claim_confirmatory_gate(
+            premature_claim, pinned_scenarios=16, reviewed_signals=58
+        )
 
     with pytest.raises(ClaimValidationError):
-        validate_claim_confirmatory_gate(premature_claim, pinned_scenarios=30, reviewed_signals=0)
+        validate_claim_confirmatory_gate(
+            premature_claim, pinned_scenarios=30, reviewed_signals=0
+        )
 
     # Passes when both pinned >= 30 and reviewed > 0
-    reasons = validate_claim_confirmatory_gate(premature_claim, pinned_scenarios=30, reviewed_signals=10)
+    reasons = validate_claim_confirmatory_gate(
+        premature_claim, pinned_scenarios=30, reviewed_signals=10
+    )
     assert reasons == []

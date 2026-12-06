@@ -31,7 +31,9 @@ class InformationExtractor:
     def extract_keywords(scenario: dict[str, Any]) -> list[str]:
         """Extract key thematic tokens from scenario text fields."""
         arcs = scenario.get("narrative_arcs")
-        arc_text = " ".join(str(v) for v in arcs.values()) if isinstance(arcs, dict) else ""
+        arc_text = (
+            " ".join(str(v) for v in arcs.values()) if isinstance(arcs, dict) else ""
+        )
         implications = scenario.get("implications")
         imp_text = (
             " ".join(str(v) for v in implications.values())
@@ -80,14 +82,27 @@ class InformationExtractor:
         if not isinstance(scenario, dict):
             return {
                 "keywords": [],
-                "word_counts": {"executive_summary": 0, "narrative_arcs": 0, "implications": 0, "total_words": 0},
+                "word_counts": {
+                    "executive_summary": 0,
+                    "narrative_arcs": 0,
+                    "implications": 0,
+                    "total_words": 0,
+                },
                 "risk_themes": [],
                 "arc_completeness": {},
             }
 
         summary_words = len(str(scenario.get("executive_summary") or "").split())
-        arcs = scenario.get("narrative_arcs") if isinstance(scenario.get("narrative_arcs"), dict) else {}
-        implications = scenario.get("implications") if isinstance(scenario.get("implications"), dict) else {}
+        arcs = (
+            scenario.get("narrative_arcs")
+            if isinstance(scenario.get("narrative_arcs"), dict)
+            else {}
+        )
+        implications = (
+            scenario.get("implications")
+            if isinstance(scenario.get("implications"), dict)
+            else {}
+        )
 
         arc_words = sum(len(str(v or "").split()) for v in arcs.values())
         imp_words = sum(len(str(v or "").split()) for v in implications.values())
@@ -104,7 +119,12 @@ class InformationExtractor:
         risk_themes = [term for term in _RISK_TERMS if term in full_text]
         arc_completeness = {
             stage: bool(str(arcs.get(stage) or "").strip())
-            for stage in ("catalyst", "acceleration", "inflection_point", "stabilization")
+            for stage in (
+                "catalyst",
+                "acceleration",
+                "inflection_point",
+                "stabilization",
+            )
         }
 
         return {

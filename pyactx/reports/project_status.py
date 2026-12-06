@@ -24,9 +24,7 @@ def write_project_status(
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     for module in modules:
-        grouped[module.get(
-            "implementation_status", "UNKNOWN"
-        )].append(module)
+        grouped[module.get("implementation_status", "UNKNOWN")].append(module)
 
     status_order = [
         "PARTIAL",
@@ -72,10 +70,12 @@ def write_project_status(
         if not entries:
             continue
 
-        lines.extend([
-            f"### {status} ({len(entries)})",
-            "",
-        ])
+        lines.extend(
+            [
+                f"### {status} ({len(entries)})",
+                "",
+            ]
+        )
 
         for module in entries:
             path = module.get("path", "")
@@ -93,16 +93,19 @@ def write_project_status(
         lines.append("")
 
     # Incomplete classes and methods.
-    lines.extend([
-        "## Incomplete Classes and Methods",
-        "",
-    ])
+    lines.extend(
+        [
+            "## Incomplete Classes and Methods",
+            "",
+        ]
+    )
 
     incomplete_found = False
 
     for module in sorted(modules, key=lambda m: m.get("path", "")):
         incomplete_classes = [
-            cls for cls in module.get("classes", [])
+            cls
+            for cls in module.get("classes", [])
             if cls.get("completeness") in {"PARTIAL", "SCAFFOLD"}
         ]
 
@@ -111,10 +114,12 @@ def write_project_status(
 
         incomplete_found = True
 
-        lines.extend([
-            f"### `{module.get('path', '')}`",
-            "",
-        ])
+        lines.extend(
+            [
+                f"### `{module.get('path', '')}`",
+                "",
+            ]
+        )
 
         for cls in incomplete_classes:
             lines.append(
@@ -135,16 +140,20 @@ def write_project_status(
         lines.append("")
 
     if not incomplete_found:
-        lines.extend([
-            "No incomplete classes detected.",
-            "",
-        ])
+        lines.extend(
+            [
+                "No incomplete classes detected.",
+                "",
+            ]
+        )
 
     # Placeholder and TODO markers.
-    lines.extend([
-        "## TODO and Placeholder Markers",
-        "",
-    ])
+    lines.extend(
+        [
+            "## TODO and Placeholder Markers",
+            "",
+        ]
+    )
 
     markers_found = False
 
@@ -160,9 +169,7 @@ def write_project_status(
 
         for marker in markers:
             if isinstance(marker, dict):
-                description = marker.get(
-                    "text", marker.get("marker", str(marker))
-                )
+                description = marker.get("text", marker.get("marker", str(marker)))
                 line_number = marker.get("line")
 
                 if line_number is not None:
@@ -175,19 +182,23 @@ def write_project_status(
         lines.append("")
 
     if not markers_found:
-        lines.extend([
-            "No TODO or placeholder markers detected.",
-            "",
-        ])
+        lines.extend(
+            [
+                "No TODO or placeholder markers detected.",
+                "",
+            ]
+        )
 
     # Dependencies.
-    lines.extend([
-        "## Dependency Overview",
-        "",
-        f"- Internal dependencies: {len(dependencies)}",
-        f"- Circular dependencies: {len(cycles)}",
-        "",
-    ])
+    lines.extend(
+        [
+            "## Dependency Overview",
+            "",
+            f"- Internal dependencies: {len(dependencies)}",
+            f"- Circular dependencies: {len(cycles)}",
+            "",
+        ]
+    )
 
     if cycles:
         lines.append("### Circular Dependencies")
@@ -195,27 +206,29 @@ def write_project_status(
 
         for cycle in cycles:
             modules_in_cycle = cycle.get("modules", [])
-            lines.append(
-                f"- {' → '.join(modules_in_cycle)}"
-            )
+            lines.append(f"- {' → '.join(modules_in_cycle)}")
 
         lines.append("")
 
     else:
-        lines.extend([
-            "No circular dependencies detected.",
-            "",
-        ])
+        lines.extend(
+            [
+                "No circular dependencies detected.",
+                "",
+            ]
+        )
 
     # Issues detected during analysis.
     issues = inventory.get("issues", [])
 
-    lines.extend([
-        "## Analysis Issues",
-        "",
-        f"Total issues: {len(issues)}",
-        "",
-    ])
+    lines.extend(
+        [
+            "## Analysis Issues",
+            "",
+            f"Total issues: {len(issues)}",
+            "",
+        ]
+    )
 
     if issues:
         for issue in issues:
@@ -230,15 +243,17 @@ def write_project_status(
     lines.append("")
 
     # Changes.
-    lines.extend([
-        "## Recent Changes",
-        "",
-        f"- Added: {changes.get('added_count', 0)}",
-        f"- Modified: {changes.get('modified_count', 0)}",
-        f"- Removed: {changes.get('removed_count', 0)}",
-        f"- Unverified: {changes.get('unverified_count', 0)}",
-        "",
-    ])
+    lines.extend(
+        [
+            "## Recent Changes",
+            "",
+            f"- Added: {changes.get('added_count', 0)}",
+            f"- Modified: {changes.get('modified_count', 0)}",
+            f"- Removed: {changes.get('removed_count', 0)}",
+            f"- Unverified: {changes.get('unverified_count', 0)}",
+            "",
+        ]
+    )
 
     for category in ("added", "modified", "removed"):
         paths = changes.get(category, [])
@@ -254,22 +269,23 @@ def write_project_status(
 
         lines.append("")
 
-    lines.extend([
-        "## Interpretation",
-        "",
-        "- IMPLEMENTED means executable implementation structures "
-        "were detected; it does not mean functionality is verified.",
-        "- PARTIAL indicates a mixture of implementation and "
-        "placeholder structures.",
-        "- SCAFFOLD indicates structural declarations without "
-        "substantial implementation.",
-        "- DOCUMENTED indicates documentation without detected "
-        "implementation.",
-        "- EMPTY indicates an empty source file.",
-        "- INVALID indicates a syntax error.",
-        "- UNKNOWN indicates that classification was not possible.",
-        "",
-    ])
+    lines.extend(
+        [
+            "## Interpretation",
+            "",
+            "- IMPLEMENTED means executable implementation structures "
+            "were detected; it does not mean functionality is verified.",
+            "- PARTIAL indicates a mixture of implementation and "
+            "placeholder structures.",
+            "- SCAFFOLD indicates structural declarations without "
+            "substantial implementation.",
+            "- DOCUMENTED indicates documentation without detected " "implementation.",
+            "- EMPTY indicates an empty source file.",
+            "- INVALID indicates a syntax error.",
+            "- UNKNOWN indicates that classification was not possible.",
+            "",
+        ]
+    )
 
     path = output_dir / filename
     write_text(path, "\n".join(lines))

@@ -8,7 +8,6 @@ import pytest
 from database.database import Database, DatabaseError
 from database.repositories.scenario_repository import ScenarioRepository
 
-
 # ==========================================================
 # FIXTURES
 # ==========================================================
@@ -382,9 +381,7 @@ class TestRetrieval:
         scenario,
         parameter_set_id,
     ):
-        results = repository.get_by_parameter_set(
-            parameter_set_id
-        )
+        results = repository.get_by_parameter_set(parameter_set_id)
 
         assert len(results) == 1
         assert results[0]["id"] == scenario["id"]
@@ -728,10 +725,7 @@ class TestSignalRelationships:
 
         assert len(results) == 1
         assert results[0]["id"] == signal
-        assert (
-            results[0]["relationship_description"]
-            == "Supports scenario"
-        )
+        assert results[0]["relationship_description"] == "Supports scenario"
 
     def test_get_signals_empty(self, repository, scenario):
         assert repository.get_signals(scenario["id"]) == []
@@ -803,12 +797,8 @@ class TestSignalRelationships:
 
         assert len(signals) == 1
         assert signals[0]["id"] == signal
-        assert "Capability evidence" in (
-            signals[0]["relationship_description"]
-        )
-        assert "0.75" in (
-            signals[0]["relationship_description"]
-        )
+        assert "Capability evidence" in (signals[0]["relationship_description"])
+        assert "0.75" in (signals[0]["relationship_description"])
 
     def test_link_signals_from_parameter_set_empty(
         self,
@@ -1037,9 +1027,7 @@ class TestValidationResults:
             True,
         )
 
-        result = repository.get_validation_result(
-            created["id"]
-        )
+        result = repository.get_validation_result(created["id"])
 
         assert result["id"] == created["id"]
 
@@ -1061,9 +1049,7 @@ class TestValidationResults:
             False,
         )
 
-        results = repository.get_validation_results(
-            scenario["id"]
-        )
+        results = repository.get_validation_results(scenario["id"])
 
         assert len(results) == 2
 
@@ -1072,9 +1058,7 @@ class TestValidationResults:
         repository,
         scenario,
     ):
-        assert repository.get_validation_results(
-            scenario["id"]
-        ) == []
+        assert repository.get_validation_results(scenario["id"]) == []
 
     def test_get_latest_validation_result(
         self,
@@ -1095,9 +1079,7 @@ class TestValidationResults:
             False,
         )
 
-        latest = repository.get_latest_validation_result(
-            scenario["id"]
-        )
+        latest = repository.get_latest_validation_result(scenario["id"])
 
         assert latest["id"] == second["id"]
 
@@ -1278,9 +1260,7 @@ class TestCounting:
         scenario,
         experiment_id,
     ):
-        assert repository.count(
-            experiment_id=experiment_id
-        ) == 1
+        assert repository.count(experiment_id=experiment_id) == 1
 
     def test_count_by_status(self, repository, scenario):
         assert repository.count(status="draft") == 1
@@ -1291,10 +1271,13 @@ class TestCounting:
         scenario,
         experiment_id,
     ):
-        assert repository.count(
-            experiment_id=experiment_id,
-            status="draft",
-        ) == 1
+        assert (
+            repository.count(
+                experiment_id=experiment_id,
+                status="draft",
+            )
+            == 1
+        )
 
     def test_count_invalid_status(self, repository):
         with pytest.raises(ValueError):
@@ -1371,14 +1354,10 @@ class TestForeignKeyIntegrity:
 class TestJSONSerialization:
 
     def test_structured_data_serialization(self, scenario):
-        assert scenario["structured_data"] == {
-            "temperature": 25
-        }
+        assert scenario["structured_data"] == {"temperature": 25}
 
     def test_assembled_data_serialization(self, scenario):
-        assert scenario["assembled_data"] == {
-            "result": "test"
-        }
+        assert scenario["assembled_data"] == {"result": "test"}
 
     def test_parent_ids_serialization(
         self,
@@ -1442,6 +1421,4 @@ class TestJSONSerialization:
 
     def test_invalid_json_serialization(self):
         with pytest.raises(ValueError):
-            ScenarioRepository._serialize_json(
-                {"invalid": object()}
-            )
+            ScenarioRepository._serialize_json({"invalid": object()})

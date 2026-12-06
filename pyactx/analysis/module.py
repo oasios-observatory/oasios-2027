@@ -5,11 +5,11 @@ from __future__ import annotations
 import ast
 from typing import Any
 
-from .complexity import calculate_complexity
-from .stubs import is_stub_function, classify_function, is_docstring
-from .classification import classify_module
-from .visitors import ImportVisitor, FunctionInventoryVisitor, expression_name
 from ..constants import PLACEHOLDER_PATTERN
+from .classification import classify_module
+from .complexity import calculate_complexity
+from .stubs import classify_function, is_stub_function
+from .visitors import FunctionInventoryVisitor, ImportVisitor, expression_name
 
 
 def find_markers(source: str) -> list[dict[str, Any]]:
@@ -19,11 +19,13 @@ def find_markers(source: str) -> list[dict[str, Any]]:
         if not stripped.startswith("#"):
             continue
         for match in PLACEHOLDER_PATTERN.finditer(line):
-            markers.append({
-                "type": match.group(1).upper(),
-                "line": number,
-                "text": line.strip()[:200],
-            })
+            markers.append(
+                {
+                    "type": match.group(1).upper(),
+                    "line": number,
+                    "text": line.strip()[:200],
+                }
+            )
     return markers
 
 
@@ -158,9 +160,7 @@ def analyze_module(
     module_name: str,
 ) -> dict[str, Any]:
     classes = [
-        describe_class(node)
-        for node in tree.body
-        if isinstance(node, ast.ClassDef)
+        describe_class(node) for node in tree.body if isinstance(node, ast.ClassDef)
     ]
     functions = [
         describe_function(node)
@@ -179,9 +179,7 @@ def analyze_module(
 
     status, reason, confidence = classify_module(tree, source, markers)
 
-    test_functions = [
-        f for f in functions if f["name"].startswith("test_")
-    ]
+    test_functions = [f for f in functions if f["name"].startswith("test_")]
 
     method_count = sum(c["method_count"] for c in classes)
 
@@ -203,8 +201,11 @@ def analyze_module(
         "total_function_definitions": func_visitor.total,
         "complexity": calculate_complexity(tree),
         "summary": create_summary(
-            ast.get_docstring(tree), classes, functions,
-            import_visitor.imports, status,
+            ast.get_docstring(tree),
+            classes,
+            functions,
+            import_visitor.imports,
+            status,
         ),
         "implementation_status": status,
         "classification_reason": reason,

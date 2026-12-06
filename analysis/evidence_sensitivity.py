@@ -6,7 +6,10 @@ import statistics
 from collections import defaultdict
 from typing import Any, Optional, Sequence
 
-from analysis.parameter_analysis import extract_numeric_and_categorical, flatten_parameters
+from analysis.parameter_analysis import (
+    extract_numeric_and_categorical,
+    flatten_parameters,
+)
 from analysis.statistical_runner import bootstrap_ci, cohens_d
 from genetic_algorithm.fitness import _DEFAULT_NUMERIC_BOUNDS
 from parameter_engine.evidence_generator import EvidenceParameterGenerator
@@ -31,7 +34,11 @@ def run_evidence_sensitivity_study(
     n_seeds: int = 5,
 ) -> dict[str, Any]:
     """Measure per-category parameter shifts vs influence_enabled=False baseline and spot dead signals."""
-    gen = parameter_generator if parameter_generator is not None else EvidenceParameterGenerator()
+    gen = (
+        parameter_generator
+        if parameter_generator is not None
+        else EvidenceParameterGenerator()
+    )
     items = [dict(s) for s in signals]
     if not items:
         return {
@@ -52,7 +59,9 @@ def run_evidence_sensitivity_study(
         )
         for i in range(n_seeds)
     ]
-    base_num, _ = extract_numeric_and_categorical([flatten_parameters(p) for p in base_params_list])
+    base_num, _ = extract_numeric_and_categorical(
+        [flatten_parameters(p) for p in base_params_list]
+    )
 
     by_cls: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for sig in items:
@@ -73,7 +82,9 @@ def run_evidence_sensitivity_study(
             )
             for i in range(n_seeds)
         ]
-        on_num, _ = extract_numeric_and_categorical([flatten_parameters(p) for p in on_params_list])
+        on_num, _ = extract_numeric_and_categorical(
+            [flatten_parameters(p) for p in on_params_list]
+        )
 
         max_abs_delta = 0.0
         for field_name in sorted(base_num.keys()):
@@ -120,17 +131,24 @@ def run_evidence_sensitivity_study(
         is_dead = max_abs_delta <= 1e-6
         if is_dead:
             dead_classifications.add(cls_name)
-        category_effects.append({
-            "classification": cls_name,
-            "signal_count": len(cls_signals),
-            "max_abs_delta": round(max_abs_delta, 6),
-            "is_dead": is_dead,
-        })
+        category_effects.append(
+            {
+                "classification": cls_name,
+                "signal_count": len(cls_signals),
+                "max_abs_delta": round(max_abs_delta, 6),
+                "is_dead": is_dead,
+            }
+        )
 
     dead_signals = [
-        {"id": str(s.get("id") or ""), "title": s.get("title"), "classification": s.get("classification")}
+        {
+            "id": str(s.get("id") or ""),
+            "title": s.get("title"),
+            "classification": s.get("classification"),
+        }
         for s in items
-        if str(s.get("classification") or "unclassified").strip() in dead_classifications
+        if str(s.get("classification") or "unclassified").strip()
+        in dead_classifications
     ]
     tornado_rows.sort(key=lambda r: abs(r["normalized_delta"]), reverse=True)
 
@@ -160,7 +178,8 @@ def compare_reviewed_vs_full_sensitivity(
 
     active_signals = [dict(s) for s in signals if not s.get("excluded")]
     reviewed_signals = [
-        s for s in active_signals
+        s
+        for s in active_signals
         if str(s.get("review_status_at_collection") or "").lower() == "reviewed"
     ]
 

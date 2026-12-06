@@ -24,9 +24,7 @@ class ParameterMapper:
         self,
         validator: Optional[ParameterValidator] = None,
     ) -> None:
-        self.validator = (
-            validator if validator is not None else ParameterValidator()
-        )
+        self.validator = validator if validator is not None else ParameterValidator()
 
     @staticmethod
     def _derive_regime_tags(parameters: dict[str, Any]) -> list[str]:
@@ -57,9 +55,10 @@ class ParameterMapper:
             "international_coordination"
         ] in {"multilateral_partial", "global_consensus"}:
             tags.append("strong_global_governance")
-        elif gov["regulatory_model"] == "laissez_faire" or gov[
-            "international_coordination"
-        ] == "fragmented":
+        elif (
+            gov["regulatory_model"] == "laissez_faire"
+            or gov["international_coordination"] == "fragmented"
+        ):
             tags.append("uncoordinated_regulatory_landscape")
 
         if geo["race_intensity"] >= 0.7:
@@ -131,9 +130,7 @@ class ParameterMapper:
         ]
 
         for section_name, section_values in parameters.items():
-            formatted_fields = ", ".join(
-                f"{k}={v}" for k, v in section_values.items()
-            )
+            formatted_fields = ", ".join(f"{k}={v}" for k, v in section_values.items())
             lines.append(f"- {section_name}: {formatted_fields}")
 
         return "\n".join(lines)

@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
-from core.execution_manager import ExecutionManager
 from analysis.statistical_runner import run_statistical_comparison
+from core.execution_manager import ExecutionManager
 from core.resource_manager import ResourceManager
 from interface import open_services
 from interface.signal_view import run_signal_scrape
@@ -28,7 +28,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_dash.add_argument("--port", type=int, default=8501, help="Streamlit server port.")
 
     # health
-    p_health = sub.add_parser("health", help="Check database, resource telemetry, and optional Ollama health.")
+    p_health = sub.add_parser(
+        "health", help="Check database, resource telemetry, and optional Ollama health."
+    )
     p_health.add_argument("--db-path", default=None, help="Path to SQLite database.")
     p_health.add_argument(
         "--check-ollama",
@@ -45,9 +47,15 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=["github", "arxiv", "huggingface", "feeds", "seed_records"],
         help="Signal connector source.",
     )
-    p_scrape.add_argument("--query", default="AI alignment safety evaluation", help="Search query.")
-    p_scrape.add_argument("--max-items", type=int, default=10, help="Maximum records to fetch.")
-    p_scrape.add_argument("--feed-url", action="append", default=None, help="Feed URL (repeatable).")
+    p_scrape.add_argument(
+        "--query", default="AI alignment safety evaluation", help="Search query."
+    )
+    p_scrape.add_argument(
+        "--max-items", type=int, default=10, help="Maximum records to fetch."
+    )
+    p_scrape.add_argument(
+        "--feed-url", action="append", default=None, help="Feed URL (repeatable)."
+    )
     p_scrape.add_argument(
         "--allow-unreviewed",
         action="store_true",
@@ -57,16 +65,25 @@ def _build_parser() -> argparse.ArgumentParser:
     p_scrape.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
     # analyze
-    p_analyze = sub.add_parser("analyze", help="Run read-only comparative and provenance analysis.")
+    p_analyze = sub.add_parser(
+        "analyze", help="Run read-only comparative and provenance analysis."
+    )
     p_analyze.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
     # stats
-    p_stats = sub.add_parser("stats", help="Run statistical comparison (CIs, effect sizes, permutation tests).")
+    p_stats = sub.add_parser(
+        "stats",
+        help="Run statistical comparison (CIs, effect sizes, permutation tests).",
+    )
     p_stats.add_argument("--db-path", default=None, help="Path to SQLite database.")
-    p_stats.add_argument("--baseline", default="speculative", help="Baseline generation method.")
+    p_stats.add_argument(
+        "--baseline", default="speculative", help="Baseline generation method."
+    )
 
     # report
-    p_report = sub.add_parser("report", help="Generate a PDF report (single page or full report).")
+    p_report = sub.add_parser(
+        "report", help="Generate a PDF report (single page or full report)."
+    )
     p_report.add_argument(
         "--section",
         default="full",
@@ -83,24 +100,74 @@ def _build_parser() -> argparse.ArgumentParser:
         ],
         help="Section or detail report type ('scenarios_detail' for 10 scenarios, 'signals_detail' for 100 signals).",
     )
-    p_report.add_argument("--limit", type=int, default=None, help="Max items for scenarios_detail (default 10) or signals_detail (default 100).")
-    p_report.add_argument("--method", default=None, help="Scenario method filter (speculative, evidence_based, genetic).")
-    p_report.add_argument("--status", default=None, help="Scenario status filter (validated, rejected, draft).")
-    p_report.add_argument("--model", default=None, help="Scenario model_name filter (e.g. Gemma3:4b).")
-    p_report.add_argument("--seed", type=int, default=None, help="Scenario random_seed filter.")
-    p_report.add_argument("--min-horizon", type=int, default=None, help="Scenario minimum horizon years.")
-    p_report.add_argument("--max-horizon", type=int, default=None, help="Scenario maximum horizon years.")
-    p_report.add_argument("--takeoff-speed", default=None, help="Scenario takeoff_speed filter.")
-    p_report.add_argument("--param-filter", action="append", default=None, help="Parameter filter 'section.field=value' (repeatable).")
-    p_report.add_argument("--classification", default=None, help="Signal classification filter.")
-    p_report.add_argument("--signal-source", default=None, help="Signal source_name filter.")
-    p_report.add_argument("--signal-type", default=None, help="Signal signal_type filter.")
-    p_report.add_argument("--min-relevance", type=float, default=0.0, help="Signal minimum relevance_score.")
-    p_report.add_argument("--min-confidence", type=float, default=0.0, help="Signal minimum classification_confidence.")
-    p_report.add_argument("--date-from", default=None, help="Signal collection_date start (YYYY-MM-DD).")
-    p_report.add_argument("--date-to", default=None, help="Signal collection_date end (YYYY-MM-DD).")
+    p_report.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Max items for scenarios_detail (default 10) or signals_detail (default 100).",
+    )
+    p_report.add_argument(
+        "--method",
+        default=None,
+        help="Scenario method filter (speculative, evidence_based, genetic).",
+    )
+    p_report.add_argument(
+        "--status",
+        default=None,
+        help="Scenario status filter (validated, rejected, draft).",
+    )
+    p_report.add_argument(
+        "--model", default=None, help="Scenario model_name filter (e.g. Gemma3:4b)."
+    )
+    p_report.add_argument(
+        "--seed", type=int, default=None, help="Scenario random_seed filter."
+    )
+    p_report.add_argument(
+        "--min-horizon", type=int, default=None, help="Scenario minimum horizon years."
+    )
+    p_report.add_argument(
+        "--max-horizon", type=int, default=None, help="Scenario maximum horizon years."
+    )
+    p_report.add_argument(
+        "--takeoff-speed", default=None, help="Scenario takeoff_speed filter."
+    )
+    p_report.add_argument(
+        "--param-filter",
+        action="append",
+        default=None,
+        help="Parameter filter 'section.field=value' (repeatable).",
+    )
+    p_report.add_argument(
+        "--classification", default=None, help="Signal classification filter."
+    )
+    p_report.add_argument(
+        "--signal-source", default=None, help="Signal source_name filter."
+    )
+    p_report.add_argument(
+        "--signal-type", default=None, help="Signal signal_type filter."
+    )
+    p_report.add_argument(
+        "--min-relevance",
+        type=float,
+        default=0.0,
+        help="Signal minimum relevance_score.",
+    )
+    p_report.add_argument(
+        "--min-confidence",
+        type=float,
+        default=0.0,
+        help="Signal minimum classification_confidence.",
+    )
+    p_report.add_argument(
+        "--date-from", default=None, help="Signal collection_date start (YYYY-MM-DD)."
+    )
+    p_report.add_argument(
+        "--date-to", default=None, help="Signal collection_date end (YYYY-MM-DD)."
+    )
     p_report.add_argument("--query", default=None, help="Signal text search filter.")
-    p_report.add_argument("--output", default="reports/oasios_report.pdf", help="Output PDF path.")
+    p_report.add_argument(
+        "--output", default="reports/oasios_report.pdf", help="Output PDF path."
+    )
     p_report.add_argument(
         "--reviewed-only",
         action="store_true",
@@ -130,14 +197,28 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Parameter generation method.",
     )
     p_run.add_argument("--name", default=None, help="Optional experiment name.")
-    p_run.add_argument("--count", type=int, default=1, help="Number of scenarios to generate.")
+    p_run.add_argument(
+        "--count", type=int, default=1, help="Number of scenarios to generate."
+    )
     p_run.add_argument("--seed", type=int, default=200, help="Base random seed.")
-    p_run.add_argument("--cold", action="store_true", default=False, help="Force keep_alive=0.")
-    p_run.add_argument("--min-relevance", type=float, default=None, help="Evidence minimum relevance.")
-    p_run.add_argument("--classification", default=None, help="Evidence signal classification filter.")
-    p_run.add_argument("--max-signals", type=int, default=None, help="Evidence max signals.")
-    p_run.add_argument("--population-size", type=int, default=None, help="Genetic population size.")
-    p_run.add_argument("--generations", type=int, default=None, help="Genetic generations.")
+    p_run.add_argument(
+        "--cold", action="store_true", default=False, help="Force keep_alive=0."
+    )
+    p_run.add_argument(
+        "--min-relevance", type=float, default=None, help="Evidence minimum relevance."
+    )
+    p_run.add_argument(
+        "--classification", default=None, help="Evidence signal classification filter."
+    )
+    p_run.add_argument(
+        "--max-signals", type=int, default=None, help="Evidence max signals."
+    )
+    p_run.add_argument(
+        "--population-size", type=int, default=None, help="Genetic population size."
+    )
+    p_run.add_argument(
+        "--generations", type=int, default=None, help="Genetic generations."
+    )
     p_run.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
     return parser
@@ -272,7 +353,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 param_filters=args.param_filter,
                 allow_dirty=args.allow_dirty,
             )
-            print(json.dumps({"status": "ok", "output": str(out_path), "sections": ["scenarios_detail"], "limit": lim}, indent=2))
+            print(
+                json.dumps(
+                    {
+                        "status": "ok",
+                        "output": str(out_path),
+                        "sections": ["scenarios_detail"],
+                        "limit": lim,
+                    },
+                    indent=2,
+                )
+            )
             return 0
 
         if args.section == "signals_detail":
@@ -292,7 +383,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 query=args.query,
                 allow_dirty=args.allow_dirty,
             )
-            print(json.dumps({"status": "ok", "output": str(out_path), "sections": ["signals_detail"], "limit": lim}, indent=2))
+            print(
+                json.dumps(
+                    {
+                        "status": "ok",
+                        "output": str(out_path),
+                        "sections": ["signals_detail"],
+                        "limit": lim,
+                    },
+                    indent=2,
+                )
+            )
             return 0
 
         sections = list(REPORT_SECTIONS) if args.section == "full" else [args.section]
@@ -303,7 +404,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             reviewed_only=not args.allow_unreviewed,
             allow_dirty=args.allow_dirty,
         )
-        print(json.dumps({"status": "ok", "output": str(out_path), "sections": sections}, indent=2))
+        print(
+            json.dumps(
+                {"status": "ok", "output": str(out_path), "sections": sections},
+                indent=2,
+            )
+        )
         return 0
 
     if args.command == "run":

@@ -6,9 +6,10 @@ Unit and repository integration tests for signal_intelligence/.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 import json
+from collections.abc import Iterator
 from pathlib import Path
+
 import pytest
 
 from database.database import Database
@@ -66,8 +67,18 @@ def test_scraper_records_and_file_loading(tmp_path: Path) -> None:
     jsonl_path.write_text(
         "\n".join(
             [
-                json.dumps({"title": "Safety Policy Draft", "content": "Alignment oversight rules."}),
-                json.dumps({"title": "Export Control Update", "content": "Chip shipment rules."}),
+                json.dumps(
+                    {
+                        "title": "Safety Policy Draft",
+                        "content": "Alignment oversight rules.",
+                    }
+                ),
+                json.dumps(
+                    {
+                        "title": "Export Control Update",
+                        "content": "Chip shipment rules.",
+                    }
+                ),
             ]
         ),
         encoding="utf-8",

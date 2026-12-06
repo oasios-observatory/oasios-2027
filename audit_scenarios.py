@@ -41,13 +41,25 @@ METADATA_KEYS = ("parameter_set_id", "generation_method", "random_seed")
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("Examples")[0].strip())
     parser.add_argument("--db", default=str(PROJECT_ROOT / "data" / "calibration.db"))
-    parser.add_argument("--status", choices=["draft", "validated", "rejected", "archived"], default=None,
-                        help="audit only scenarios with this stored status")
-    parser.add_argument("-v", "--verbose", action="store_true", help="print every error message")
-    parser.add_argument("--show", action="store_true",
-                        help="print title, summary and wildcards of every audited scenario")
-    parser.add_argument("--full", action="store_true",
-                        help="with --show, also print narrative arcs and implications")
+    parser.add_argument(
+        "--status",
+        choices=["draft", "validated", "rejected", "archived"],
+        default=None,
+        help="audit only scenarios with this stored status",
+    )
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="print every error message"
+    )
+    parser.add_argument(
+        "--show",
+        action="store_true",
+        help="print title, summary and wildcards of every audited scenario",
+    )
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help="with --show, also print narrative arcs and implications",
+    )
     args = parser.parse_args()
 
     if not Path(args.db).exists():
@@ -56,7 +68,9 @@ def main() -> int:
 
     db = Database(database_path=args.db)
     repository = ScenarioRepository(db)
-    records = repository.get_by_status(args.status) if args.status else repository.get_all()
+    records = (
+        repository.get_by_status(args.status) if args.status else repository.get_all()
+    )
 
     manager = ValidationManager(config=ConfigManager(), logger_manager=logging_manager)
 
@@ -91,7 +105,10 @@ def main() -> int:
             warned.append((record, report.warnings))
             warning_counts.update({issue.code for issue in report.warnings})
 
-    print(f"audited {audited} scenario(s)" + (f", skipped {skipped} without stored scenario data" if skipped else ""))
+    print(
+        f"audited {audited} scenario(s)"
+        + (f", skipped {skipped} without stored scenario data" if skipped else "")
+    )
     print(f"  pass current rules: {audited - len(failing)}")
     print(f"  fail current rules: {len(failing)}")
 
@@ -103,8 +120,14 @@ def main() -> int:
         print("\nfailing scenarios:")
         for record, errors in failing:
             codes = ", ".join(sorted({e.code for e in errors}))
-            seed = (record.get("assembled_data") or {}).get("scenario", {}).get("random_seed")
-            print(f"  {record['id']}  stored_status={record['status']:<9} seed={seed}  {codes}")
+            seed = (
+                (record.get("assembled_data") or {})
+                .get("scenario", {})
+                .get("random_seed")
+            )
+            print(
+                f"  {record['id']}  stored_status={record['status']:<9} seed={seed}  {codes}"
+            )
             if args.verbose:
                 for issue in errors:
                     print(f"      {issue.format()}")
@@ -122,9 +145,16 @@ def main() -> int:
     if args.show:
         print("\n" + "=" * 72)
         for record, payload, failed in shown:
-            seed = payload.get("random_seed", (record.get("assembled_data") or {}).get("scenario", {}).get("random_seed"))
-            print(f"\n--- {record['id']}  stored_status={record['status']}  "
-                  f"{'FAILS current rules' if failed else 'passes'}")
+            seed = payload.get(
+                "random_seed",
+                (record.get("assembled_data") or {})
+                .get("scenario", {})
+                .get("random_seed"),
+            )
+            print(
+                f"\n--- {record['id']}  stored_status={record['status']}  "
+                f"{'FAILS current rules' if failed else 'passes'}"
+            )
             print(f"title:   {payload.get('title')}")
             print(f"summary: {payload.get('executive_summary')}")
             print("wildcards:")

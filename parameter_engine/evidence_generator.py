@@ -20,8 +20,6 @@ from parameter_engine.parameter_generator import (
     ParameterGenerationError,
 )
 from parameter_engine.parameter_validator import ParameterValidator
-from signal_intelligence.connectors.credibility import ASI_TAXONOMY_CATEGORIES
-
 
 _BASE_PARAMETERS: dict[str, dict[str, Any]] = {
     "ai_capability_progression": {
@@ -42,9 +40,9 @@ _BASE_PARAMETERS: dict[str, dict[str, Any]] = {
     "economic_transformation": {
         "automation_displacement": 0.45,
         "productivity_multiplier": 3.5,
-        "distribution_model": "multilateral_partial"
-        if False
-        else "public_compute_dividends",
+        "distribution_model": (
+            "multilateral_partial" if False else "public_compute_dividends"
+        ),
     },
     "governance_regime": {
         "regulatory_model": "national_licensing",
@@ -62,9 +60,9 @@ _BASE_PARAMETERS: dict[str, dict[str, Any]] = {
         "espionage_and_proliferation": "moderate_leakage",
     },
     "human_ai_relationship": {
-        "integration_mode": "collaborative_augmentation"
-        if False
-        else "cognitive_augmentation",
+        "integration_mode": (
+            "collaborative_augmentation" if False else "cognitive_augmentation"
+        ),
         "human_agency_preservation": 0.55,
         "societal_trust": 0.50,
     },
@@ -140,18 +138,20 @@ _CLASSIFICATION_DELTAS: dict[str, dict[tuple[str, str], float]] = {
 }
 
 # Categories without an approved existing delta are explicitly mapped to `none` (no-delta) in one place.
-_EXPLICIT_NO_DELTA_CATEGORIES: frozenset[str] = frozenset({
-    "algorithmic_efficiency",
-    "ai_autonomy_and_agency",
-    "interpretability_and_control",
-    "deception_and_oversight",
-    "open_source_and_proliferation",
-    "energy_and_infrastructure",
-    "bio_and_cyber_risk",
-    "public_attention_and_trust",
-    "forecasting_and_timelines",
-    "unclassified",
-})
+_EXPLICIT_NO_DELTA_CATEGORIES: frozenset[str] = frozenset(
+    {
+        "algorithmic_efficiency",
+        "ai_autonomy_and_agency",
+        "interpretability_and_control",
+        "deception_and_oversight",
+        "open_source_and_proliferation",
+        "energy_and_infrastructure",
+        "bio_and_cyber_risk",
+        "public_attention_and_trust",
+        "forecasting_and_timelines",
+        "unclassified",
+    }
+)
 
 
 class EvidenceParameterGenerator(BaseParameterGenerator):
@@ -186,11 +186,11 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
     @staticmethod
     def _is_against_signal(sig: dict[str, Any]) -> bool:
         meta = sig.get("metadata") if isinstance(sig.get("metadata"), dict) else {}
-        direction = str(
-            sig.get("evidence_direction")
-            or meta.get("evidence_direction")
-            or ""
-        ).strip().lower()
+        direction = (
+            str(sig.get("evidence_direction") or meta.get("evidence_direction") or "")
+            .strip()
+            .lower()
+        )
         if direction == "against":
             return True
         return "counter_evidence" in str(sig.get("classification") or "").lower()
@@ -262,8 +262,16 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
 
         filtered.sort(
             key=lambda s: (
-                0.5 if s.get("relevance_score") is None else float(s["relevance_score"]),
-                0.5 if s.get("confidence_score") is None else float(s["confidence_score"]),
+                (
+                    0.5
+                    if s.get("relevance_score") is None
+                    else float(s["relevance_score"])
+                ),
+                (
+                    0.5
+                    if s.get("confidence_score") is None
+                    else float(s["confidence_score"])
+                ),
             ),
             reverse=True,
         )
@@ -291,10 +299,7 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
         elif tech["algorithmic_efficiency_gain"] <= 0.30:
             tech["compute_scaling"] = "linear"
 
-        if (
-            conc["market_structure"] == "monopoly"
-            and conc["frontier_actor_count"] > 2
-        ):
+        if conc["market_structure"] == "monopoly" and conc["frontier_actor_count"] > 2:
             conc["frontier_actor_count"] = 2
         elif (
             conc["market_structure"] == "decentralized_mesh"
@@ -458,13 +463,34 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
                     domain_scores["capability"] += sig_w
 
             counter_weight = sum(
-                max(0.05, (0.5 if s.get("relevance_score") is None else float(s["relevance_score"])) * max(0.1, 0.7 if s.get("confidence_score") is None else float(s["confidence_score"])))
+                max(
+                    0.05,
+                    (
+                        0.5
+                        if s.get("relevance_score") is None
+                        else float(s["relevance_score"])
+                    )
+                    * max(
+                        0.1,
+                        (
+                            0.7
+                            if s.get("confidence_score") is None
+                            else float(s["confidence_score"])
+                        ),
+                    ),
+                )
                 for s in selected
                 if self._is_against_signal(s)
             )
             # counter_evidence attenuates (reduces, never increases) shifts from other categories
-            attenuation = max(0.0, 1.0 - (counter_weight / max(1e-9, total_weight))) if total_weight > 0.0 else 1.0
-            eff_strength = weight_factor * float(influence_settings["strength"]) * attenuation
+            attenuation = (
+                max(0.0, 1.0 - (counter_weight / max(1e-9, total_weight)))
+                if total_weight > 0.0
+                else 1.0
+            )
+            eff_strength = (
+                weight_factor * float(influence_settings["strength"]) * attenuation
+            )
             if total_weight > 0.0 and eff_strength > 0.0:
                 for path, weighted_delta in deltas.items():
                     section, field_name = path
@@ -474,11 +500,19 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
                     params[section][field_name] = self._clamp_unit(adjusted)
 
                 # Signal-driven horizon_years shift
-                accel_share = (domain_scores["capability"] + domain_scores["compute"] + domain_scores["geopolitics"]) / total_weight
-                safety_share = (domain_scores["alignment"] + domain_scores["governance"]) / total_weight
+                accel_share = (
+                    domain_scores["capability"]
+                    + domain_scores["compute"]
+                    + domain_scores["geopolitics"]
+                ) / total_weight
+                safety_share = (
+                    domain_scores["alignment"] + domain_scores["governance"]
+                ) / total_weight
                 horizon_shift = round((safety_share - accel_share) * 4.0 * eff_strength)
                 base_h = int(params["ai_capability_progression"]["horizon_years"])
-                params["ai_capability_progression"]["horizon_years"] = max(1, min(50, base_h + horizon_shift))
+                params["ai_capability_progression"]["horizon_years"] = max(
+                    1, min(50, base_h + horizon_shift)
+                )
 
                 # Categorical regime priors driven by dominant signal domain
                 if influence_settings["categorical_overrides"] and eff_strength >= 0.35:
@@ -486,16 +520,26 @@ class EvidenceParameterGenerator(BaseParameterGenerator):
                     if domain_scores[dominant] > 0.0:
                         if dominant in ("capability", "compute"):
                             params["ai_capability_progression"]["pace"] = "rapid"
-                            params["technological_development"]["compute_scaling"] = "exponential"
+                            params["technological_development"][
+                                "compute_scaling"
+                            ] = "exponential"
                         elif dominant == "governance":
-                            params["governance_regime"]["regulatory_model"] = "international_treaty"
-                            params["governance_regime"]["international_coordination"] = "global_consensus"
+                            params["governance_regime"][
+                                "regulatory_model"
+                            ] = "international_treaty"
+                            params["governance_regime"][
+                                "international_coordination"
+                            ] = "global_consensus"
                         elif dominant == "alignment":
-                            params["alignment_and_control"]["corrigibility"] = "verified_corrigible"
+                            params["alignment_and_control"][
+                                "corrigibility"
+                            ] = "verified_corrigible"
                         elif dominant == "geopolitics":
                             params["geopolitical_competition"]["polarity"] = "bipolar"
                         elif dominant == "economic":
-                            params["technological_concentration"]["market_structure"] = "competitive_ecosystem"
+                            params["technological_concentration"][
+                                "market_structure"
+                            ] = "competitive_ecosystem"
 
         self._enforce_consistency_invariants(params)
         self.validator.validate_or_raise(params)

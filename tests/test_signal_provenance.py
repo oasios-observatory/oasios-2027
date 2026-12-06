@@ -33,7 +33,11 @@ def _valid_scenario_payload(parameters: dict[str, Any], seed: int) -> dict[str, 
     spec_dict = spec if isinstance(spec, dict) else {}
 
     horizon_raw = spec_dict.get("target_horizon_years", 15)
-    horizon = max(1, min(50, int(horizon_raw))) if isinstance(horizon_raw, (int, float)) else 15
+    horizon = (
+        max(1, min(50, int(horizon_raw)))
+        if isinstance(horizon_raw, (int, float))
+        else 15
+    )
 
     raw_emergence = spec_dict.get("emergence_profile")
     if isinstance(raw_emergence, dict):
@@ -54,7 +58,11 @@ def _valid_scenario_payload(parameters: dict[str, Any], seed: int) -> dict[str, 
         }
 
     raw_tags = spec_dict.get("regime_tags")
-    if isinstance(raw_tags, list) and all(isinstance(t, str) and t for t in raw_tags) and raw_tags:
+    if (
+        isinstance(raw_tags, list)
+        and all(isinstance(t, str) and t for t in raw_tags)
+        and raw_tags
+    ):
         regime_tags = raw_tags
     else:
         regime_tags = ["evidence_based"]
@@ -111,7 +119,13 @@ def _make_mock_ollama() -> MagicMock:
 
 def _extract_id(record: Any) -> str:
     if isinstance(record, dict):
-        for key in ("id", "experiment_id", "parameter_set_id", "scenario_id", "signal_id"):
+        for key in (
+            "id",
+            "experiment_id",
+            "parameter_set_id",
+            "scenario_id",
+            "signal_id",
+        ):
             if key in record and record[key] is not None:
                 return str(record[key])
     return str(record)
@@ -154,7 +168,9 @@ def _seed_signals(signal_repo: SignalRepository, count: int = 3) -> list[str]:
     return ids
 
 
-def test_scenario_repository_add_signal_idempotent_and_link_from_parameter_set(db_and_repos):
+def test_scenario_repository_add_signal_idempotent_and_link_from_parameter_set(
+    db_and_repos,
+):
     db, repos = db_and_repos
     signal_ids = _seed_signals(repos["signals"], count=2)
 
@@ -228,7 +244,9 @@ def test_scenario_repository_add_signal_idempotent_and_link_from_parameter_set(d
     assert cnt == 2
 
 
-def test_execution_manager_propagates_scenario_signals_for_evidence_based_only(db_and_repos):
+def test_execution_manager_propagates_scenario_signals_for_evidence_based_only(
+    db_and_repos,
+):
     db, repos = db_and_repos
     _seed_signals(repos["signals"], count=3)
 
@@ -326,7 +344,9 @@ def test_execution_manager_propagates_scenario_signals_for_evidence_based_only(d
         (spec_exp_id,),
     )
     assert len(spec_rows) == 1
-    spec_cnt = spec_rows[0]["ss_cnt"] if isinstance(spec_rows[0], dict) else spec_rows[0][0]
+    spec_cnt = (
+        spec_rows[0]["ss_cnt"] if isinstance(spec_rows[0], dict) else spec_rows[0][0]
+    )
     assert spec_cnt == 0
 
 
@@ -345,7 +365,7 @@ def test_link_and_propagate_scenario_signals_with_excluded_records(db_and_repos)
         signal_repository=repos["signals"],
         evolution_repository=repos["evolution"],
     )
-    exec_mgr = ExecutionManager(
+    ExecutionManager(
         experiment_manager=exp_mgr,
         signal_repository=repos["signals"],
     )
@@ -357,7 +377,9 @@ def test_link_and_propagate_scenario_signals_with_excluded_records(db_and_repos)
     )
     exp_id = _extract_id(exp)
 
-    params = SpeculativeParameterGenerator(validator=ParameterValidator()).generate_parameters(random_seed=404)
+    params = SpeculativeParameterGenerator(
+        validator=ParameterValidator()
+    ).generate_parameters(random_seed=404)
     pset = repos["parameters"].create(
         experiment_id=exp_id,
         generation_method="evidence_based",
@@ -390,8 +412,14 @@ def test_link_and_propagate_scenario_signals_with_excluded_records(db_and_repos)
 
     # Mark parameter set and scenario excluded
     with db.transaction():
-        db.execute("UPDATE parameter_sets SET excluded = 1, excluded_reason = 'smoke_test' WHERE id = ?", (pset_id,))
-        db.execute("UPDATE scenarios SET excluded = 1, excluded_reason = 'smoke_test' WHERE id = ?", (scen_id,))
+        db.execute(
+            "UPDATE parameter_sets SET excluded = 1, excluded_reason = 'smoke_test' WHERE id = ?",
+            (pset_id,),
+        )
+        db.execute(
+            "UPDATE scenarios SET excluded = 1, excluded_reason = 'smoke_test' WHERE id = ?",
+            (scen_id,),
+        )
 
     # Excluded records are filtered out by default repository queries
     assert repos["parameters"].get_all(include_excluded=False) == []
@@ -399,6 +427,7 @@ def test_link_and_propagate_scenario_signals_with_excluded_records(db_and_repos)
 
     # Direct link_signals_from_parameter_set & ProvenanceManager propagation are idempotent
     from scenario_engine.provenance_manager import ProvenanceManager
+
     linked = repos["scenarios"].link_signals_from_parameter_set(scen_id, pset_id)
     assert linked == 2
     prov_mgr = ProvenanceManager(

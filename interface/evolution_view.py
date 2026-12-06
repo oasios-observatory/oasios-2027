@@ -91,18 +91,55 @@ def render(ctx: ServiceContext) -> None:
             "Evolves structured parameter configurations over multiple generations using "
             "tournament selection, crossover, and mutation, then generates validated scenarios from the top candidates."
         )
-        g_name = st.text_input("Experiment name", value="UI Genetic Evolution", key="evo_run_name")
+        g_name = st.text_input(
+            "Experiment name", value="UI Genetic Evolution", key="evo_run_name"
+        )
         c1, c2, c3 = st.columns(3)
         with c1:
-            g_seed = int(st.number_input("Base random seed", min_value=0, value=200, step=1, key="evo_run_seed"))
+            g_seed = int(
+                st.number_input(
+                    "Base random seed",
+                    min_value=0,
+                    value=200,
+                    step=1,
+                    key="evo_run_seed",
+                )
+            )
         with c2:
-            g_count = int(st.number_input("Scenarios to generate", min_value=1, max_value=20, value=1, step=1, key="evo_run_count"))
+            g_count = int(
+                st.number_input(
+                    "Scenarios to generate",
+                    min_value=1,
+                    max_value=20,
+                    value=1,
+                    step=1,
+                    key="evo_run_count",
+                )
+            )
         with c3:
-            g_pop = int(st.number_input("Population size", min_value=2, max_value=50, value=6, step=1, key="evo_run_pop"))
+            g_pop = int(
+                st.number_input(
+                    "Population size",
+                    min_value=2,
+                    max_value=50,
+                    value=6,
+                    step=1,
+                    key="evo_run_pop",
+                )
+            )
 
         c4, c5, c6 = st.columns(3)
         with c4:
-            g_gens = int(st.number_input("Generations", min_value=1, max_value=20, value=2, step=1, key="evo_run_gens"))
+            g_gens = int(
+                st.number_input(
+                    "Generations",
+                    min_value=1,
+                    max_value=20,
+                    value=2,
+                    step=1,
+                    key="evo_run_gens",
+                )
+            )
         with c5:
             installed_models = experiment_view.list_installed_ollama_models(ctx)
             g_model = st.selectbox(
@@ -112,7 +149,9 @@ def render(ctx: ServiceContext) -> None:
                 key="evo_run_model",
             )
         with c6:
-            g_cold = st.checkbox("Cold start (keep_alive=0)", value=True, key="evo_run_cold")
+            g_cold = st.checkbox(
+                "Cold start (keep_alive=0)", value=True, key="evo_run_cold"
+            )
 
         if st.button("Run Genetic Experiment", key="evo_run_btn"):
             with st.spinner("Running genetic evolution and scenario generation..."):
@@ -140,14 +179,20 @@ def render(ctx: ServiceContext) -> None:
     initial = load_evolution_overview(ctx)
     exps = initial["genetic_experiments"]
     if not exps:
-        st.info("No genetic experiments recorded yet. Use 'Run Genetic Evolution Experiment' above to start one.")
+        st.info(
+            "No genetic experiments recorded yet. Use 'Run Genetic Evolution Experiment' above to start one."
+        )
         return
 
     selected_id = st.selectbox(
         "Inspect Genetic Experiment",
         [e["id"] for e in exps],
         format_func=lambda eid: next(
-            (f"{e['name']} (seed={e['random_seed']}, status={e.get('status')})" for e in exps if e["id"] == eid),
+            (
+                f"{e['name']} (seed={e['random_seed']}, status={e.get('status')})"
+                for e in exps
+                if e["id"] == eid
+            ),
             eid,
         ),
         key="evo_exp_select",
@@ -170,10 +215,14 @@ def render(ctx: ServiceContext) -> None:
         return
 
     st.subheader("Generation Trajectory")
-    st.caption("Summarizes population size, best fitness, and mean fitness at each evolutionary generation.")
+    st.caption(
+        "Summarizes population size, best fitness, and mean fitness at each evolutionary generation."
+    )
     st.dataframe(data["generations"], width="stretch")
 
     if data["individuals"]:
         st.subheader("Ranked Individuals")
-        st.caption("Lists each individual's parameter set, fitness score, rank within its generation, and parent IDs.")
+        st.caption(
+            "Lists each individual's parameter set, fitness score, rank within its generation, and parent IDs."
+        )
         st.dataframe(data["individuals"], width="stretch")

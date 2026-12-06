@@ -12,7 +12,10 @@ from signal_intelligence.connectors.shared_runtime import (
     GLOBAL_RESPONSE_CACHE,
     sanitize_connector_text,
 )
-from signal_intelligence.connectors.source_registry import SourceRegistry, SourceRegistryEntry
+from signal_intelligence.connectors.source_registry import (
+    SourceRegistry,
+    SourceRegistryEntry,
+)
 
 
 class SafeRegistryConnector(BaseConnector):
@@ -39,7 +42,9 @@ class SafeRegistryConnector(BaseConnector):
             allow_conditional_if_reviewed=self.allow_conditional,
             allow_unreviewed=allow_unreviewed,
         )
-        kwargs.setdefault("min_request_interval", self.registry_entry.rate_limit_seconds)
+        kwargs.setdefault(
+            "min_request_interval", self.registry_entry.rate_limit_seconds
+        )
         super().__init__(config=config, logger_manager=logger_manager, **kwargs)
         self.rate_limiter = GLOBAL_RATE_LIMITER
         self.response_cache = GLOBAL_RESPONSE_CACHE

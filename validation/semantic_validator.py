@@ -30,7 +30,9 @@ _FLAGS = re.IGNORECASE
 PLACEHOLDER_PATTERNS = [
     re.compile(r"lorem ipsum", _FLAGS),
     re.compile(r"\b(todo|tbd|fixme)\b", _FLAGS),
-    re.compile(r"\b(placeholder|insert (text|here)|your text here|example text)\b", _FLAGS),
+    re.compile(
+        r"\b(placeholder|insert (text|here)|your text here|example text)\b", _FLAGS
+    ),
     re.compile(r"^\s*(string|text|n/?a|none|null|\.\.\.|…)\s*$", _FLAGS),
     re.compile(r"\[[^\]]*\b(insert|describe|fill|your)\b[^\]]*\]", _FLAGS),
 ]
@@ -55,9 +57,7 @@ REPETITION_PATTERN = re.compile(r"\b(\w+)(?:\s+\1\b){3,}", _FLAGS)
 # copied from the parameter block or regime tags into narrative text.
 # Plain-word statements such as "(actor count = 1)" are ordinary prose and
 # are deliberately not matched.
-ASSIGNMENT_PATTERN = re.compile(
-    r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\s*=\s*[-\w.\"']+"
-)
+ASSIGNMENT_PATTERN = re.compile(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\s*=\s*[-\w.\"']+")
 IDENTIFIER_PATTERN = re.compile(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b")
 
 # Several decimals in one field suggests the text recites parameter values.
@@ -246,9 +246,7 @@ class SemanticValidator:
                 severity=SEVERITY_WARNING,
             )
 
-    def _check_lengths(
-        self, texts: list[tuple[str, str]]
-    ) -> Iterable[ValidationIssue]:
+    def _check_lengths(self, texts: list[tuple[str, str]]) -> Iterable[ValidationIssue]:
         for path, text in texts:
             count = _word_count(text)
 
@@ -310,9 +308,7 @@ class SemanticValidator:
             if not isinstance(values, list):
                 continue
 
-            normalized = [
-                v.strip().casefold() for v in values if isinstance(v, str)
-            ]
+            normalized = [v.strip().casefold() for v in values if isinstance(v, str)]
             if len(normalized) != len(set(normalized)):
                 yield ValidationIssue(
                     "DUPLICATE_ITEM", "Contains duplicate entries.", key

@@ -8,9 +8,14 @@ from pathlib import Path
 from typing import Any, Optional
 
 from interface import ServiceContext
-from signal_intelligence.connectors.source_registry import SourceRegistry, VALID_ACCESS_CLASSES
+from signal_intelligence.connectors.source_registry import (
+    VALID_ACCESS_CLASSES,
+    SourceRegistry,
+)
 
-_DEFAULT_JSON_PATH = Path(__file__).resolve().parents[1] / "config" / "source_registry.json"
+_DEFAULT_JSON_PATH = (
+    Path(__file__).resolve().parents[1] / "config" / "source_registry.json"
+)
 _DEFAULT_YAML_PATH = Path(__file__).resolve().parents[1] / "config" / "sources.yaml"
 
 
@@ -93,7 +98,9 @@ def submit_human_source_review(
     if not reviewer:
         raise ValueError("Reviewer name is required to mark a source reviewed.")
     if not (tos_checked and scope_checked and rate_checked):
-        raise ValueError("All three review checklist boxes must be checked before saving.")
+        raise ValueError(
+            "All three review checklist boxes must be checked before saving."
+        )
     acc = str(access_class or "").strip().upper()
     if acc not in VALID_ACCESS_CLASSES:
         raise ValueError(f"Invalid access_class {access_class!r}.")
@@ -180,7 +187,9 @@ def render(ctx: ServiceContext) -> None:
         st.info("No sources registered.")
         return
 
-    selected_id = st.selectbox("Select source to review", source_ids, key="gov_source_select")
+    selected_id = st.selectbox(
+        "Select source to review", source_ids, key="gov_source_select"
+    )
     cur = next((r for r in rows if r["source_id"] == selected_id), rows[0])
 
     st.markdown(
@@ -195,20 +204,44 @@ def render(ctx: ServiceContext) -> None:
     if cur.get("notes"):
         st.info(cur["notes"])
 
-    reviewer_name = st.text_input("Reviewer Name (required)", value="", key="gov_reviewer_name")
+    reviewer_name = st.text_input(
+        "Reviewer Name (required)", value="", key="gov_reviewer_name"
+    )
     access_options = ["OPEN", "CONDITIONAL", "EXCLUDED"]
-    default_acc_idx = access_options.index(cur["access_class"]) if cur["access_class"] in access_options else 1
-    new_access = st.selectbox("Access Class", access_options, index=default_acc_idx, key="gov_access_class")
+    default_acc_idx = (
+        access_options.index(cur["access_class"])
+        if cur["access_class"] in access_options
+        else 1
+    )
+    new_access = st.selectbox(
+        "Access Class", access_options, index=default_acc_idx, key="gov_access_class"
+    )
 
     b1, b2 = st.columns(2)
     with b1:
-        meta_allowed = st.checkbox("Metadata collection allowed", value=bool(cur["metadata_allowed"]), key="gov_meta_ok")
+        meta_allowed = st.checkbox(
+            "Metadata collection allowed",
+            value=bool(cur["metadata_allowed"]),
+            key="gov_meta_ok",
+        )
     with b2:
-        full_allowed = st.checkbox("Full-text collection allowed", value=bool(cur["full_text_allowed"]), key="gov_full_ok")
+        full_allowed = st.checkbox(
+            "Full-text collection allowed",
+            value=bool(cur["full_text_allowed"]),
+            key="gov_full_ok",
+        )
 
-    tos_checked = st.checkbox("I have read the Terms of Service / API license for this source", key="gov_chk_tos")
-    scope_checked = st.checkbox("Metadata-only vs. full-text scope and ML-use clauses verified", key="gov_chk_scope")
-    rate_checked = st.checkbox("Rate limit and attribution requirements verified", key="gov_chk_rate")
+    tos_checked = st.checkbox(
+        "I have read the Terms of Service / API license for this source",
+        key="gov_chk_tos",
+    )
+    scope_checked = st.checkbox(
+        "Metadata-only vs. full-text scope and ML-use clauses verified",
+        key="gov_chk_scope",
+    )
+    rate_checked = st.checkbox(
+        "Rate limit and attribution requirements verified", key="gov_chk_rate"
+    )
 
     col_save, col_reset = st.columns(2)
     with col_save:

@@ -31,12 +31,10 @@ Dependencies:
 
 import logging
 import time
-
 from contextlib import contextmanager
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Iterator, Optional, Union
-
 
 # ==========================================================
 # DEFAULT CONFIGURATION
@@ -52,12 +50,7 @@ DEFAULT_MAX_BYTES = 5 * 1024 * 1024  # 5 MB
 
 DEFAULT_BACKUP_COUNT = 3
 
-LOG_FORMAT = (
-    "%(asctime)s | "
-    "%(levelname)-8s | "
-    "%(name)s | "
-    "%(message)s"
-)
+LOG_FORMAT = "%(asctime)s | " "%(levelname)-8s | " "%(name)s | " "%(message)s"
 
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
@@ -72,6 +65,7 @@ LOG_FILES = {
 # ==========================================================
 # LOGGING MANAGER
 # ==========================================================
+
 
 class LoggingManager:
     """
@@ -124,34 +118,26 @@ class LoggingManager:
             DEFAULT_BACKUP_COUNT,
         )
 
-        self.log_directory = Path(
-            log_directory
-            if log_directory is not None
-            else configured_directory
-        ).expanduser().resolve()
+        self.log_directory = (
+            Path(log_directory if log_directory is not None else configured_directory)
+            .expanduser()
+            .resolve()
+        )
 
         self.log_level = self._resolve_log_level(
-            log_level
-            if log_level is not None
-            else configured_level
+            log_level if log_level is not None else configured_level
         )
 
         self.console_logging = (
-            console_logging
-            if console_logging is not None
-            else bool(configured_console)
+            console_logging if console_logging is not None else bool(configured_console)
         )
 
         self.max_bytes = int(
-            max_bytes
-            if max_bytes is not None
-            else configured_max_bytes
+            max_bytes if max_bytes is not None else configured_max_bytes
         )
 
         self.backup_count = int(
-            backup_count
-            if backup_count is not None
-            else configured_backup_count
+            backup_count if backup_count is not None else configured_backup_count
         )
 
         if self.max_bytes <= 0:
@@ -174,9 +160,7 @@ class LoggingManager:
         # This prevents different manager instances from
         # interfering with each other's handlers.
 
-        self._logger_namespace = (
-            f"oasios.manager_{id(self)}"
-        )
+        self._logger_namespace = f"oasios.manager_{id(self)}"
 
         self._initialize_logging()
 
@@ -185,9 +169,9 @@ class LoggingManager:
     # ======================================================
 
     def _get_config(
-            self,
-            key: str,
-            default=None,
+        self,
+        key: str,
+        default=None,
     ):
         """
         Retrieve configuration through ConfigManager.
@@ -221,16 +205,12 @@ class LoggingManager:
 
         if isinstance(level, str):
 
-            resolved = logging.getLevelName(
-                level.upper()
-            )
+            resolved = logging.getLevelName(level.upper())
 
             if isinstance(resolved, int):
                 return resolved
 
-        raise ValueError(
-            f"Invalid logging level: {level}"
-        )
+        raise ValueError(f"Invalid logging level: {level}")
 
     # ======================================================
     # INITIALIZATION
@@ -270,13 +250,9 @@ class LoggingManager:
         file logging and optional console logging.
         """
 
-        full_logger_name = (
-            f"{self._logger_namespace}.{logger_name}"
-        )
+        full_logger_name = f"{self._logger_namespace}.{logger_name}"
 
-        logger = logging.getLogger(
-            full_logger_name
-        )
+        logger = logging.getLogger(full_logger_name)
 
         logger.setLevel(self.log_level)
 
@@ -345,9 +321,7 @@ class LoggingManager:
         """
 
         if self._closed:
-            raise RuntimeError(
-                "LoggingManager has been closed."
-            )
+            raise RuntimeError("LoggingManager has been closed.")
 
         if logger_name not in self.loggers:
 
@@ -400,8 +374,7 @@ class LoggingManager:
         logger = self.get_logger("inference")
 
         logger.info(
-            "MODEL=%s | EXPERIMENT=%s | "
-            "STATUS=%s | LATENCY=%.3f seconds",
+            "MODEL=%s | EXPERIMENT=%s | " "STATUS=%s | LATENCY=%.3f seconds",
             model,
             experiment_id or "N/A",
             status,
@@ -600,9 +573,7 @@ class LoggingManager:
     def __enter__(self):
 
         if self._closed:
-            raise RuntimeError(
-                "Cannot reuse a closed LoggingManager."
-            )
+            raise RuntimeError("Cannot reuse a closed LoggingManager.")
 
         return self
 
@@ -629,6 +600,7 @@ logging_manager = LoggingManager()
 # CONVENIENCE ACCESS
 # ==========================================================
 
+
 def get_logger(
     logger_name: str = "application",
 ) -> logging.Logger:
@@ -652,17 +624,11 @@ if __name__ == "__main__":
 
     try:
 
-        manager.info(
-            "OASIOS logging system initialized."
-        )
+        manager.info("OASIOS logging system initialized.")
 
-        manager.warning(
-            "Example warning message."
-        )
+        manager.warning("Example warning message.")
 
-        manager.debug(
-            "Example debug message."
-        )
+        manager.debug("Example debug message.")
 
         manager.log_experiment(
             experiment_id="EXP-001",
@@ -677,9 +643,7 @@ if __name__ == "__main__":
             details="Scenario schema validated.",
         )
 
-        with manager.track_execution(
-            "test_scenario_generation"
-        ):
+        with manager.track_execution("test_scenario_generation"):
             time.sleep(1)
 
         with manager.track_inference(
@@ -690,9 +654,7 @@ if __name__ == "__main__":
 
         print("\nLogging test completed.")
 
-        print(
-            f"Log directory: {manager.log_directory}"
-        )
+        print(f"Log directory: {manager.log_directory}")
 
     finally:
 

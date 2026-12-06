@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -115,7 +114,9 @@ def test_dashboard_and_view_loaders_return_expected_data(seeded_ctx):
     assert dash["counts"]["evolution_generations"] == 1
     assert dash["counts"]["evolution_individuals"] == 1
 
-    exp_rows = experiment_view.load_experiments_overview(seeded_ctx, method_filter="speculative")
+    exp_rows = experiment_view.load_experiments_overview(
+        seeded_ctx, method_filter="speculative"
+    )
     assert len(exp_rows) == 1
     assert exp_rows[0]["name"] == "UI Speculative Exp"
 
@@ -134,7 +135,9 @@ def test_dashboard_and_view_loaders_return_expected_data(seeded_ctx):
     assert len(evo_data["generations"]) == 1
     assert len(evo_data["individuals"]) == 1
 
-    analysis_data = analysis_view.load_analysis_overview(seeded_ctx, baseline_method="speculative")
+    analysis_data = analysis_view.load_analysis_overview(
+        seeded_ctx, baseline_method="speculative"
+    )
     assert "full_report" in analysis_data
     assert "cohorts" in analysis_data
     assert "speculative" in analysis_data["cohorts"]["cohorts"]
@@ -226,12 +229,22 @@ def test_scenario_status_filters_and_analysis_baseline(seeded_ctx):
     # Ensure draft & validated filters never raise Invalid scenario status
     draft_rows = scenario_view.load_scenarios_list(seeded_ctx, status_filter="draft")
     assert len(draft_rows) == 1
-    validated_rows = scenario_view.load_scenarios_list(seeded_ctx, status_filter="validated")
+    validated_rows = scenario_view.load_scenarios_list(
+        seeded_ctx, status_filter="validated"
+    )
     assert validated_rows == []
 
     # Add a genetic candidate parameter set (non-evolution_population) so genetic cohort is present
-    gen_exps = [e for e in seeded_ctx.experiments.get_all() if e["generation_method"] == "genetic"]
-    spec_psets = [p for p in seeded_ctx.parameters.get_all() if p["generation_method"] == "speculative"]
+    gen_exps = [
+        e
+        for e in seeded_ctx.experiments.get_all()
+        if e["generation_method"] == "genetic"
+    ]
+    spec_psets = [
+        p
+        for p in seeded_ctx.parameters.get_all()
+        if p["generation_method"] == "speculative"
+    ]
     seeded_ctx.parameters.create(
         experiment_id=gen_exps[0]["id"],
         generation_method="genetic",
@@ -241,8 +254,12 @@ def test_scenario_status_filters_and_analysis_baseline(seeded_ctx):
     )
 
     # Ensure changing baseline_method changes comparisons_vs_baseline keys
-    ana_spec = analysis_view.load_analysis_overview(seeded_ctx, baseline_method="speculative")
-    ana_gen = analysis_view.load_analysis_overview(seeded_ctx, baseline_method="genetic")
+    ana_spec = analysis_view.load_analysis_overview(
+        seeded_ctx, baseline_method="speculative"
+    )
+    ana_gen = analysis_view.load_analysis_overview(
+        seeded_ctx, baseline_method="genetic"
+    )
     assert ana_spec["cohorts"]["baseline_cohort"] == "speculative"
     assert ana_gen["cohorts"]["baseline_cohort"] == "genetic"
     assert "genetic_vs_speculative" in ana_spec["cohorts"]["comparisons_vs_baseline"]
@@ -250,8 +267,15 @@ def test_scenario_status_filters_and_analysis_baseline(seeded_ctx):
 
 
 def test_scenario_extended_search_parameters(seeded_ctx):
-    assert len(scenario_view.load_scenarios_list(seeded_ctx, search_text="UI Test")) == 1
-    assert len(scenario_view.load_scenarios_list(seeded_ctx, search_text="nonexistent-xyz")) == 0
+    assert (
+        len(scenario_view.load_scenarios_list(seeded_ctx, search_text="UI Test")) == 1
+    )
+    assert (
+        len(
+            scenario_view.load_scenarios_list(seeded_ctx, search_text="nonexistent-xyz")
+        )
+        == 0
+    )
     assert len(scenario_view.load_scenarios_list(seeded_ctx, min_signals=1)) == 1
     assert len(scenario_view.load_scenarios_list(seeded_ctx, min_signals=2)) == 0
     assert len(scenario_view.load_scenarios_list(seeded_ctx, seed_filter=200)) == 1
@@ -297,7 +321,12 @@ def test_feed_presets_and_custom_feed_catalog(tmp_path):
     assert "https://example.org/custom.xml" in urls
 
     temp_feeds = tmp_path / "feeds.json"
-    temp_feeds.write_text((Path(__file__).resolve().parents[1] / "config" / "feeds.json").read_text(encoding="utf-8"), encoding="utf-8")
+    temp_feeds.write_text(
+        (Path(__file__).resolve().parents[1] / "config" / "feeds.json").read_text(
+            encoding="utf-8"
+        ),
+        encoding="utf-8",
+    )
     added = signal_view.save_custom_feed(
         "Custom AI Lab",
         "https://custom-ai.example.org/feed.xml",
@@ -325,7 +354,6 @@ def test_list_installed_ollama_models_and_scenario_method(seeded_ctx):
 
     # Verify ExecutionManager forwards generation_method to ScenarioGenerator
     from core.execution_manager import ExecutionManager
-    from parameter_engine.speculative_generator import SpeculativeParameterGenerator
 
     exp = seeded_ctx.experiment_manager.create_experiment(
         name="Evidence Method Check",
@@ -347,7 +375,10 @@ def test_list_installed_ollama_models_and_scenario_method(seeded_ctx):
             "societal": "Public trust remains anchored in transparency.",
             "alignment": "Corrigibility protocols contain deception risk.",
         },
-        "wildcards": ["Unexpected interpretability breakthrough.", "Supply constraint."],
+        "wildcards": [
+            "Unexpected interpretability breakthrough.",
+            "Supply constraint.",
+        ],
     }
 
     class FakeOllama:
@@ -388,21 +419,34 @@ def test_list_installed_ollama_models_and_scenario_method(seeded_ctx):
     assert stored["generation_method"] == "evidence_based"
 
 
-def test_offline_interface_views_smoke_empty_db_and_ingestion_timing_label(tmp_path, monkeypatch):
+def test_offline_interface_views_smoke_empty_db_and_ingestion_timing_label(
+    tmp_path, monkeypatch
+):
     ctx = open_services(db_path=tmp_path / "empty_ui.db", with_ollama=False)
     try:
         fake_st = MagicMock()
         fake_st.columns.side_effect = lambda n: [MagicMock() for _ in range(n)]
         fake_st.expander.return_value.__enter__ = lambda s: s
         fake_st.expander.return_value.__exit__ = lambda s, *a: False
-        fake_st.selectbox.side_effect = lambda label, options, **kw: options[0] if options else None
-        fake_st.multiselect.side_effect = lambda label, options, default=None, **kw: default or []
+        fake_st.selectbox.side_effect = lambda label, options, **kw: (
+            options[0] if options else None
+        )
+        fake_st.multiselect.side_effect = (
+            lambda label, options, default=None, **kw: default or []
+        )
         fake_st.slider.return_value = 0.0
         fake_st.button.return_value = False
         fake_st.checkbox.return_value = True
 
         monkeypatch.setitem(sys.modules, "streamlit", fake_st)
-        for mod in (dashboard, experiment_view, scenario_view, signal_view, evolution_view, analysis_view):
+        for mod in (
+            dashboard,
+            experiment_view,
+            scenario_view,
+            signal_view,
+            evolution_view,
+            analysis_view,
+        ):
             monkeypatch.setattr(mod, "st", fake_st, raising=False)
 
         dashboard.render_overview(ctx)
@@ -412,7 +456,9 @@ def test_offline_interface_views_smoke_empty_db_and_ingestion_timing_label(tmp_p
         evolution_view.render(ctx)
         analysis_view.render(ctx)
 
-        captions = [str(call.args[0]) for call in fake_st.caption.call_args_list if call.args]
+        captions = [
+            str(call.args[0]) for call in fake_st.caption.call_args_list if call.args
+        ]
         assert any("Signal Collection Curve (ingestion timing)" in c for c in captions)
     finally:
         ctx.close()
@@ -421,6 +467,7 @@ def test_offline_interface_views_smoke_empty_db_and_ingestion_timing_label(tmp_p
 def test_governance_view_human_review_and_smoke(tmp_path, monkeypatch):
     import json
     import shutil
+
     from interface import governance_view
 
     root = Path(__file__).resolve().parents[1]
@@ -473,19 +520,25 @@ def test_governance_view_human_review_and_smoke(tmp_path, monkeypatch):
         assert updated["reviewer"] == "Alice"
         j_data = json.loads(tmp_json.read_text(encoding="utf-8"))["sources"]["github"]
         assert j_data["reviewed"] is True
-        db_row = ctx.database.fetchone("SELECT reviewed, reviewer FROM source_registry WHERE source_id = 'github'")
+        db_row = ctx.database.fetchone(
+            "SELECT reviewed, reviewer FROM source_registry WHERE source_id = 'github'"
+        )
         assert db_row["reviewed"] == 1
         assert db_row["reviewer"] == "Alice"
 
         # Revoke resets to unreviewed
-        revoked = governance_view.revoke_source_review(ctx, "github", json_path=tmp_json, yaml_path=tmp_yaml)
+        revoked = governance_view.revoke_source_review(
+            ctx, "github", json_path=tmp_json, yaml_path=tmp_yaml
+        )
         assert revoked["reviewed"] is False
         assert revoked["reviewer"] is None
 
         # Smoke render
         fake_st = MagicMock()
         fake_st.columns.side_effect = lambda n: [MagicMock() for _ in range(n)]
-        fake_st.selectbox.side_effect = lambda label, options, **kw: options[0] if options else None
+        fake_st.selectbox.side_effect = lambda label, options, **kw: (
+            options[0] if options else None
+        )
         fake_st.text_input.return_value = ""
         fake_st.checkbox.return_value = False
         fake_st.button.return_value = False

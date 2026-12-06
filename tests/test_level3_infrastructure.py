@@ -22,7 +22,11 @@ from analysis.statistical_runner import (
 from core.config_manager import ConfigManager
 from core.execution_manager import ExecutionManager
 from core.experiment_manager import ExperimentManager
-from core.llm_provider import OpenAICompatibleProvider, OllamaProvider, create_llm_provider
+from core.llm_provider import (
+    OllamaProvider,
+    OpenAICompatibleProvider,
+    create_llm_provider,
+)
 from database.database import Database
 from database.repositories.experiment_repository import ExperimentRepository
 from database.repositories.parameter_repository import ParameterRepository
@@ -49,7 +53,9 @@ def test_database_migrations_upgrade_in_place_without_data_loss(tmp_path):
         applied = db.migrate()
         assert 1 in applied and 2 in applied
         assert db.get_schema_version() >= 2
-        row = db.fetchone("SELECT name FROM experiments WHERE id = ?", ("exp-legacy-1",))
+        row = db.fetchone(
+            "SELECT name FROM experiments WHERE id = ?", ("exp-legacy-1",)
+        )
         assert row is not None and row["name"] == "Legacy Exp"
         # Idempotent re-run applies nothing
         assert db.migrate() == []
@@ -72,7 +78,14 @@ def test_transactional_rollback_and_checkpoint_resume(tmp_path):
         call_counter = {"count": 0}
 
         class FlakyScenarioGenerator:
-            def generate_scenario_from_parameters(self, parameters, experiment_id, parameter_set_id, random_seed=None, **kwargs):
+            def generate_scenario_from_parameters(
+                self,
+                parameters,
+                experiment_id,
+                parameter_set_id,
+                random_seed=None,
+                **kwargs,
+            ):
                 call_counter["count"] += 1
                 if call_counter["count"] == 2:
                     raise RuntimeError("Simulated mid-run crash")
@@ -138,9 +151,13 @@ def test_statistical_experiment_runner_and_sample_size():
         sigs = SignalRepository(db)
         scens = ScenarioRepository(db)
         for method, base_h in [("speculative", 20), ("evidence_based", 11)]:
-            exp = exps.create(name=f"stat-{method}", generation_method=method, random_seed=200)
+            exp = exps.create(
+                name=f"stat-{method}", generation_method=method, random_seed=200
+            )
             for idx in range(3):
-                p = SpeculativeParameterGenerator().generate_parameters(random_seed=200 + idx)
+                p = SpeculativeParameterGenerator().generate_parameters(
+                    random_seed=200 + idx
+                )
                 p["ai_capability_progression"]["horizon_years"] = base_h + idx
                 params.create(
                     experiment_id=exp["id"],
@@ -148,12 +165,17 @@ def test_statistical_experiment_runner_and_sample_size():
                     parameters=p,
                     random_seed=200 + idx,
                 )
-        report = run_statistical_comparison(exps, params, sigs, scens, baseline_method="speculative")
+        report = run_statistical_comparison(
+            exps, params, sigs, scens, baseline_method="speculative"
+        )
         assert "speculative" in report["methods"]
         assert "evidence_based" in report["methods"]
         comp = report["comparisons_vs_baseline"]["evidence_based_vs_speculative"]
         assert "ai_capability_progression.horizon_years" in comp
-        assert comp["ai_capability_progression.horizon_years"]["estimated_seeds_needed"] >= 2
+        assert (
+            comp["ai_capability_progression.horizon_years"]["estimated_seeds_needed"]
+            >= 2
+        )
     finally:
         db.close()
 

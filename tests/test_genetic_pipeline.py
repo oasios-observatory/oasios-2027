@@ -21,7 +21,9 @@ def _scalar_fitness(eval_result: Any) -> float:
         for key in ("overall", "total", "fitness", "score"):
             if key in eval_result and isinstance(eval_result[key], (int, float)):
                 return float(eval_result[key])
-        numeric_vals = [float(v) for v in eval_result.values() if isinstance(v, (int, float))]
+        numeric_vals = [
+            float(v) for v in eval_result.values() if isinstance(v, (int, float))
+        ]
         if numeric_vals:
             return sum(numeric_vals) / len(numeric_vals)
     raise TypeError(f"Unsupported fitness evaluation output: {type(eval_result)!r}")

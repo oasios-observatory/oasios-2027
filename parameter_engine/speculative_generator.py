@@ -129,9 +129,7 @@ class SpeculativeParameterGenerator(BaseParameterGenerator):
         # 6. Alignment and Control
         alignment_maturity = self._sample_float(rng, 0.05, 0.95)
         if coherence and alignment_maturity >= 0.75:
-            corrigibility = rng.choice(
-                ["verified_corrigible", "conditionally_stable"]
-            )
+            corrigibility = rng.choice(["verified_corrigible", "conditionally_stable"])
             deception_risk = self._sample_float(rng, 0.02, 0.35)
         elif coherence and alignment_maturity < 0.3:
             corrigibility = rng.choice(["fragile", "unaligned"])
@@ -214,9 +212,7 @@ class SpeculativeParameterGenerator(BaseParameterGenerator):
             ]
         )
         if coherence and horizon_years < 10:
-            takeoff_speed = rng.choice(
-                ["moderate_years", "hard_months", "acute_days"]
-            )
+            takeoff_speed = rng.choice(["moderate_years", "hard_months", "acute_days"])
         else:
             takeoff_speed = rng.choice(
                 [

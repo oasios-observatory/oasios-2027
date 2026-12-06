@@ -57,7 +57,13 @@ CELLS: list[AblationCell] = [
         key="cap_cls",
         label="Classification Filter (--signal-classification ai_capability, --cold)",
         name_prefix="ablate_cold_cap",
-        extra_args=("--method", "evidence_based", "--signal-classification", "ai_capability", "--cold"),
+        extra_args=(
+            "--method",
+            "evidence_based",
+            "--signal-classification",
+            "ai_capability",
+            "--cold",
+        ),
         rationale="Isolates ai_capability signals to see if domain focus changes linked signal count or narrative depth.",
     ),
 ]
@@ -87,7 +93,9 @@ def fetch_signal_pool(db_path: Path) -> list[dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
-def fetch_experiment_rows(db_path: Path, exp_names: list[str] | None = None) -> list[dict[str, Any]]:
+def fetch_experiment_rows(
+    db_path: Path, exp_names: list[str] | None = None
+) -> list[dict[str, Any]]:
     with _connect_readonly(db_path) as conn:
         where_sql = ""
         params: tuple[Any, ...] = ()
@@ -126,7 +134,9 @@ def fetch_experiment_rows(db_path: Path, exp_names: list[str] | None = None) -> 
     return [dict(r) for r in rows]
 
 
-def comment_on_results(rows: list[dict[str, Any]], pool: list[dict[str, Any]]) -> list[str]:
+def comment_on_results(
+    rows: list[dict[str, Any]], pool: list[dict[str, Any]]
+) -> list[str]:
     notes: list[str] = []
     if not rows:
         notes.append("No matching experiments found yet in the database.")
@@ -200,7 +210,9 @@ def run_cell(
 
     print(f"\nExit code: {proc.returncode} | Elapsed: {elapsed:.2f}s")
     if proc.returncode != 0:
-        print("Commentary: Experiment runner exited non-zero; check logs above before comparing results.")
+        print(
+            "Commentary: Experiment runner exited non-zero; check logs above before comparing results."
+        )
         return
 
     pool = fetch_signal_pool(db_path)
@@ -216,7 +228,11 @@ def run_cell(
 
 def inspect_suite(db_path: Path = DEFAULT_DB) -> None:
     pool = fetch_signal_pool(db_path)
-    names = [f"{c.name_prefix}_s200" for c in CELLS] + ["comp_ev_s200", "comp_spec_s200", "ev_provenance_check"]
+    names = [f"{c.name_prefix}_s200" for c in CELLS] + [
+        "comp_ev_s200",
+        "comp_spec_s200",
+        "ev_provenance_check",
+    ]
     rows = fetch_experiment_rows(db_path, names)
     # Deduplicate by name preserving order
     seen: set[str] = set()
@@ -237,14 +253,18 @@ def inspect_suite(db_path: Path = DEFAULT_DB) -> None:
         print(" *", note)
 
 
-def interactive_menu(db_path: Path, default_seed: int, default_count: int, default_model: str | None) -> None:
+def interactive_menu(
+    db_path: Path, default_seed: int, default_count: int, default_model: str | None
+) -> None:
     seed = default_seed
     count = default_count
     model = default_model
 
     while True:
         print("\n========================================================")
-        print(f"OASIOS Ablation Suite | DB={db_path} | seed={seed} | count={count} | model={model or 'config'}")
+        print(
+            f"OASIOS Ablation Suite | DB={db_path} | seed={seed} | count={count} | model={model or 'config'}"
+        )
         print("========================================================")
         for idx, cell in enumerate(CELLS, 1):
             print(f"  {idx}) {cell.label}")
@@ -257,7 +277,13 @@ def interactive_menu(db_path: Path, default_seed: int, default_count: int, defau
         if choice == "q":
             break
         if choice in {"1", "2", "3", "4"}:
-            run_cell(CELLS[int(choice) - 1], db_path=db_path, seed=seed, count=count, model=model)
+            run_cell(
+                CELLS[int(choice) - 1],
+                db_path=db_path,
+                seed=seed,
+                count=count,
+                model=model,
+            )
         elif choice == "5":
             for cell in CELLS:
                 run_cell(cell, db_path=db_path, seed=seed, count=count, model=model)
@@ -267,7 +293,9 @@ def interactive_menu(db_path: Path, default_seed: int, default_count: int, defau
         elif choice == "7":
             raw_seed = input(f"Seed [{seed}]: ").strip()
             raw_count = input(f"Scenario count [{count}]: ").strip()
-            raw_model = input(f"Model override [current={model or 'none'}, '-' to clear]: ").strip()
+            raw_model = input(
+                f"Model override [current={model or 'none'}, '-' to clear]: "
+            ).strip()
             if raw_seed:
                 seed = int(raw_seed)
             if raw_count:
@@ -281,11 +309,24 @@ def interactive_menu(db_path: Path, default_seed: int, default_count: int, defau
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="OASIOS --cold signal sensitivity ablation menu & runner")
-    parser.add_argument("--db", type=Path, default=DEFAULT_DB, help="Path to SQLite database")
-    parser.add_argument("--seed", type=int, default=200, help="Base random seed (default: 200)")
-    parser.add_argument("--count", type=int, default=1, help="Scenarios per run (default: 1 for CPU cold runs)")
-    parser.add_argument("--model", type=str, default=None, help="Optional Ollama model override")
+    parser = argparse.ArgumentParser(
+        description="OASIOS --cold signal sensitivity ablation menu & runner"
+    )
+    parser.add_argument(
+        "--db", type=Path, default=DEFAULT_DB, help="Path to SQLite database"
+    )
+    parser.add_argument(
+        "--seed", type=int, default=200, help="Base random seed (default: 200)"
+    )
+    parser.add_argument(
+        "--count",
+        type=int,
+        default=1,
+        help="Scenarios per run (default: 1 for CPU cold runs)",
+    )
+    parser.add_argument(
+        "--model", type=str, default=None, help="Optional Ollama model override"
+    )
     parser.add_argument(
         "--cell",
         choices=[c.key for c in CELLS] + ["all", "inspect"],
@@ -299,12 +340,24 @@ def main() -> None:
         return
     if args.cell == "all":
         for cell in CELLS:
-            run_cell(cell, db_path=args.db, seed=args.seed, count=args.count, model=args.model)
+            run_cell(
+                cell,
+                db_path=args.db,
+                seed=args.seed,
+                count=args.count,
+                model=args.model,
+            )
         inspect_suite(args.db)
         return
     if args.cell:
         selected = next(c for c in CELLS if c.key == args.cell)
-        run_cell(selected, db_path=args.db, seed=args.seed, count=args.count, model=args.model)
+        run_cell(
+            selected,
+            db_path=args.db,
+            seed=args.seed,
+            count=args.count,
+            model=args.model,
+        )
         return
 
     interactive_menu(args.db, args.seed, args.count, args.model)

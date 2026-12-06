@@ -14,8 +14,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="pyactx",
         description=(
-            "Lightweight Python project context generator "
-            "for AI coding assistants."
+            "Lightweight Python project context generator " "for AI coding assistants."
         ),
     )
 
@@ -28,7 +27,8 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     parser.add_argument(
-        "-o", "--output",
+        "-o",
+        "--output",
         type=Path,
         default=None,
         help="Output directory (default: <root>/.pyactx)",

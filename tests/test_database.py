@@ -1,4 +1,5 @@
 """Database persistence tests."""
+
 import pytest
 
 from database import (
@@ -13,9 +14,7 @@ def database(tmp_path):
 
     db_path = tmp_path / "test_oasios.db"
 
-    db = Database(
-        database_path=str(db_path)
-    )
+    db = Database(database_path=str(db_path))
 
     db.initialize()
 
@@ -27,6 +26,7 @@ def database(tmp_path):
 # ============================================================
 # CONNECTION TESTS
 # ============================================================
+
 
 def test_database_connection(database):
 
@@ -52,6 +52,7 @@ def test_in_memory_database():
 # ============================================================
 # INITIALIZATION TESTS
 # ============================================================
+
 
 def test_database_initialization(database):
 
@@ -84,14 +85,13 @@ def test_database_initialization_is_idempotent(database):
 
 def test_missing_table(database):
 
-    assert not database.table_exists(
-        "nonexistent_table"
-    )
+    assert not database.table_exists("nonexistent_table")
 
 
 # ============================================================
 # FOREIGN KEY TESTS
 # ============================================================
+
 
 def test_foreign_keys_enabled(database):
 
@@ -117,13 +117,14 @@ def test_foreign_key_constraint(database):
                 "nonexistent-experiment",
                 "speculative",
                 "{}",
-            )
+            ),
         )
 
 
 # ============================================================
 # CRUD TESTS
 # ============================================================
+
 
 def test_insert_experiment(database):
 
@@ -140,7 +141,7 @@ def test_insert_experiment(database):
             "experiment-001",
             "Initial Test",
             "speculative",
-        )
+        ),
     )
 
     result = database.fetchone(
@@ -149,7 +150,7 @@ def test_insert_experiment(database):
         FROM experiments
         WHERE id = ?
         """,
-        ("experiment-001",)
+        ("experiment-001",),
     )
 
     assert result is not None
@@ -174,7 +175,7 @@ def test_update_experiment(database):
             "experiment-001",
             "Initial Test",
             "speculative",
-        )
+        ),
     )
 
     database.execute(
@@ -186,7 +187,7 @@ def test_update_experiment(database):
         (
             "running",
             "experiment-001",
-        )
+        ),
     )
 
     result = database.fetchone(
@@ -195,7 +196,7 @@ def test_update_experiment(database):
         FROM experiments
         WHERE id = ?
         """,
-        ("experiment-001",)
+        ("experiment-001",),
     )
 
     assert result["status"] == "running"
@@ -216,7 +217,7 @@ def test_delete_experiment(database):
             "experiment-001",
             "Initial Test",
             "speculative",
-        )
+        ),
     )
 
     database.execute(
@@ -224,7 +225,7 @@ def test_delete_experiment(database):
         DELETE FROM experiments
         WHERE id = ?
         """,
-        ("experiment-001",)
+        ("experiment-001",),
     )
 
     result = database.fetchone(
@@ -233,7 +234,7 @@ def test_delete_experiment(database):
         FROM experiments
         WHERE id = ?
         """,
-        ("experiment-001",)
+        ("experiment-001",),
     )
 
     assert result is None
@@ -242,6 +243,7 @@ def test_delete_experiment(database):
 # ============================================================
 # TRANSACTION TESTS
 # ============================================================
+
 
 def test_transaction_commit(database):
 
@@ -260,7 +262,7 @@ def test_transaction_commit(database):
                 "experiment-001",
                 "Transaction Test",
                 "speculative",
-            )
+            ),
         )
 
     result = database.fetchone(
@@ -269,7 +271,7 @@ def test_transaction_commit(database):
         FROM experiments
         WHERE id = ?
         """,
-        ("experiment-001",)
+        ("experiment-001",),
     )
 
     assert result is not None
@@ -294,7 +296,7 @@ def test_transaction_rollback(database):
                     "experiment-001",
                     "Rollback Test",
                     "speculative",
-                )
+                ),
             )
 
             raise RuntimeError("Simulated failure")
@@ -305,7 +307,7 @@ def test_transaction_rollback(database):
         FROM experiments
         WHERE id = ?
         """,
-        ("experiment-001",)
+        ("experiment-001",),
     )
 
     assert result is None
@@ -325,6 +327,7 @@ def test_nested_transaction_rejected(database):
 # QUERY TESTS
 # ============================================================
 
+
 def test_fetchall(database):
 
     database.execute(
@@ -340,7 +343,7 @@ def test_fetchall(database):
             "experiment-001",
             "Test 1",
             "speculative",
-        )
+        ),
     )
 
     database.execute(
@@ -356,12 +359,10 @@ def test_fetchall(database):
             "experiment-002",
             "Test 2",
             "genetic",
-        )
+        ),
     )
 
-    results = database.fetchall(
-        "SELECT * FROM experiments"
-    )
+    results = database.fetchall("SELECT * FROM experiments")
 
     assert len(results) == 2
 
@@ -374,6 +375,7 @@ def test_integrity_check(database):
 # ============================================================
 # CONTEXT MANAGER TEST
 # ============================================================
+
 
 def test_context_manager(tmp_path):
 

@@ -45,9 +45,7 @@ def scan_filesystem(
     files: list[dict] = []
     directories: list[str] = []
 
-    for current_root, dirnames, filenames in os.walk(
-        root, followlinks=False
-    ):
+    for current_root, dirnames, filenames in os.walk(root, followlinks=False):
         current = Path(current_root)
 
         # Filter directories in-place
@@ -91,7 +89,8 @@ def scan_filesystem(
                 if path.is_symlink():
                     if add_issue:
                         add_issue(
-                            "symlink_file", rel,
+                            "symlink_file",
+                            rel,
                             "Symbolic-link file was not read.",
                         )
                     continue
@@ -102,9 +101,9 @@ def scan_filesystem(
                     "name": filename,
                     "extension": path.suffix.lower(),
                     "size_bytes": st.st_size,
-                    "modified": datetime.fromtimestamp(
-                        st.st_mtime
-                    ).astimezone().isoformat(),
+                    "modified": datetime.fromtimestamp(st.st_mtime)
+                    .astimezone()
+                    .isoformat(),
                     "lines": None,
                     "sha256": None,
                     "implementation_status": "UNKNOWN",
@@ -115,12 +114,14 @@ def scan_filesystem(
                 }
 
                 if st.st_size == 0:
-                    record.update({
-                        "implementation_status": "EMPTY",
-                        "classification_reason": "File contains zero bytes.",
-                        "confidence": "HIGH",
-                        "is_placeholder": True,
-                    })
+                    record.update(
+                        {
+                            "implementation_status": "EMPTY",
+                            "classification_reason": "File contains zero bytes.",
+                            "confidence": "HIGH",
+                            "is_placeholder": True,
+                        }
+                    )
                 else:
                     if st.st_size <= MAX_SOURCE_SIZE:
                         try:

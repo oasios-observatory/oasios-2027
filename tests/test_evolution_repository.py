@@ -3,22 +3,20 @@
 import pytest
 
 from database.database import Database, DatabaseError
+from database.repositories.evolution_repository import (
+    EvolutionRepository,
+)
 from database.repositories.experiment_repository import (
     ExperimentRepository,
 )
 from database.repositories.parameter_repository import (
     ParameterRepository,
 )
-from database.repositories.evolution_repository import (
-    EvolutionRepository,
-)
 
 
 @pytest.fixture
 def database(tmp_path):
-    db = Database(
-        database_path=str(tmp_path / "test_evolution.db")
-    )
+    db = Database(database_path=str(tmp_path / "test_evolution.db"))
 
     db.initialize()
 
@@ -108,6 +106,7 @@ def sample_individual(
 # INITIALIZATION
 # ============================================================
 
+
 def test_repository_initialization(database):
     repository = EvolutionRepository(database)
 
@@ -122,6 +121,7 @@ def test_invalid_database_instance():
 # ============================================================
 # GENERATION CREATION
 # ============================================================
+
 
 def test_create_generation(
     repository,
@@ -182,13 +182,9 @@ def test_create_generation_generates_unique_ids(
     repository,
     experiment,
 ):
-    first = repository.create_generation(
-        experiment["id"], 0, 10
-    )
+    first = repository.create_generation(experiment["id"], 0, 10)
 
-    second = repository.create_generation(
-        experiment["id"], 1, 10
-    )
+    second = repository.create_generation(experiment["id"], 1, 10)
 
     assert first["id"] != second["id"]
 
@@ -211,9 +207,7 @@ def test_create_generation_rejects_invalid_population(
     experiment,
 ):
     with pytest.raises((ValueError, TypeError, DatabaseError)):
-        repository.create_generation(
-            experiment["id"], 0, 0
-        )
+        repository.create_generation(experiment["id"], 0, 0)
 
 
 def test_create_generation_rejects_invalid_number(
@@ -221,9 +215,7 @@ def test_create_generation_rejects_invalid_number(
     experiment,
 ):
     with pytest.raises((ValueError, TypeError, DatabaseError)):
-        repository.create_generation(
-            experiment["id"], -1, 10
-        )
+        repository.create_generation(experiment["id"], -1, 10)
 
 
 def test_create_generation_rejects_missing_experiment(
@@ -241,13 +233,12 @@ def test_create_generation_rejects_missing_experiment(
 # GENERATION RETRIEVAL
 # ============================================================
 
+
 def test_get_generation_by_id(
     repository,
     sample_generation,
 ):
-    result = repository.get_generation_by_id(
-        sample_generation["id"]
-    )
+    result = repository.get_generation_by_id(sample_generation["id"])
 
     assert result is not None
     assert result["id"] == sample_generation["id"]
@@ -256,26 +247,18 @@ def test_get_generation_by_id(
 def test_get_generation_by_id_returns_none(
     repository,
 ):
-    assert repository.get_generation_by_id(
-        "missing-id"
-    ) is None
+    assert repository.get_generation_by_id("missing-id") is None
 
 
 def test_get_generations_by_experiment(
     repository,
     experiment,
 ):
-    repository.create_generation(
-        experiment["id"], 0, 10
-    )
+    repository.create_generation(experiment["id"], 0, 10)
 
-    repository.create_generation(
-        experiment["id"], 1, 10
-    )
+    repository.create_generation(experiment["id"], 1, 10)
 
-    generations = repository.get_generations_by_experiment(
-        experiment["id"]
-    )
+    generations = repository.get_generations_by_experiment(experiment["id"])
 
     assert len(generations) == 2
 
@@ -284,35 +267,22 @@ def test_get_generations_are_ordered(
     repository,
     experiment,
 ):
-    repository.create_generation(
-        experiment["id"], 0, 10
-    )
+    repository.create_generation(experiment["id"], 0, 10)
 
-    repository.create_generation(
-        experiment["id"], 1, 10
-    )
+    repository.create_generation(experiment["id"], 1, 10)
 
-    generations = repository.get_generations_by_experiment(
-        experiment["id"]
-    )
+    generations = repository.get_generations_by_experiment(experiment["id"])
 
-    assert [
-        item["generation_number"]
-        for item in generations
-    ] == [0, 1]
+    assert [item["generation_number"] for item in generations] == [0, 1]
 
 
 def test_get_all_generations(
     repository,
     experiment,
 ):
-    repository.create_generation(
-        experiment["id"], 0, 10
-    )
+    repository.create_generation(experiment["id"], 0, 10)
 
-    repository.create_generation(
-        experiment["id"], 1, 10
-    )
+    repository.create_generation(experiment["id"], 1, 10)
 
     assert len(repository.get_all_generations()) == 2
 
@@ -320,6 +290,7 @@ def test_get_all_generations(
 # ============================================================
 # GENERATION UPDATE
 # ============================================================
+
 
 def test_update_generation(
     repository,
@@ -365,30 +336,26 @@ def test_update_missing_generation(repository):
 # GENERATION DELETION
 # ============================================================
 
+
 def test_delete_generation(
     repository,
     sample_generation,
 ):
-    result = repository.delete_generation(
-        sample_generation["id"]
-    )
+    result = repository.delete_generation(sample_generation["id"])
 
     assert result is True
 
-    assert repository.get_generation_by_id(
-        sample_generation["id"]
-    ) is None
+    assert repository.get_generation_by_id(sample_generation["id"]) is None
 
 
 def test_delete_missing_generation(repository):
-    assert repository.delete_generation(
-        "missing-id"
-    ) is False
+    assert repository.delete_generation("missing-id") is False
 
 
 # ============================================================
 # INDIVIDUAL CREATION
 # ============================================================
+
 
 def test_create_individual(
     repository,
@@ -406,13 +373,9 @@ def test_create_individual(
 
     assert individual is not None
 
-    assert individual["generation_id"] == (
-        sample_generation["id"]
-    )
+    assert individual["generation_id"] == (sample_generation["id"])
 
-    assert individual["parameter_set_id"] == (
-        parameter_sets[0]["id"]
-    )
+    assert individual["parameter_set_id"] == (parameter_sets[0]["id"])
 
     assert individual["fitness"]["overall"] == 0.92
 
@@ -495,13 +458,12 @@ def test_create_individual_rejects_missing_parameter_set(
 # INDIVIDUAL RETRIEVAL
 # ============================================================
 
+
 def test_get_individual_by_id(
     repository,
     sample_individual,
 ):
-    result = repository.get_individual_by_id(
-        sample_individual["id"]
-    )
+    result = repository.get_individual_by_id(sample_individual["id"])
 
     assert result is not None
     assert result["id"] == sample_individual["id"]
@@ -510,9 +472,7 @@ def test_get_individual_by_id(
 def test_get_individual_by_id_returns_none(
     repository,
 ):
-    assert repository.get_individual_by_id(
-        "missing-id"
-    ) is None
+    assert repository.get_individual_by_id("missing-id") is None
 
 
 def test_get_individuals_by_generation(
@@ -526,9 +486,7 @@ def test_get_individuals_by_generation(
             parameter_set["id"],
         )
 
-    individuals = repository.get_individuals_by_generation(
-        sample_generation["id"]
-    )
+    individuals = repository.get_individuals_by_generation(sample_generation["id"])
 
     assert len(individuals) == 3
 
@@ -550,6 +508,7 @@ def test_get_all_individuals(
 # ============================================================
 # FITNESS AND RANKING
 # ============================================================
+
 
 def test_update_individual_fitness(
     repository,
@@ -613,21 +572,17 @@ def test_get_ranked_individuals(
             rank,
         )
 
-    ranked = repository.get_ranked_individuals(
-        sample_generation["id"]
-    )
+    ranked = repository.get_ranked_individuals(sample_generation["id"])
 
     assert len(ranked) == 3
 
-    assert [
-        item["rank"]
-        for item in ranked
-    ] == [1, 2, 3]
+    assert [item["rank"] for item in ranked] == [1, 2, 3]
 
 
 # ============================================================
 # PARENT RELATIONSHIPS
 # ============================================================
+
 
 def test_get_individual_children(
     repository,
@@ -645,9 +600,7 @@ def test_get_individual_children(
         parent_1_id=parent["id"],
     )
 
-    children = repository.get_individual_children(
-        parent["id"]
-    )
+    children = repository.get_individual_children(parent["id"])
 
     assert len(children) == 1
     assert children[0]["id"] == child["id"]
@@ -671,9 +624,7 @@ def test_delete_parent_preserves_child(
 
     repository.delete_individual(parent["id"])
 
-    surviving_child = repository.get_individual_by_id(
-        child["id"]
-    )
+    surviving_child = repository.get_individual_by_id(child["id"])
 
     assert surviving_child is not None
     assert surviving_child["parent_1_id"] is None
@@ -683,42 +634,34 @@ def test_delete_parent_preserves_child(
 # INDIVIDUAL DELETION
 # ============================================================
 
+
 def test_delete_individual(
     repository,
     sample_individual,
 ):
-    result = repository.delete_individual(
-        sample_individual["id"]
-    )
+    result = repository.delete_individual(sample_individual["id"])
 
     assert result is True
 
-    assert repository.get_individual_by_id(
-        sample_individual["id"]
-    ) is None
+    assert repository.get_individual_by_id(sample_individual["id"]) is None
 
 
 def test_delete_missing_individual(repository):
-    assert repository.delete_individual(
-        "missing-id"
-    ) is False
+    assert repository.delete_individual("missing-id") is False
 
 
 # ============================================================
 # COUNT AND EXISTENCE
 # ============================================================
 
+
 def test_count_generations(
     repository,
     experiment,
 ):
-    repository.create_generation(
-        experiment["id"], 0, 10
-    )
+    repository.create_generation(experiment["id"], 0, 10)
 
-    repository.create_generation(
-        experiment["id"], 1, 10
-    )
+    repository.create_generation(experiment["id"], 1, 10)
 
     assert repository.count_generations() == 2
 
@@ -741,31 +684,24 @@ def test_generation_exists(
     repository,
     sample_generation,
 ):
-    assert repository.generation_exists(
-        sample_generation["id"]
-    ) is True
+    assert repository.generation_exists(sample_generation["id"]) is True
 
-    assert repository.generation_exists(
-        "missing-id"
-    ) is False
+    assert repository.generation_exists("missing-id") is False
 
 
 def test_individual_exists(
     repository,
     sample_individual,
 ):
-    assert repository.individual_exists(
-        sample_individual["id"]
-    ) is True
+    assert repository.individual_exists(sample_individual["id"]) is True
 
-    assert repository.individual_exists(
-        "missing-id"
-    ) is False
+    assert repository.individual_exists("missing-id") is False
 
 
 # ============================================================
 # DATABASE INTEGRITY
 # ============================================================
+
 
 def test_database_integrity(
     repository,
@@ -774,4 +710,3 @@ def test_database_integrity(
     assert repository.database.integrity_check()
 
     assert repository.database.foreign_keys_enabled()
-

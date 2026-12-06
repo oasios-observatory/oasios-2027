@@ -1,4 +1,5 @@
 """Experiment data access operations."""
+
 """
 OASIOS Experiment Repository.
 
@@ -13,7 +14,6 @@ Responsibilities:
 
 import json
 import uuid
-
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -55,9 +55,7 @@ class ExperimentRepository:
     def __init__(self, database: Database) -> None:
 
         if not isinstance(database, Database):
-            raise TypeError(
-                "database must be an instance of Database."
-            )
+            raise TypeError("database must be an instance of Database.")
 
         self.database = database
 
@@ -85,9 +83,7 @@ class ExperimentRepository:
             configuration = {}
 
         if not isinstance(configuration, dict):
-            raise TypeError(
-                "configuration must be a dictionary."
-            )
+            raise TypeError("configuration must be a dictionary.")
 
         try:
             return json.dumps(
@@ -96,9 +92,7 @@ class ExperimentRepository:
             )
 
         except (TypeError, ValueError) as exc:
-            raise ValueError(
-                f"Invalid experiment configuration: {exc}"
-            ) from exc
+            raise ValueError(f"Invalid experiment configuration: {exc}") from exc
 
     @staticmethod
     def _deserialize_experiment(row: Any) -> Optional[dict]:
@@ -115,9 +109,7 @@ class ExperimentRepository:
             )
 
         except (json.JSONDecodeError, TypeError) as exc:
-            raise ValueError(
-                "Invalid configuration JSON in database."
-            ) from exc
+            raise ValueError("Invalid configuration JSON in database.") from exc
 
         return experiment
 
@@ -128,17 +120,13 @@ class ExperimentRepository:
         """Validate generation method."""
 
         if generation_method not in self.VALID_GENERATION_METHODS:
-            raise ValueError(
-                f"Invalid generation method: {generation_method}"
-            )
+            raise ValueError(f"Invalid generation method: {generation_method}")
 
     def _validate_status(self, status: str) -> None:
         """Validate experiment status."""
 
         if status not in self.VALID_STATUSES:
-            raise ValueError(
-                f"Invalid experiment status: {status}"
-            )
+            raise ValueError(f"Invalid experiment status: {status}")
 
     # --------------------------------------------------------
     # CREATE
@@ -160,17 +148,11 @@ class ExperimentRepository:
         """
 
         if not isinstance(name, str) or not name.strip():
-            raise ValueError(
-                "Experiment name must be a non-empty string."
-            )
+            raise ValueError("Experiment name must be a non-empty string.")
 
-        self._validate_generation_method(
-            generation_method
-        )
+        self._validate_generation_method(generation_method)
 
-        configuration_json = self._serialize_configuration(
-            configuration
-        )
+        configuration_json = self._serialize_configuration(configuration)
 
         experiment_id = str(uuid.uuid4())
 
@@ -253,10 +235,7 @@ class ExperimentRepository:
             parameters,
         )
 
-        return [
-            self._deserialize_experiment(row)
-            for row in rows
-        ]
+        return [self._deserialize_experiment(row) for row in rows]
 
     def get_by_status(
         self,
@@ -276,10 +255,7 @@ class ExperimentRepository:
             (status,),
         )
 
-        return [
-            self._deserialize_experiment(row)
-            for row in rows
-        ]
+        return [self._deserialize_experiment(row) for row in rows]
 
     # --------------------------------------------------------
     # UPDATE
@@ -304,36 +280,25 @@ class ExperimentRepository:
         if not updates:
             return self.get_by_id(experiment_id)
 
-        invalid_fields = (
-            set(updates) - self.ALLOWED_UPDATE_FIELDS
-        )
+        invalid_fields = set(updates) - self.ALLOWED_UPDATE_FIELDS
 
         if invalid_fields:
-            raise ValueError(
-                f"Unsupported update fields: "
-                f"{sorted(invalid_fields)}"
-            )
+            raise ValueError(f"Unsupported update fields: " f"{sorted(invalid_fields)}")
 
         if "name" in updates:
             name = updates["name"]
 
             if not isinstance(name, str) or not name.strip():
-                raise ValueError(
-                    "Experiment name must be a non-empty string."
-                )
+                raise ValueError("Experiment name must be a non-empty string.")
 
             updates["name"] = name.strip()
 
         if "generation_method" in updates:
-            self._validate_generation_method(
-                updates["generation_method"]
-            )
+            self._validate_generation_method(updates["generation_method"])
 
         if "configuration" in updates:
-            updates["configuration"] = (
-                self._serialize_configuration(
-                    updates["configuration"]
-                )
+            updates["configuration"] = self._serialize_configuration(
+                updates["configuration"]
             )
 
         column_mapping = {

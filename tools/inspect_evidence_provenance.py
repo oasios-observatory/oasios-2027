@@ -51,7 +51,9 @@ def inspect_and_link(
 
             existing_scen_ids = {r["signal_id"] for r in scen_sigs}
             missing_ids = [
-                r["signal_id"] for r in param_sigs if r["signal_id"] not in existing_scen_ids
+                r["signal_id"]
+                for r in param_sigs
+                if r["signal_id"] not in existing_scen_ids
             ]
 
             if apply_links and missing_ids:
@@ -98,7 +100,9 @@ def inspect_and_link(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Inspect evidence signal provenance links.")
+    parser = argparse.ArgumentParser(
+        description="Inspect evidence signal provenance links."
+    )
     parser.add_argument("positional_db", nargs="?", default=None)
     parser.add_argument("--db-path", default=None)
     parser.add_argument("--apply", action="store_true", default=False)

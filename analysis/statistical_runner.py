@@ -50,7 +50,9 @@ def cohens_d(group_a: Sequence[float], group_b: Sequence[float]) -> float:
 
     var_a = statistics.variance(a)
     var_b = statistics.variance(b)
-    pooled_var = (((len(a) - 1) * var_a) + ((len(b) - 1) * var_b)) / (len(a) + len(b) - 2)
+    pooled_var = (((len(a) - 1) * var_a) + ((len(b) - 1) * var_b)) / (
+        len(a) + len(b) - 2
+    )
     pooled_sd = math.sqrt(max(0.0, pooled_var))
     if pooled_sd <= 1e-12:
         return 0.0
@@ -104,7 +106,7 @@ def estimate_required_seeds(
     # z_{1-alpha/2} ~ 1.96 for 0.05, z_{power} ~ 0.84 for 0.80
     z_alpha = 1.96 if alpha <= 0.05 else 1.645
     z_power = 0.8416 if power >= 0.80 else 0.5244
-    n_est = (2.0 * pooled_var * ((z_alpha + z_power) ** 2)) / (diff ** 2)
+    n_est = (2.0 * pooled_var * ((z_alpha + z_power) ** 2)) / (diff**2)
     return max(2, int(math.ceil(n_est)))
 
 

@@ -44,10 +44,7 @@ class ProjectInspector:
         if not self.root.is_dir():
             raise ValueError("Project root must be a directory.")
 
-        self.output = (
-            output.resolve() if output is not None
-            else self.root / ".pyactx"
-        )
+        self.output = output.resolve() if output is not None else self.root / ".pyactx"
         if self.output == self.root:
             raise ValueError("Output directory cannot equal project root.")
 
@@ -85,11 +82,13 @@ class ProjectInspector:
             return {}
 
     def add_issue(self, category: str, path: str, message: str) -> None:
-        self.inventory["issues"].append({
-            "category": category,
-            "path": path,
-            "message": message,
-        })
+        self.inventory["issues"].append(
+            {
+                "category": category,
+                "path": path,
+                "message": message,
+            }
+        )
 
     # ------------------------------------------------------------------
     def run(self) -> None:
@@ -151,12 +150,15 @@ class ProjectInspector:
             try:
                 if path.stat().st_size > MAX_SOURCE_SIZE:
                     self.add_issue(
-                        "size_limit", rel,
+                        "size_limit",
+                        rel,
                         "File exceeds analysis size limit.",
                     )
                     self._update_file_status(
-                        rel, "UNKNOWN",
-                        "File exceeds analysis size limit.", "NONE",
+                        rel,
+                        "UNKNOWN",
+                        "File exceeds analysis size limit.",
+                        "NONE",
                     )
                     continue
 
@@ -168,7 +170,10 @@ class ProjectInspector:
                 else:
                     tree = ast_parse(source, rel)
                     module = analysis.analyze_module(
-                        tree, source, rel, mod_name,
+                        tree,
+                        source,
+                        rel,
+                        mod_name,
                     )
 
                 self.inventory["python_modules"].append(module)
@@ -186,13 +191,20 @@ class ProjectInspector:
             except Exception as exc:
                 self.add_issue("source_error", rel, str(exc))
                 self._update_file_status(
-                    rel, "UNKNOWN", f"Read failed: {exc}", "NONE",
+                    rel,
+                    "UNKNOWN",
+                    f"Read failed: {exc}",
+                    "NONE",
                 )
 
         self.inventory["python_modules"].sort(key=lambda m: m["path"])
 
     def _update_file_status(
-        self, path: str, status: str, reason: str, confidence: str,
+        self,
+        path: str,
+        status: str,
+        reason: str,
+        confidence: str,
     ) -> None:
         for item in self.inventory["files"]:
             if item["path"] == path:
@@ -212,7 +224,8 @@ class ProjectInspector:
 
         all_paths = [m["path"] for m in self.inventory["python_modules"]]
         self.inventory["circular_dependencies"] = detect_cycles(
-            deps, all_paths,
+            deps,
+            all_paths,
         )
 
     def _analyze_changes(self) -> None:
@@ -279,19 +292,13 @@ class ProjectInspector:
             "class_count": sum(m["class_count"] for m in modules),
             "function_count": sum(m["function_count"] for m in modules),
             "method_count": sum(m["method_count"] for m in modules),
-            "stub_function_count": sum(
-                m["stub_function_count"] for m in modules
-            ),
+            "stub_function_count": sum(m["stub_function_count"] for m in modules),
             "total_function_definitions": sum(
                 m["total_function_definitions"] for m in modules
             ),
             "dependency_count": len(self.inventory["dependencies"]),
-            "circular_dependency_count": len(
-                self.inventory["circular_dependencies"]
-            ),
-            "todo_marker_count": sum(
-                len(m["todo_markers"]) for m in modules
-            ),
+            "circular_dependency_count": len(self.inventory["circular_dependencies"]),
+            "todo_marker_count": sum(len(m["todo_markers"]) for m in modules),
         }
 
     def _print_summary(self) -> None:
@@ -339,4 +346,5 @@ class ProjectInspector:
 
 def ast_parse(source: str, filename: str):
     import ast
+
     return ast.parse(source, filename=filename, type_comments=True)

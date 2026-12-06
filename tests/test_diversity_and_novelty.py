@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+
 import pytest
 
 from analysis.diversity_analysis import (
@@ -90,7 +91,9 @@ def test_compute_regime_diversity_with_json_params_and_filters():
                 {
                     "id": "ps-1",
                     "random_seed": 100,
-                    "parameters": json.dumps({"regime": {"risk": 0.2, "stance": "cautious"}}),
+                    "parameters": json.dumps(
+                        {"regime": {"risk": 0.2, "stance": "cautious"}}
+                    ),
                 }
             ],
             "exp-2": [
@@ -104,7 +107,9 @@ def test_compute_regime_diversity_with_json_params_and_filters():
                 {
                     "id": "ps-3",
                     "random_seed": 100,
-                    "parameters": {"regime": {"risk": 0.4, "stance": "cautious", "extra": 9.0}},
+                    "parameters": {
+                        "regime": {"risk": 0.4, "stance": "cautious", "extra": 9.0}
+                    },
                 }
             ],
             "exp-warm": [
@@ -126,7 +131,9 @@ def test_compute_regime_diversity_with_json_params_and_filters():
     assert spec["record_count"] == 2
     assert spec["key_coverage"]["covered_keys"] == 2
     assert spec["key_coverage"]["coverage_ratio"] == pytest.approx(2 / 3, abs=1e-6)
-    assert spec["categorical_diversity"]["regime.stance"]["shannon_entropy"] == pytest.approx(1.0, abs=1e-6)
+    assert spec["categorical_diversity"]["regime.stance"][
+        "shannon_entropy"
+    ] == pytest.approx(1.0, abs=1e-6)
 
     ev = div["cohorts"]["evidence_based"]
     assert ev["record_count"] == 1
@@ -137,36 +144,82 @@ def test_compute_regime_diversity_with_json_params_and_filters():
 def test_score_parameter_novelty_with_and_without_scenarios():
     exp_repo = FakeExperimentRepo(
         [
-            {"id": "exp-s1", "name": "Spec 1", "generation_method": "speculative", "random_seed": 200},
-            {"id": "exp-s2", "name": "Spec 2", "generation_method": "speculative", "random_seed": 200},
-            {"id": "exp-e1", "name": "Ev 1", "generation_method": "evidence_based", "random_seed": 200},
+            {
+                "id": "exp-s1",
+                "name": "Spec 1",
+                "generation_method": "speculative",
+                "random_seed": 200,
+            },
+            {
+                "id": "exp-s2",
+                "name": "Spec 2",
+                "generation_method": "speculative",
+                "random_seed": 200,
+            },
+            {
+                "id": "exp-e1",
+                "name": "Ev 1",
+                "generation_method": "evidence_based",
+                "random_seed": 200,
+            },
         ]
     )
     param_repo = FakeParameterRepo(
         {
             "exp-s1": [
-                {"id": "ps-s1", "random_seed": 200, "parameters": {"x": 10.0, "tier": "base"}}
+                {
+                    "id": "ps-s1",
+                    "random_seed": 200,
+                    "parameters": {"x": 10.0, "tier": "base"},
+                }
             ],
             "exp-s2": [
-                {"id": "ps-s2", "random_seed": 200, "parameters": {"x": 12.0, "tier": "base"}}
+                {
+                    "id": "ps-s2",
+                    "random_seed": 200,
+                    "parameters": {"x": 12.0, "tier": "base"},
+                }
             ],
             "exp-e1": [
-                {"id": "ps-e1", "random_seed": 200, "parameters": {"x": 50.0, "tier": "frontier"}}
+                {
+                    "id": "ps-e1",
+                    "random_seed": 200,
+                    "parameters": {"x": 50.0, "tier": "frontier"},
+                }
             ],
         }
     )
     scen_repo = FakeScenarioRepo(
         [
-            {"id": "sc-s1", "experiment_id": "exp-s1", "quality_score": 0.5, "regime": "steady"},
-            {"id": "sc-s2", "experiment_id": "exp-s2", "quality_score": 0.6, "regime": "steady"},
-            {"id": "sc-e1", "experiment_id": "exp-e1", "quality_score": 0.95, "regime": "rupture"},
+            {
+                "id": "sc-s1",
+                "experiment_id": "exp-s1",
+                "quality_score": 0.5,
+                "regime": "steady",
+            },
+            {
+                "id": "sc-s2",
+                "experiment_id": "exp-s2",
+                "quality_score": 0.6,
+                "regime": "steady",
+            },
+            {
+                "id": "sc-e1",
+                "experiment_id": "exp-e1",
+                "quality_score": 0.95,
+                "regime": "rupture",
+            },
         ]
     )
 
-    param_only = score_parameter_novelty(exp_repo, param_repo, reference_method="speculative")
+    param_only = score_parameter_novelty(
+        exp_repo, param_repo, reference_method="speculative"
+    )
     assert param_only["total_scored_records"] == 3
     assert param_only["records"][0]["parameter_set_id"] == "ps-e1"
-    assert param_only["records"][0]["categorical_unseen_rate"] == pytest.approx(1.0, abs=1e-6)
+    assert param_only["records"][0]["categorical_unseen_rate"] == pytest.approx(
+        1.0, abs=1e-6
+    )
     assert "tier" in param_only["records"][0]["unseen_categorical_keys"]
     assert param_only["records"][0]["scenario_novelty"]["scenario_count"] == 0
 
@@ -176,9 +229,12 @@ def test_score_parameter_novelty_with_and_without_scenarios():
     top = with_scen["records"][0]
     assert top["parameter_set_id"] == "ps-e1"
     assert top["scenario_novelty"]["scenario_count"] == 1
-    assert top["scenario_novelty"]["scenario_unseen_rate"] == pytest.approx(1.0, abs=1e-6)
+    assert top["scenario_novelty"]["scenario_unseen_rate"] == pytest.approx(
+        1.0, abs=1e-6
+    )
     assert "regime" in top["scenario_novelty"]["unseen_scenario_keys"]
     assert top["novelty_score"] == pytest.approx(
-        0.5 * top["parameter_novelty"] + 0.5 * top["scenario_novelty"]["scenario_novelty"],
+        0.5 * top["parameter_novelty"]
+        + 0.5 * top["scenario_novelty"]["scenario_novelty"],
         abs=1e-6,
     )

@@ -41,8 +41,12 @@ def diff_replay_records(expected: dict[str, Any], actual: dict[str, Any]) -> lis
     for key in ("structured_data", "title", "summary", "narrative", "model_version"):
         if expected.get(key) != actual.get(key):
             drifted.append(key)
-    p_exp = ((expected.get("assembled_data") or {}).get("provenance") or {}).get("prompt_hash")
-    p_act = ((actual.get("assembled_data") or {}).get("provenance") or {}).get("prompt_hash")
+    p_exp = ((expected.get("assembled_data") or {}).get("provenance") or {}).get(
+        "prompt_hash"
+    )
+    p_act = ((actual.get("assembled_data") or {}).get("provenance") or {}).get(
+        "prompt_hash"
+    )
     if p_exp != p_act:
         drifted.append("provenance.prompt_hash")
     return drifted
@@ -89,8 +93,12 @@ def test_deterministic_replay_fixed_seed_and_cold(tmp_path):
             exps = ExperimentRepository(db)
             params_repo = ParameterRepository(db)
             scen_repo = ScenarioRepository(db)
-            exp = exps.create(name="replay", generation_method="speculative", random_seed=200)
-            pset = SpeculativeParameterGenerator(parameter_repository=params_repo).generate_and_persist(
+            exp = exps.create(
+                name="replay", generation_method="speculative", random_seed=200
+            )
+            pset = SpeculativeParameterGenerator(
+                parameter_repository=params_repo
+            ).generate_and_persist(
                 experiment_id=exp["id"],
                 random_seed=200,
             )
@@ -110,4 +118,6 @@ def test_deterministic_replay_fixed_seed_and_cold(tmp_path):
         finally:
             db.close()
 
-    assert hashes[0] == hashes[1], f"Replay drifted: {diff_replay_records(records[0], records[1])}"
+    assert (
+        hashes[0] == hashes[1]
+    ), f"Replay drifted: {diff_replay_records(records[0], records[1])}"

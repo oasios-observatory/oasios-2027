@@ -121,10 +121,13 @@ def test_nested_configuration_access(config_environment):
 
     assert manager.get("nonexistent.key") is None
 
-    assert manager.get(
-        "nonexistent.key",
-        "default",
-    ) == "default"
+    assert (
+        manager.get(
+            "nonexistent.key",
+            "default",
+        )
+        == "default"
+    )
 
 
 def test_get_section_returns_copy(config_environment):
@@ -169,11 +172,13 @@ def test_required_configuration(config_environment):
         load_environment=False,
     )
 
-    manager.validate_required([
-        "ollama.host",
-        "ollama.model",
-        "database.path",
-    ])
+    manager.validate_required(
+        [
+            "ollama.host",
+            "ollama.model",
+            "database.path",
+        ]
+    )
 
 
 def test_missing_required_configuration(config_environment):
@@ -188,9 +193,11 @@ def test_missing_required_configuration(config_environment):
 
     with pytest.raises(ConfigurationError):
 
-        manager.validate_required([
-            "database.missing_value",
-        ])
+        manager.validate_required(
+            [
+                "database.missing_value",
+            ]
+        )
 
 
 def test_invalid_json_configuration(config_environment):
@@ -247,4 +254,3 @@ def test_configuration_export(config_environment):
     exported["ollama"]["model"] = "modified"
 
     assert manager.get("ollama.model") == "Gemma3:4b"
-

@@ -71,7 +71,9 @@ class PopulationManager:
                 )
             item_seed = None if seed is None else rng.randint(0, 2**31 - 1) + idx
             idx += 1
-            individual = self.speculative_generator.generate_parameters(random_seed=item_seed)
+            individual = self.speculative_generator.generate_parameters(
+                random_seed=item_seed
+            )
             if self.validator.validate(individual).valid:
                 population.append(copy.deepcopy(individual))
 
@@ -85,7 +87,11 @@ class PopulationManager:
         rng: Optional[random.Random] = None,
     ) -> list[dict[str, Any]]:
         """Assemble the next generation from elites and offspring up to target_size."""
-        if isinstance(target_size, bool) or not isinstance(target_size, int) or target_size <= 0:
+        if (
+            isinstance(target_size, bool)
+            or not isinstance(target_size, int)
+            or target_size <= 0
+        ):
             raise PopulationError("target_size must be a positive integer.")
 
         active_rng = rng if rng is not None else random.Random()

@@ -42,11 +42,15 @@ if str(PROJECT_ROOT) not in sys.path:
 from core.config_manager import ConfigManager  # noqa: E402
 from core.logging_manager import logging_manager  # noqa: E402
 from database.database import Database  # noqa: E402
-from database.repositories.experiment_repository import ExperimentRepository  # noqa: E402
+from database.repositories.experiment_repository import (
+    ExperimentRepository,
+)  # noqa: E402
 from database.repositories.parameter_repository import ParameterRepository  # noqa: E402
 from database.repositories.scenario_repository import ScenarioRepository  # noqa: E402
 from parameter_engine.parameter_mapper import ParameterMapper  # noqa: E402
-from parameter_engine.speculative_generator import SpeculativeParameterGenerator  # noqa: E402
+from parameter_engine.speculative_generator import (
+    SpeculativeParameterGenerator,
+)  # noqa: E402
 from scenario_engine.scenario_generator import (  # noqa: E402
     ScenarioGenerationError,
     ScenarioGenerator,
@@ -92,7 +96,9 @@ class _MockNarrative:
     def __init__(self) -> None:
         self.next_payload: dict[str, Any] = {}
 
-    def generate_narrative(self, prompt_context, schema=None, experiment_id=None, seed=None):
+    def generate_narrative(
+        self, prompt_context, schema=None, experiment_id=None, seed=None
+    ):
         return copy.deepcopy(self.next_payload)
 
 
@@ -213,7 +219,9 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "total": total,
         "categories": dict(categories),
-        "rates": {k: round(v / total, 3) for k, v in categories.items()} if total else {},
+        "rates": (
+            {k: round(v / total, 3) for k, v in categories.items()} if total else {}
+        ),
         "llm_attempts_total": sum(r["llm_attempts"] for r in rows),
         "prompt_versions": dict(Counter(r["prompt_version"] for r in rows)),
         "latency_seconds": {
@@ -238,7 +246,10 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 def print_summary(summary: dict[str, Any], mock: bool) -> None:
     bar = "=" * 64
-    print(f"\n{bar}\nVALIDATION CALIBRATION SUMMARY" + ("  (MOCK - not calibration data)" if mock else ""))
+    print(
+        f"\n{bar}\nVALIDATION CALIBRATION SUMMARY"
+        + ("  (MOCK - not calibration data)" if mock else "")
+    )
     print(bar)
     print(f"scenarios run: {summary['total']}")
     for name, count in sorted(summary["categories"].items()):
@@ -248,10 +259,15 @@ def print_summary(summary: dict[str, Any], mock: bool) -> None:
     print(f"prompt versions: {summary['prompt_versions']}")
     lat = summary["latency_seconds"]["all"]
     if lat:
-        print(f"latency (s): mean {lat['mean']}  median {lat['median']}  max {lat['max']}")
+        print(
+            f"latency (s): mean {lat['mean']}  median {lat['median']}  max {lat['max']}"
+        )
     for title, key in (
         ("first-pass error codes (scenarios affected)", "first_pass_error_codes"),
-        ("final error codes of rejected (scenarios affected)", "final_error_codes_of_rejected"),
+        (
+            "final error codes of rejected (scenarios affected)",
+            "final_error_codes_of_rejected",
+        ),
         ("warnings at final (scenarios affected)", "warning_codes_at_final"),
         ("termination reasons", "termination_reasons"),
     ):
@@ -266,21 +282,53 @@ def print_summary(summary: dict[str, Any], mock: bool) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("Examples")[0].strip())
-    parser.add_argument("--count", type=int, default=5, help="number of scenarios (default 5)")
-    parser.add_argument("--seed-start", type=int, default=1, help="first random seed (default 1)")
-    parser.add_argument("--max-attempts", type=int, default=None, help="override max LLM correction attempts")
-    parser.add_argument("--db", default=str(PROJECT_ROOT / "data" / "calibration.db"), help="SQLite file (kept separate from oasios.db)")
-    parser.add_argument("--out", default=None, help="report path (default reports/validation_calibration_<time>.json)")
-    parser.add_argument("--mock", action="store_true", help="use a synthetic model; no Ollama required")
-    parser.add_argument("--model", default=None, help="Ollama model to use (default: configured model); "
-                        "use a separate --db per model so results stay comparable")
-    parser.add_argument("--live", action="store_true",
-                        help="show the model's output as it is generated (raw JSON, piece by piece); not with --mock")
-    parser.add_argument("--show", action="store_true",
-                        help="print each finished scenario in readable form")
-    parser.add_argument("--cold", action="store_true",
-                        help="unload the model after every request (keep_alive=0) so seeded runs are reproducible; "
-                             "adds roughly 9 s per scenario")
+    parser.add_argument(
+        "--count", type=int, default=5, help="number of scenarios (default 5)"
+    )
+    parser.add_argument(
+        "--seed-start", type=int, default=1, help="first random seed (default 1)"
+    )
+    parser.add_argument(
+        "--max-attempts",
+        type=int,
+        default=None,
+        help="override max LLM correction attempts",
+    )
+    parser.add_argument(
+        "--db",
+        default=str(PROJECT_ROOT / "data" / "calibration.db"),
+        help="SQLite file (kept separate from oasios.db)",
+    )
+    parser.add_argument(
+        "--out",
+        default=None,
+        help="report path (default reports/validation_calibration_<time>.json)",
+    )
+    parser.add_argument(
+        "--mock", action="store_true", help="use a synthetic model; no Ollama required"
+    )
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="Ollama model to use (default: configured model); "
+        "use a separate --db per model so results stay comparable",
+    )
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="show the model's output as it is generated (raw JSON, piece by piece); not with --mock",
+    )
+    parser.add_argument(
+        "--show",
+        action="store_true",
+        help="print each finished scenario in readable form",
+    )
+    parser.add_argument(
+        "--cold",
+        action="store_true",
+        help="unload the model after every request (keep_alive=0) so seeded runs are reproducible; "
+        "adds roughly 9 s per scenario",
+    )
     return parser.parse_args()
 
 
@@ -292,8 +340,14 @@ def format_scenario(scenario: dict) -> str:
     arcs = scenario.get("narrative_arcs") or {}
     implications = scenario.get("implications") or {}
 
-    lines = ["", "=" * 72, str(scenario.get("title")), "=" * 72,
-             str(scenario.get("executive_summary")), ""]
+    lines = [
+        "",
+        "=" * 72,
+        str(scenario.get("title")),
+        "=" * 72,
+        str(scenario.get("executive_summary")),
+        "",
+    ]
     for key in ("catalyst", "acceleration", "inflection_point", "stabilization"):
         if key in arcs:
             lines.append(f"{key.upper()}: {arcs[key]}")
@@ -341,12 +395,16 @@ def main() -> int:
     else:
         from core.ollama_client import OllamaClient
 
-        client = OllamaClient(config=config, model=args.model, keep_alive=0 if args.cold else None)
+        client = OllamaClient(
+            config=config, model=args.model, keep_alive=0 if args.cold else None
+        )
         if not client.check_connection():
             print("Ollama is not reachable. Start it (ollama serve) or use --mock.")
             return 1
         if client.model not in client.get_model_names():
-            print(f"Model {client.model!r} is not installed. Run: ollama pull {client.model}")
+            print(
+                f"Model {client.model!r} is not installed. Run: ollama pull {client.model}"
+            )
             return 1
 
     if args.cold and not args.mock:
@@ -383,23 +441,42 @@ def main() -> int:
 
         print(f"[{index + 1}/{args.count}] seed={seed} ...", flush=True)
         row = run_one(
-            generator, scenario_repository, params,
-            experiment["id"], pset["id"], seed, args.max_attempts,
+            generator,
+            scenario_repository,
+            params,
+            experiment["id"],
+            pset["id"],
+            seed,
+            args.max_attempts,
         )
         if args.live and not args.mock:
             print(flush=True)  # end the streamed line
-        print(f"    -> {row['category']} in {row['duration_seconds']}s "
-              f"(llm_attempts={row['llm_attempts']}, repairs={row['repairs_applied']})", flush=True)
+        print(
+            f"    -> {row['category']} in {row['duration_seconds']}s "
+            f"(llm_attempts={row['llm_attempts']}, repairs={row['repairs_applied']})",
+            flush=True,
+        )
         if args.show and row["scenario_id"]:
             stored = scenario_repository.get_by_id(row["scenario_id"])
-            print(format_scenario(((stored or {}).get("assembled_data") or {}).get("scenario")), flush=True)
+            print(
+                format_scenario(
+                    ((stored or {}).get("assembled_data") or {}).get("scenario")
+                ),
+                flush=True,
+            )
         rows.append(row)
 
     summary = summarize(rows)
     print_summary(summary, args.mock)
 
-    out = Path(args.out) if args.out else (
-        PROJECT_ROOT / "reports" / f"validation_calibration_{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}.json"
+    out = (
+        Path(args.out)
+        if args.out
+        else (
+            PROJECT_ROOT
+            / "reports"
+            / f"validation_calibration_{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}.json"
+        )
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(
@@ -410,7 +487,9 @@ def main() -> int:
                 "model": getattr(client, "model", None),
                 "experiment_id": experiment["id"],
                 "database": args.db,
-                "validation_settings": config.get_section("settings").get("validation", {}),
+                "validation_settings": config.get_section("settings").get(
+                    "validation", {}
+                ),
                 "summary": summary,
                 "scenarios": rows,
             },

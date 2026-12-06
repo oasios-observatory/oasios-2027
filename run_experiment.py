@@ -35,7 +35,10 @@ from core.execution_manager import (  # noqa: E402
     ExecutionManager,
     ScenarioRunResult,
 )
-from core.experiment_manager import ExperimentManager, ExperimentManagerError  # noqa: E402
+from core.experiment_manager import (
+    ExperimentManager,
+    ExperimentManagerError,
+)  # noqa: E402
 from core.logging_manager import logging_manager  # noqa: E402
 from core.ollama_client import OllamaClient, OllamaClientError  # noqa: E402
 from database.database import Database  # noqa: E402
@@ -49,8 +52,14 @@ def format_scenario(scenario: dict) -> str:
     arcs = scenario.get("narrative_arcs") or {}
     implications = scenario.get("implications") or {}
 
-    lines = ["", "=" * 72, str(scenario.get("title")), "=" * 72,
-             str(scenario.get("executive_summary")), ""]
+    lines = [
+        "",
+        "=" * 72,
+        str(scenario.get("title")),
+        "=" * 72,
+        str(scenario.get("executive_summary")),
+        "",
+    ]
     for key in ("catalyst", "acceleration", "inflection_point", "stabilization"):
         if key in arcs:
             lines.append(f"{key.upper()}: {arcs[key]}")
@@ -73,26 +82,82 @@ def main() -> int:
         default="speculative",
         help="generation method (default: speculative)",
     )
-    parser.add_argument("--count", type=int, default=5, help="number of scenarios (default 5)")
-    parser.add_argument("--seed", type=int, default=None, help="base seed (default: configured default seed)")
+    parser.add_argument(
+        "--count", type=int, default=5, help="number of scenarios (default 5)"
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="base seed (default: configured default seed)",
+    )
     parser.add_argument("--description", default=None)
     parser.add_argument("--db", default=str(PROJECT_ROOT / "data" / "oasios.db"))
-    parser.add_argument("--model", default=None, help="Ollama model (default: configured model)")
-    parser.add_argument("--max-attempts", type=int, default=None, help="override max LLM correction attempts")
-    parser.add_argument("--signal-classification", default=None, help="filter signals by classification for evidence_based runs")
-    parser.add_argument("--signal-source", default=None, help="filter signals by source_name for evidence_based runs")
-    parser.add_argument("--min-relevance", type=float, default=None, help="minimum signal relevance score for evidence_based runs")
-    parser.add_argument("--max-signals", type=int, default=None, help="maximum signals to apply per parameter set")
-    parser.add_argument("--evidence-weight", type=float, default=None, help="evidence weighting factor [0.0..1.0]")
-    parser.add_argument("--population-size", type=int, default=None, help="evolutionary population size for genetic runs")
-    parser.add_argument("--generations", type=int, default=None, help="number of evolution generations for genetic runs")
-    parser.add_argument("--live", action="store_true",
-                        help="show the model's output as it is generated (raw JSON, piece by piece)")
-    parser.add_argument("--show", action="store_true",
-                        help="print each finished scenario in readable form")
-    parser.add_argument("--cold", action="store_true",
-                        help="unload the model after every request (keep_alive=0) so seeded runs are reproducible; "
-                             "adds roughly 9 s per scenario")
+    parser.add_argument(
+        "--model", default=None, help="Ollama model (default: configured model)"
+    )
+    parser.add_argument(
+        "--max-attempts",
+        type=int,
+        default=None,
+        help="override max LLM correction attempts",
+    )
+    parser.add_argument(
+        "--signal-classification",
+        default=None,
+        help="filter signals by classification for evidence_based runs",
+    )
+    parser.add_argument(
+        "--signal-source",
+        default=None,
+        help="filter signals by source_name for evidence_based runs",
+    )
+    parser.add_argument(
+        "--min-relevance",
+        type=float,
+        default=None,
+        help="minimum signal relevance score for evidence_based runs",
+    )
+    parser.add_argument(
+        "--max-signals",
+        type=int,
+        default=None,
+        help="maximum signals to apply per parameter set",
+    )
+    parser.add_argument(
+        "--evidence-weight",
+        type=float,
+        default=None,
+        help="evidence weighting factor [0.0..1.0]",
+    )
+    parser.add_argument(
+        "--population-size",
+        type=int,
+        default=None,
+        help="evolutionary population size for genetic runs",
+    )
+    parser.add_argument(
+        "--generations",
+        type=int,
+        default=None,
+        help="number of evolution generations for genetic runs",
+    )
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="show the model's output as it is generated (raw JSON, piece by piece)",
+    )
+    parser.add_argument(
+        "--show",
+        action="store_true",
+        help="print each finished scenario in readable form",
+    )
+    parser.add_argument(
+        "--cold",
+        action="store_true",
+        help="unload the model after every request (keep_alive=0) so seeded runs are reproducible; "
+        "adds roughly 9 s per scenario",
+    )
     args = parser.parse_args()
 
     config = ConfigManager()
@@ -100,7 +165,9 @@ def main() -> int:
     db.initialize()
 
     # --model sets the client's model: this is the model that generates.
-    client = OllamaClient(config=config, model=args.model, keep_alive=0 if args.cold else None)
+    client = OllamaClient(
+        config=config, model=args.model, keep_alive=0 if args.cold else None
+    )
     experiments = ExperimentManager(
         database=db, config=config, logger_manager=logging_manager, ollama_client=client
     )
@@ -127,9 +194,12 @@ def main() -> int:
     def progress(result: ScenarioRunResult) -> None:
         if args.live:
             print(flush=True)  # end the streamed line
-        print(f"  [{result.index}] seed={result.seed} {result.outcome:<9} "
-              f"{result.duration_seconds:>7.1f}s"
-              + (f"  {result.error}" if result.error else ""), flush=True)
+        print(
+            f"  [{result.index}] seed={result.seed} {result.outcome:<9} "
+            f"{result.duration_seconds:>7.1f}s"
+            + (f"  {result.error}" if result.error else ""),
+            flush=True,
+        )
         if args.show and result.scenario_id:
             record = experiments.scenarios.get_by_id(result.scenario_id)
             scenario = ((record or {}).get("assembled_data") or {}).get("scenario")
@@ -151,10 +221,14 @@ def main() -> int:
             on_start=starting,
         )
     except KeyboardInterrupt:
-        print("\ninterrupted: experiment cancelled; scenarios already stored were kept.")
+        print(
+            "\ninterrupted: experiment cancelled; scenarios already stored were kept."
+        )
         return 130
     except ExecutionAbortedError as exc:
-        print(f"\naborted: {exc}\nexperiment marked failed; {len(exc.results)} scenario(s) were attempted.")
+        print(
+            f"\naborted: {exc}\nexperiment marked failed; {len(exc.results)} scenario(s) were attempted."
+        )
         return 1
     except (OllamaClientError, ExperimentManagerError) as exc:
         print(f"\ncould not run: {exc}")
@@ -163,10 +237,14 @@ def main() -> int:
         pass
 
     counts = outcome.experiment_summary["counts"]
-    print(f"\nvalidated {outcome.validated}  rejected {outcome.rejected}  errors {outcome.errors}  "
-          f"({outcome.total_duration_seconds:.0f}s total)")
-    print(f"database counts: parameter_sets={counts['parameter_sets']} scenarios={counts['scenarios_total']} "
-          f"validated={counts['scenarios_validated']} rejected={counts['scenarios_rejected']}")
+    print(
+        f"\nvalidated {outcome.validated}  rejected {outcome.rejected}  errors {outcome.errors}  "
+        f"({outcome.total_duration_seconds:.0f}s total)"
+    )
+    print(
+        f"database counts: parameter_sets={counts['parameter_sets']} scenarios={counts['scenarios_total']} "
+        f"validated={counts['scenarios_validated']} rejected={counts['scenarios_rejected']}"
+    )
     db.close()
     return 0
 

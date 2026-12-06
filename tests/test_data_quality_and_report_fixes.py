@@ -18,8 +18,8 @@ from database.repositories.signal_repository import SignalRepository
 from interface import open_services
 from interface.signal_view import load_signals_overview, run_signal_scrape
 from parameter_engine.evidence_generator import (
-    EvidenceParameterGenerator,
     _EXPLICIT_NO_DELTA_CATEGORIES,
+    EvidenceParameterGenerator,
 )
 from parameter_engine.parameter_mapper import ParameterMapper
 from parameter_engine.speculative_generator import SpeculativeParameterGenerator
@@ -27,7 +27,10 @@ from signal_intelligence.connectors.credibility import (
     ASI_TAXONOMY_CATEGORIES,
     count_corroboration_by_group,
 )
-from signal_intelligence.connectors.source_registry import SourceAccessError, SourceRegistry
+from signal_intelligence.connectors.source_registry import (
+    SourceAccessError,
+    SourceRegistry,
+)
 from signal_intelligence.signal_classifier import SignalClassifier
 from tools.clean_test_data import clean_smoke_test_data
 from tools.integrity_report import run_integrity_cleanup
@@ -87,7 +90,9 @@ def test_corroboration_tolerant_matching_and_repost_exclusion():
     assert len(res) == 2
     corrob = [v for v in res.values() if v["corroborated"]]
     assert len(corrob) == 1
-    assert corrob[0]["independent_source_count"] == 3  # arxiv + github + tech_feed; 5 reposts excluded
+    assert (
+        corrob[0]["independent_source_count"] == 3
+    )  # arxiv + github + tech_feed; 5 reposts excluded
     assert corrob[0]["raw_mentions"] == 8
 
 
@@ -100,9 +105,12 @@ def test_15_category_taxonomy_and_counter_evidence_attenuation():
     # Every category must have an influence entry or explicit none
     gen = EvidenceParameterGenerator(config=ConfigManager(load_environment=False))
     from parameter_engine.evidence_generator import _CLASSIFICATION_DELTAS
+
     shifts = _CLASSIFICATION_DELTAS
     for cat in ASI_TAXONOMY_CATEGORIES:
-        assert (cat in shifts) or (cat in _EXPLICIT_NO_DELTA_CATEGORIES), f"Missing {cat}"
+        assert (cat in shifts) or (
+            cat in _EXPLICIT_NO_DELTA_CATEGORIES
+        ), f"Missing {cat}"
 
     # Counter-evidence attenuates shifts from other categories rather than increasing them
     algo_sig = {
@@ -115,8 +123,12 @@ def test_15_category_taxonomy_and_counter_evidence_attenuation():
         "classification": "counter_evidence",
         "relevance_score": 0.9,
     }
-    p_base = gen.generate_parameters(random_seed=200, signals=[algo_sig], influence_enabled=False)
-    p_algo = gen.generate_parameters(random_seed=200, signals=[algo_sig], influence_enabled=True)
+    p_base = gen.generate_parameters(
+        random_seed=200, signals=[algo_sig], influence_enabled=False
+    )
+    p_algo = gen.generate_parameters(
+        random_seed=200, signals=[algo_sig], influence_enabled=True
+    )
     p_attenuated = gen.generate_parameters(
         random_seed=200, signals=[algo_sig, counter_sig], influence_enabled=True
     )
@@ -138,14 +150,19 @@ def test_source_registry_gating_and_scrape_runs(tmp_path: Path):
     assert reg.assert_allowed("arxiv").access_class == "OPEN"
     with pytest.raises(SourceAccessError):
         reg.assert_allowed("github")
-    assert reg.assert_allowed("github", allow_unreviewed=True).access_class == "CONDITIONAL"
+    assert (
+        reg.assert_allowed("github", allow_unreviewed=True).access_class
+        == "CONDITIONAL"
+    )
     # EXCLUDED always blocked, even with allow_unreviewed=True
     with pytest.raises(SourceAccessError):
         reg.assert_allowed("metaculus", allow_unreviewed=True)
     # Unreviewed / CONDITIONAL blocked by default, allowed with allow_unreviewed=True
     with pytest.raises(SourceAccessError):
         reg.assert_allowed("tech_feed")
-    assert reg.assert_allowed("tech_feed", allow_unreviewed=True).source_id == "tech_feed"
+    assert (
+        reg.assert_allowed("tech_feed", allow_unreviewed=True).source_id == "tech_feed"
+    )
 
     db_path = tmp_path / "reg_test.db"
     ctx = open_services(db_path=db_path, with_ollama=False)
@@ -186,7 +203,9 @@ def test_clean_test_data_excludes_smoke_test_artifacts(tmp_path: Path):
     pset = param_repo.create(
         experiment_id=exp["id"],
         generation_method="evidence_based",
-        parameters=SpeculativeParameterGenerator(config=ConfigManager(load_environment=False)).generate_parameters(10),
+        parameters=SpeculativeParameterGenerator(
+            config=ConfigManager(load_environment=False)
+        ).generate_parameters(10),
     )
     scen = scen_repo.create(
         experiment_id=exp["id"],
@@ -214,8 +233,20 @@ def test_clean_test_data_excludes_smoke_test_artifacts(tmp_path: Path):
 
     db2 = Database(db_path)
     db2.initialize()
-    assert db2.fetchone("SELECT excluded, excluded_reason FROM scenarios WHERE id = ?", (scen["id"],))["excluded"] == 1
-    assert db2.fetchone("SELECT excluded, excluded_reason FROM parameter_sets WHERE id = ?", (pset["id"],))["excluded"] == 1
+    assert (
+        db2.fetchone(
+            "SELECT excluded, excluded_reason FROM scenarios WHERE id = ?",
+            (scen["id"],),
+        )["excluded"]
+        == 1
+    )
+    assert (
+        db2.fetchone(
+            "SELECT excluded, excluded_reason FROM parameter_sets WHERE id = ?",
+            (pset["id"],),
+        )["excluded"]
+        == 1
+    )
     db2.close()
 
 
@@ -225,7 +256,11 @@ def test_integrity_report_marks_stale_running_without_deletion(tmp_path: Path):
     db.initialize()
     exp_repo = ExperimentRepository(db)
     exp = exp_repo.create(name="Stale Run", generation_method="genetic")
-    old_ts = (datetime.now(timezone.utc) - timedelta(hours=48)).isoformat().replace("+00:00", "Z")
+    old_ts = (
+        (datetime.now(timezone.utc) - timedelta(hours=48))
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
     with db.transaction():
         db.execute(
             "UPDATE experiments SET status = 'running', started_at = ?, updated_at = ?, created_at = ? WHERE id = ?",
@@ -254,9 +289,13 @@ def test_negative_validation_rejects_and_persists_in_db(tmp_path: Path):
     param_repo = ParameterRepository(db)
     scen_repo = ScenarioRepository(db)
 
-    params = SpeculativeParameterGenerator(config=ConfigManager(load_environment=False)).generate_parameters(42)
+    params = SpeculativeParameterGenerator(
+        config=ConfigManager(load_environment=False)
+    ).generate_parameters(42)
     exp = exp_repo.create(name="Neg Val Exp", generation_method="speculative")
-    pset = param_repo.create(experiment_id=exp["id"], generation_method="speculative", parameters=params)
+    pset = param_repo.create(
+        experiment_id=exp["id"], generation_method="speculative", parameters=params
+    )
     scen = scen_repo.create(
         experiment_id=exp["id"],
         parameter_set_id=pset["id"],
@@ -335,7 +374,12 @@ def test_pinned_model_filtering():
         {"id": "1", "model_name": "Gemma3:4b", "model_version": "sha256:111"},
         {"id": "2", "model_name": "Gemma3:4b", "model_version": "latest"},
         {"id": "3", "model_name": "qwen2.5:3b", "model_version": "latest"},
-        {"id": "4", "model_name": "Gemma3:4b", "model_version": "sha256:222", "excluded": 1},
+        {
+            "id": "4",
+            "model_name": "Gemma3:4b",
+            "model_version": "sha256:222",
+            "excluded": 1,
+        },
     ]
     parts = partition_scenarios_by_model(scenarios, target_model="Gemma3:4b")
     assert [s["id"] for s in parts["pinned_target"]] == ["1"]
@@ -350,9 +394,17 @@ def test_followup_stale_12h_preserves_data(tmp_path: Path):
     exp_repo = ExperimentRepository(db)
     param_repo = ParameterRepository(db)
     exp = exp_repo.create(name="Stale 16h", generation_method="evidence_based")
-    params = SpeculativeParameterGenerator(config=ConfigManager(load_environment=False)).generate_parameters(11)
-    pset = param_repo.create(experiment_id=exp["id"], generation_method="evidence_based", parameters=params)
-    old_ts = (datetime.now(timezone.utc) - timedelta(hours=16)).isoformat().replace("+00:00", "Z")
+    params = SpeculativeParameterGenerator(
+        config=ConfigManager(load_environment=False)
+    ).generate_parameters(11)
+    pset = param_repo.create(
+        experiment_id=exp["id"], generation_method="evidence_based", parameters=params
+    )
+    old_ts = (
+        (datetime.now(timezone.utc) - timedelta(hours=16))
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
     with db.transaction():
         db.execute(
             "UPDATE experiments SET status = 'running', started_at = ?, updated_at = ?, created_at = ? WHERE id = ?",
@@ -365,8 +417,18 @@ def test_followup_stale_12h_preserves_data(tmp_path: Path):
     assert res["marked_failed_count"] == 1
     db2 = Database(db_path)
     db2.initialize()
-    assert db2.fetchone("SELECT status FROM experiments WHERE id = ?", (exp["id"],))["status"] == "failed"
-    assert db2.fetchone("SELECT COUNT(*) c FROM parameter_sets WHERE id = ?", (pset["id"],))["c"] == 1
+    assert (
+        db2.fetchone("SELECT status FROM experiments WHERE id = ?", (exp["id"],))[
+            "status"
+        ]
+        == "failed"
+    )
+    assert (
+        db2.fetchone(
+            "SELECT COUNT(*) c FROM parameter_sets WHERE id = ?", (pset["id"],)
+        )["c"]
+        == 1
+    )
     db2.close()
 
 
@@ -377,9 +439,18 @@ def test_followup_scenario_table_horizon_status_and_per_model_cohorts(tmp_path: 
     db_path = tmp_path / "scen_tbl.db"
     ctx = open_services(db_path=db_path, with_ollama=False)
     try:
-        exp = ctx.experiment_manager.create_experiment(name="Cohort Exp", generation_method="speculative", random_seed=77)
-        params = SpeculativeParameterGenerator(config=ConfigManager(load_environment=False)).generate_parameters(77)
-        pset = ctx.parameters.create(experiment_id=exp["id"], generation_method="speculative", parameters=params, random_seed=77)
+        exp = ctx.experiment_manager.create_experiment(
+            name="Cohort Exp", generation_method="speculative", random_seed=77
+        )
+        params = SpeculativeParameterGenerator(
+            config=ConfigManager(load_environment=False)
+        ).generate_parameters(77)
+        pset = ctx.parameters.create(
+            experiment_id=exp["id"],
+            generation_method="speculative",
+            parameters=params,
+            random_seed=77,
+        )
         ctx.scenarios.create(
             experiment_id=exp["id"],
             parameter_set_id=pset["id"],
@@ -406,22 +477,48 @@ def test_followup_archetype_silhouette_sensitivity_zero_var_and_timeline():
     from signal_intelligence.weak_signal_analytics import analyze_weak_signals
 
     gen = SpeculativeParameterGenerator(config=ConfigManager(load_environment=False))
-    psets = [{"id": f"p{i}", "parameters": gen.generate_parameters(100 + i)} for i in range(6)]
-    scens = [{"id": f"s{i}", "parameter_set_id": f"p{i}", "title": f"S{i}", "generation_method": "speculative"} for i in range(6)]
+    psets = [
+        {"id": f"p{i}", "parameters": gen.generate_parameters(100 + i)}
+        for i in range(6)
+    ]
+    scens = [
+        {
+            "id": f"s{i}",
+            "parameter_set_id": f"p{i}",
+            "title": f"S{i}",
+            "generation_method": "speculative",
+        }
+        for i in range(6)
+    ]
     arch = analyze_archetypes(scens, psets)
     assert arch["k"] >= 1
     assert "silhouette_score" in arch
     assert "k-means" in arch["method"]
 
     sigs = [
-        {"id": "1", "title": "Cap Paper", "classification": "capability_scaling", "relevance_score": 0.9, "collection_date": "2026-12-01"},
-        {"id": "2", "title": "Gov Paper", "classification": "governance_and_policy", "relevance_score": 0.8, "collection_date": "2026-12-02"},
+        {
+            "id": "1",
+            "title": "Cap Paper",
+            "classification": "capability_scaling",
+            "relevance_score": 0.9,
+            "collection_date": "2026-12-01",
+        },
+        {
+            "id": "2",
+            "title": "Gov Paper",
+            "classification": "governance_and_policy",
+            "relevance_score": 0.8,
+            "collection_date": "2026-12-02",
+        },
     ]
     sens = run_evidence_sensitivity_study(sigs, n_seeds=5)
     assert sens["source_origin"].startswith("corpus")
     assert sens["tornado_rows"][0]["cohens_d"] is None
     assert sens["tornado_rows"][0]["ci_95"] is None
-    assert "no variance" in sens["tornado_rows"][0]["variance_note"] or "n_seeds < 10" in sens["tornado_rows"][0]["variance_note"]
+    assert (
+        "no variance" in sens["tornado_rows"][0]["variance_note"]
+        or "n_seeds < 10" in sens["tornado_rows"][0]["variance_note"]
+    )
 
     wsa = analyze_weak_signals(sigs)
     assert len(wsa["timeline_counts"]) == 2
@@ -431,8 +528,16 @@ def test_followup_corroboration_symmetric_and_dirty_report_fails(tmp_path: Path)
     from analysis import pdf_report
 
     sigs = [
-        {"id": "a", "title": "Scaling Frontier Agents arXiv:2612.00001", "source_name": "arxiv"},
-        {"id": "b", "title": "Code for Scaling Frontier Agents 2612.00001", "source_name": "github"},
+        {
+            "id": "a",
+            "title": "Scaling Frontier Agents arXiv:2612.00001",
+            "source_name": "arxiv",
+        },
+        {
+            "id": "b",
+            "title": "Code for Scaling Frontier Agents 2612.00001",
+            "source_name": "github",
+        },
     ]
     corrob = count_corroboration_by_group(sigs)
     grp = next(iter(corrob.values()))
@@ -443,23 +548,34 @@ def test_followup_corroboration_symmetric_and_dirty_report_fails(tmp_path: Path)
 
     # Dirty tree check fails loudly unless allow_dirty=True
     orig_git = pdf_report._get_git_provenance
-    pdf_report._get_git_provenance = lambda *a, **kw: {"commit": "abc123-dirty", "dirty": True}
+    pdf_report._get_git_provenance = lambda *a, **kw: {
+        "commit": "abc123-dirty",
+        "dirty": True,
+    }
     try:
         with pytest.raises(RuntimeError, match="dirty"):
-            pdf_report.generate_pdf_report(tmp_path / "dirty.pdf", db_path=Path("data/fixture_oasios.db"), allow_dirty=False)
+            pdf_report.generate_pdf_report(
+                tmp_path / "dirty.pdf",
+                db_path=Path("data/fixture_oasios.db"),
+                allow_dirty=False,
+            )
     finally:
         pdf_report._get_git_provenance = orig_git
 
 
 def test_registry_json_yaml_db_agreement_and_named_reviewer(tmp_path: Path):
     import json
+
     from signal_intelligence.connectors.source_registry import SourceRegistry
 
     root = Path(__file__).resolve().parents[1]
-    json_sources = json.loads((root / "config" / "source_registry.json").read_text(encoding="utf-8"))["sources"]
+    json_sources = json.loads(
+        (root / "config" / "source_registry.json").read_text(encoding="utf-8")
+    )["sources"]
     yaml_raw = (root / "config" / "sources.yaml").read_text(encoding="utf-8")
     try:
         import yaml  # type: ignore
+
         yaml_sources = yaml.safe_load(yaml_raw)["sources"]
     except ImportError:
         yaml_sources = {}
@@ -471,7 +587,11 @@ def test_registry_json_yaml_db_agreement_and_named_reviewer(tmp_path: Path):
                 continue
             if not in_sources or not line.strip() or line.lstrip().startswith("#"):
                 continue
-            if line.startswith("  ") and not line.startswith("    ") and line.rstrip().endswith(":"):
+            if (
+                line.startswith("  ")
+                and not line.startswith("    ")
+                and line.rstrip().endswith(":")
+            ):
                 cur_sid = line.strip()[:-1]
                 yaml_sources[cur_sid] = {}
             elif line.startswith("    ") and cur_sid is not None and ":" in line:
@@ -483,7 +603,9 @@ def test_registry_json_yaml_db_agreement_and_named_reviewer(tmp_path: Path):
                     parsed_v = True
                 elif v == "false":
                     parsed_v = False
-                elif (v.startswith("'") and v.endswith("'")) or (v.startswith('"') and v.endswith('"')):
+                elif (v.startswith("'") and v.endswith("'")) or (
+                    v.startswith('"') and v.endswith('"')
+                ):
                     parsed_v = v[1:-1]
                 else:
                     try:
@@ -507,9 +629,13 @@ def test_registry_json_yaml_db_agreement_and_named_reviewer(tmp_path: Path):
             "metadata_allowed",
             "full_text_allowed",
         ):
-            assert j_row.get(field) == y_row.get(field), f"{sid}.{field} differs between JSON and YAML"
+            assert j_row.get(field) == y_row.get(
+                field
+            ), f"{sid}.{field} differs between JSON and YAML"
         if j_row.get("reviewed"):
-            assert j_row.get("reviewer") and str(j_row["reviewer"]).strip(), f"{sid} is reviewed without named reviewer"
+            assert (
+                j_row.get("reviewer") and str(j_row["reviewer"]).strip()
+            ), f"{sid} is reviewed without named reviewer"
             assert j_row.get("review_date"), f"{sid} is reviewed without review_date"
             assert sid in {"arxiv", "metaculus"}, f"Unexpected reviewed source {sid}"
         else:
@@ -534,7 +660,9 @@ def test_registry_json_yaml_db_agreement_and_named_reviewer(tmp_path: Path):
     reg = SourceRegistry()
     with db.transaction():
         reg.sync_to_database(db)
-    db_rows = {r["source_id"]: dict(r) for r in db.fetchall("SELECT * FROM source_registry")}
+    db_rows = {
+        r["source_id"]: dict(r) for r in db.fetchall("SELECT * FROM source_registry")
+    }
     assert set(db_rows.keys()) == set(json_sources.keys())
     for sid, j_row in json_sources.items():
         d_row = db_rows[sid]
@@ -547,12 +675,21 @@ def test_registry_json_yaml_db_agreement_and_named_reviewer(tmp_path: Path):
 
 
 def test_unclassified_not_forced_into_capability_scaling():
-    from signal_intelligence.connectors.credibility import classify_asi_taxonomy, tag_signal_credibility
+    from signal_intelligence.connectors.credibility import (
+        classify_asi_taxonomy,
+        tag_signal_credibility,
+    )
 
-    cat = classify_asi_taxonomy("Weekly grocery shopping list", "bread milk eggs", "unknown")
+    cat = classify_asi_taxonomy(
+        "Weekly grocery shopping list", "bread milk eggs", "unknown"
+    )
     assert cat == "unclassified"
     tagged = tag_signal_credibility(
-        {"title": "Weekly grocery shopping list", "summary": "bread milk eggs", "taxonomy_category": "unclassified"},
+        {
+            "title": "Weekly grocery shopping list",
+            "summary": "bread milk eggs",
+            "taxonomy_category": "unclassified",
+        },
         source_name="unknown",
     )
     assert tagged["taxonomy_category"] == "unclassified"
@@ -581,13 +718,25 @@ def test_classifier_sets_evidence_direction_against_and_attenuates():
     assert classified[0]["evidence_direction"] == "supports"
     assert classified[1]["evidence_direction"] == "against"
 
-    p_base = gen.generate_parameters(random_seed=200, signals=[classified[0]], influence_enabled=False)
-    p_sup = gen.generate_parameters(random_seed=200, signals=[classified[0]], influence_enabled=True)
-    p_att = gen.generate_parameters(random_seed=200, signals=classified, influence_enabled=True)
+    p_base = gen.generate_parameters(
+        random_seed=200, signals=[classified[0]], influence_enabled=False
+    )
+    p_sup = gen.generate_parameters(
+        random_seed=200, signals=[classified[0]], influence_enabled=True
+    )
+    p_att = gen.generate_parameters(
+        random_seed=200, signals=classified, influence_enabled=True
+    )
 
     field = "recursive_self_improvement_rate"
-    delta_sup = abs(p_sup["ai_capability_progression"][field] - p_base["ai_capability_progression"][field])
-    delta_att = abs(p_att["ai_capability_progression"][field] - p_base["ai_capability_progression"][field])
+    delta_sup = abs(
+        p_sup["ai_capability_progression"][field]
+        - p_base["ai_capability_progression"][field]
+    )
+    delta_att = abs(
+        p_att["ai_capability_progression"][field]
+        - p_base["ai_capability_progression"][field]
+    )
     assert delta_sup > 0.0
     assert delta_att < delta_sup
 
@@ -595,14 +744,26 @@ def test_classifier_sets_evidence_direction_against_and_attenuates():
 def test_tornado_ranking_normalized_by_parameter_range():
     from analysis.evidence_sensitivity import compute_normalized_delta
 
-    horizon_norm = compute_normalized_delta("ai_capability_progression.horizon_years", 3.0)
-    unit_norm = compute_normalized_delta("alignment_and_control.alignment_maturity", 0.1)
+    horizon_norm = compute_normalized_delta(
+        "ai_capability_progression.horizon_years", 3.0
+    )
+    unit_norm = compute_normalized_delta(
+        "alignment_and_control.alignment_maturity", 0.1
+    )
     assert abs(horizon_norm - (3.0 / 49.0)) < 1e-5
     assert abs(unit_norm - 0.1) < 1e-5
 
     rows = [
-        {"parameter": "ai_capability_progression.horizon_years", "mean_delta": 3.0, "normalized_delta": horizon_norm},
-        {"parameter": "alignment_and_control.alignment_maturity", "mean_delta": 0.1, "normalized_delta": unit_norm},
+        {
+            "parameter": "ai_capability_progression.horizon_years",
+            "mean_delta": 3.0,
+            "normalized_delta": horizon_norm,
+        },
+        {
+            "parameter": "alignment_and_control.alignment_maturity",
+            "mean_delta": 0.1,
+            "normalized_delta": unit_norm,
+        },
     ]
     rows.sort(key=lambda r: abs(r["normalized_delta"]), reverse=True)
     assert rows[0]["parameter"] == "alignment_and_control.alignment_maturity"
@@ -642,14 +803,25 @@ def test_archetype_k_extension_silhouette_by_k_and_notes():
     for c_idx in range(7):
         base = gen.generate_parameters(random_seed=500 + c_idx)
         base["ai_capability_progression"]["horizon_years"] = 2 + c_idx * 7
-        base["alignment_and_control"]["alignment_maturity"] = round(min(0.95, 0.1 + c_idx * 0.13), 3)
-        base["economic_transformation"]["productivity_multiplier"] = round(2.0 + c_idx * 2.5, 2)
+        base["alignment_and_control"]["alignment_maturity"] = round(
+            min(0.95, 0.1 + c_idx * 0.13), 3
+        )
+        base["economic_transformation"]["productivity_multiplier"] = round(
+            2.0 + c_idx * 2.5, 2
+        )
         for rep in range(3):
             p_copy = copy.deepcopy(base)
             pid = f"p-{c_idx}-{rep}"
             sid = f"s-{c_idx}-{rep}"
             psets.append({"id": pid, "parameters": p_copy})
-            scenarios.append({"id": sid, "parameter_set_id": pid, "title": f"S {c_idx}-{rep}", "generation_method": "speculative"})
+            scenarios.append(
+                {
+                    "id": sid,
+                    "parameter_set_id": pid,
+                    "title": f"S {c_idx}-{rep}",
+                    "generation_method": "speculative",
+                }
+            )
 
     arch = analyze_archetypes(scenarios, psets, seed=42)
     assert isinstance(arch.get("silhouette_by_k"), dict)
@@ -680,7 +852,9 @@ def test_corroboration_no_transitive_chaining_and_numeric_score():
         "source": "tech_feed",
         "evidence_type": "commentary",
     }
-    corrob = count_corroboration_by_group([sig_a, sig_b, sig_c], similarity_threshold=0.50)
+    corrob = count_corroboration_by_group(
+        [sig_a, sig_b, sig_c], similarity_threshold=0.50
+    )
     # Must NOT collapse into one group of 3
     assert len(corrob) >= 2
     for group in corrob.values():
@@ -692,9 +866,9 @@ def test_corroboration_no_transitive_chaining_and_numeric_score():
 
 
 def test_negative_validation_cases_and_validator_gaps():
-    from validation.structural_validator import StructuralValidator
-    from validation.semantic_validator import SemanticValidator
     from validation.consistency_validator import ConsistencyValidator
+    from validation.semantic_validator import SemanticValidator
+    from validation.structural_validator import StructuralValidator
 
     sv = StructuralValidator()
     sem = SemanticValidator()
@@ -716,12 +890,16 @@ def test_negative_validation_cases_and_validator_gaps():
         "id": "sc-contra",
         "title": "Contradictory Params",
         "summary": "A monopoly with twenty frontier actors.",
-        "narrative": " ".join(["This scenario describes a monopoly with 20 frontier actors."] * 25),
+        "narrative": " ".join(
+            ["This scenario describes a monopoly with 20 frontier actors."] * 25
+        ),
         "horizon": "25 years",
         "emergence_profile": {
             "mode": p_contra["asi_emergence"]["emergence_mode"],
             "takeoff_speed": p_contra["asi_emergence"]["takeoff_speed"],
-            "strategic_decisiveness": p_contra["asi_emergence"]["strategic_decisiveness"],
+            "strategic_decisiveness": p_contra["asi_emergence"][
+                "strategic_decisiveness"
+            ],
         },
         "regime_tags": {
             "market_structure": "monopoly",
@@ -745,12 +923,19 @@ def test_negative_validation_cases_and_validator_gaps():
         "id": "sc-mismatch",
         "title": "Narrative Contradicts Parameters",
         "summary": "ASI arrives in 2 years via 50 competing open-source startups.",
-        "narrative": " ".join(["Superintelligence arrived within 2 years through 50 competing open-source labs in a decentralized mesh without any monopoly."] * 20),
+        "narrative": " ".join(
+            [
+                "Superintelligence arrived within 2 years through 50 competing open-source labs in a decentralized mesh without any monopoly."
+            ]
+            * 20
+        ),
         "horizon": "45 years",
         "emergence_profile": {
             "mode": p_mismatch["asi_emergence"]["emergence_mode"],
             "takeoff_speed": p_mismatch["asi_emergence"]["takeoff_speed"],
-            "strategic_decisiveness": p_mismatch["asi_emergence"]["strategic_decisiveness"],
+            "strategic_decisiveness": p_mismatch["asi_emergence"][
+                "strategic_decisiveness"
+            ],
         },
         "regime_tags": {
             "market_structure": "monopoly",
@@ -762,9 +947,11 @@ def test_negative_validation_cases_and_validator_gaps():
         "implications": ["economic"],
         "wildcards": ["breakthrough"],
     }
-    # Gap documented: neither SemanticValidator nor ConsistencyValidator checks narrative prose against parameters
+    # ConsistencyValidator now rejects narrative prose contradicting horizon/market_structure; SemanticValidator remains prose/echo-only
     assert sem.validate(scen_mismatch, parameters=p_mismatch).passed is True
-    assert con.validate(scen_mismatch, parameters=p_mismatch).passed is True
+    res_con = con.validate(scen_mismatch, parameters=p_mismatch)
+    assert res_con.passed is False
+    assert any(i.code == "NARRATIVE_PARAMETER_CONTRADICTION" for i in res_con.issues)
 
 
 def test_integrity_cleanup_cancel_pending_idempotent(tmp_path: Path):
@@ -773,7 +960,9 @@ def test_integrity_cleanup_cancel_pending_idempotent(tmp_path: Path):
     db_path = tmp_path / "cancel_pending.db"
     db = Database(db_path)
     db.initialize()
-    exp = ExperimentRepository(db).create(name="Pending Genetic", generation_method="genetic")
+    exp = ExperimentRepository(db).create(
+        name="Pending Genetic", generation_method="genetic"
+    )
     db.close()
 
     dry = run_integrity_cleanup(db_path, cancel_pending=True, apply=False)
@@ -789,5 +978,10 @@ def test_integrity_cleanup_cancel_pending_idempotent(tmp_path: Path):
     assert second["cancelled_pending_count"] == 0
 
     db2 = Database(db_path)
-    assert db2.fetchone("SELECT status FROM experiments WHERE id = ?", (exp["id"],))["status"] == "cancelled"
+    assert (
+        db2.fetchone("SELECT status FROM experiments WHERE id = ?", (exp["id"],))[
+            "status"
+        ]
+        == "cancelled"
+    )
     db2.close()

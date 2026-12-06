@@ -37,9 +37,13 @@ class GenerationSummary:
     best_fitness: float
     mean_fitness: float
     best_individual: dict[str, Any] = field(default_factory=dict)
-    parent_indices: list[tuple[Optional[int], Optional[int]]] = field(default_factory=list)
+    parent_indices: list[tuple[Optional[int], Optional[int]]] = field(
+        default_factory=list
+    )
     individual_ids: list[str] = field(default_factory=list)
-    parent_lineage_ids: list[tuple[Optional[str], Optional[str]]] = field(default_factory=list)
+    parent_lineage_ids: list[tuple[Optional[str], Optional[str]]] = field(
+        default_factory=list
+    )
 
 
 @dataclass
@@ -79,9 +83,15 @@ class EvolutionManager:
             raise EvolutionError("max_validation_retries must be >= 1.")
 
         self.config = config if config is not None else ConfigManager()
-        self.logger_manager = logger_manager if logger_manager is not None else logging_manager
+        self.logger_manager = (
+            logger_manager if logger_manager is not None else logging_manager
+        )
         self.logger = self.logger_manager.get_logger("application")
-        self.validator = validator if validator is not None else ParameterValidator(config=self.config)
+        self.validator = (
+            validator
+            if validator is not None
+            else ParameterValidator(config=self.config)
+        )
         self.population_manager = (
             population_manager
             if population_manager is not None
@@ -134,8 +144,12 @@ class EvolutionManager:
                     tournament_size=self.tournament_size,
                     rng=rng,
                 )
-                idx_a = next((i for i, p in enumerate(population) if p == parent_a), None)
-                idx_b = next((i for i, p in enumerate(population) if p == parent_b), None)
+                idx_a = next(
+                    (i for i, p in enumerate(population) if p == parent_a), None
+                )
+                idx_b = next(
+                    (i for i, p in enumerate(population) if p == parent_b), None
+                )
             if idx_b is not None and idx_b == idx_a:
                 idx_b = None
             child, _ = self.crossover.uniform_crossover(parent_a, parent_b, rng=rng)
@@ -155,7 +169,11 @@ class EvolutionManager:
         initial_population: Optional[Sequence[dict[str, Any]]] = None,
     ) -> EvolutionRunResult:
         """Execute a deterministic multi-generation evolutionary loop."""
-        if isinstance(generations, bool) or not isinstance(generations, int) or generations <= 0:
+        if (
+            isinstance(generations, bool)
+            or not isinstance(generations, int)
+            or generations <= 0
+        ):
             raise EvolutionError("generations must be a positive integer.")
 
         rng = random.Random(seed)
@@ -222,7 +240,12 @@ class EvolutionManager:
                         elite_count=elite_k,
                     )
                     elite_parents = [
-                        (next((i for i, p in enumerate(current_pop) if p == el), None), None)
+                        (
+                            next(
+                                (i for i, p in enumerate(current_pop) if p == el), None
+                            ),
+                            None,
+                        )
                         for el in elites
                     ]
                 needed_offspring = max(0, len(current_pop) - len(elites))
@@ -232,11 +255,21 @@ class EvolutionManager:
                 ]
                 offspring = [item[0] for item in produced]
                 offspring_parents = [(item[1], item[2]) for item in produced]
-                current_parents = (elite_parents + offspring_parents)[: len(current_pop)]
+                current_parents = (elite_parents + offspring_parents)[
+                    : len(current_pop)
+                ]
                 current_parent_ids = [
                     (
-                        current_ids[p1] if p1 is not None and 0 <= p1 < len(current_ids) else None,
-                        current_ids[p2] if p2 is not None and 0 <= p2 < len(current_ids) else None,
+                        (
+                            current_ids[p1]
+                            if p1 is not None and 0 <= p1 < len(current_ids)
+                            else None
+                        ),
+                        (
+                            current_ids[p2]
+                            if p2 is not None and 0 <= p2 < len(current_ids)
+                            else None
+                        ),
                     )
                     for p1, p2 in current_parents
                 ]

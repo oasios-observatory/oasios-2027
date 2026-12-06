@@ -29,10 +29,16 @@ class TestUpdateEnvText:
         assert sm.update_env_text(text, "OLLAMA_MODEL", PRIMARY_MODEL) == text
 
     def test_appends_when_missing(self):
-        assert sm.update_env_text("A=1\n", "OLLAMA_MODEL", "m:1") == "A=1\nOLLAMA_MODEL=m:1\n"
+        assert (
+            sm.update_env_text("A=1\n", "OLLAMA_MODEL", "m:1")
+            == "A=1\nOLLAMA_MODEL=m:1\n"
+        )
 
     def test_adds_a_missing_trailing_newline_before_appending(self):
-        assert sm.update_env_text("A=1", "OLLAMA_MODEL", "m:1") == "A=1\nOLLAMA_MODEL=m:1\n"
+        assert (
+            sm.update_env_text("A=1", "OLLAMA_MODEL", "m:1")
+            == "A=1\nOLLAMA_MODEL=m:1\n"
+        )
 
     def test_empty_file(self):
         assert sm.update_env_text("", "OLLAMA_MODEL", "m:1") == "OLLAMA_MODEL=m:1\n"
@@ -43,11 +49,15 @@ class TestUpdateEnvText:
         assert out == "# OLLAMA_MODEL=old\nA=1\nOLLAMA_MODEL=m:1\n"
 
     def test_export_prefix_and_spaces_are_recognised(self):
-        out = sm.update_env_text("export OLLAMA_MODEL = old\nA=1\n", "OLLAMA_MODEL", "m:1")
+        out = sm.update_env_text(
+            "export OLLAMA_MODEL = old\nA=1\n", "OLLAMA_MODEL", "m:1"
+        )
         assert out == "OLLAMA_MODEL=m:1\nA=1\n"
 
     def test_duplicates_collapse_to_one_line(self):
-        out = sm.update_env_text("OLLAMA_MODEL=a\nX=1\nOLLAMA_MODEL=b\n", "OLLAMA_MODEL", "m:1")
+        out = sm.update_env_text(
+            "OLLAMA_MODEL=a\nX=1\nOLLAMA_MODEL=b\n", "OLLAMA_MODEL", "m:1"
+        )
         assert out == "OLLAMA_MODEL=m:1\nX=1\n"
 
     def test_a_similarly_named_variable_is_not_touched(self):
@@ -57,7 +67,17 @@ class TestUpdateEnvText:
 
     @pytest.mark.parametrize(
         "bad",
-        ["", "has space", "quote'", 'dq"', "hash#tag", "new\nline", "A=1\nB=2", "semi;colon", "$(cmd)"],
+        [
+            "",
+            "has space",
+            "quote'",
+            'dq"',
+            "hash#tag",
+            "new\nline",
+            "A=1\nB=2",
+            "semi;colon",
+            "$(cmd)",
+        ],
     )
     def test_invalid_model_names_are_rejected(self, bad):
         with pytest.raises(ValueError):
@@ -73,7 +93,9 @@ class TestUpdateEnvText:
 
 class TestEnvFileValue:
     def test_last_assignment_wins(self):
-        assert sm.env_file_value("OLLAMA_MODEL=a\nOLLAMA_MODEL=b\n", "OLLAMA_MODEL") == "b"
+        assert (
+            sm.env_file_value("OLLAMA_MODEL=a\nOLLAMA_MODEL=b\n", "OLLAMA_MODEL") == "b"
+        )
 
     def test_quotes_are_stripped(self):
         assert sm.env_file_value('OLLAMA_MODEL="a:1"\n', "OLLAMA_MODEL") == "a:1"
@@ -118,31 +140,58 @@ class TestMenu:
         return lambda prompt: next(feed)
 
     def test_number(self):
-        assert sm.choose_model(self.NAMES, PRIMARY_MODEL, self._ask(["3"]), lambda m: None) == PRIMARY_MODEL
+        assert (
+            sm.choose_model(self.NAMES, PRIMARY_MODEL, self._ask(["3"]), lambda m: None)
+            == PRIMARY_MODEL
+        )
 
     def test_exact_name(self):
-        assert sm.choose_model(self.NAMES, None, self._ask([PRIMARY_MODEL]), lambda m: None) == PRIMARY_MODEL
+        assert (
+            sm.choose_model(
+                self.NAMES, None, self._ask([PRIMARY_MODEL]), lambda m: None
+            )
+            == PRIMARY_MODEL
+        )
 
     def test_name_without_tag_resolves_to_latest(self):
-        assert sm.choose_model(self.NAMES, None, self._ask(["llama3.2"]), lambda m: None) == "llama3.2:latest"
+        assert (
+            sm.choose_model(self.NAMES, None, self._ask(["llama3.2"]), lambda m: None)
+            == "llama3.2:latest"
+        )
 
     def test_enter_keeps_the_current_model(self):
-        assert sm.choose_model(self.NAMES, PRIMARY_MODEL, self._ask([""]), lambda m: None) == PRIMARY_MODEL
+        assert (
+            sm.choose_model(self.NAMES, PRIMARY_MODEL, self._ask([""]), lambda m: None)
+            == PRIMARY_MODEL
+        )
 
     def test_quit(self):
-        assert sm.choose_model(self.NAMES, PRIMARY_MODEL, self._ask(["q"]), lambda m: None) is None
+        assert (
+            sm.choose_model(self.NAMES, PRIMARY_MODEL, self._ask(["q"]), lambda m: None)
+            is None
+        )
 
     def test_invalid_answers_are_retried(self):
         said = []
-        chosen = sm.choose_model(self.NAMES, None, self._ask(["9", "nope", "1"]), said.append)
+        chosen = sm.choose_model(
+            self.NAMES, None, self._ask(["9", "nope", "1"]), said.append
+        )
         assert chosen == "llama3.2:latest"
         assert len(said) == 2
 
     def test_gives_up_after_three_invalid_answers(self):
-        assert sm.choose_model(self.NAMES, None, self._ask(["x", "y", "z"]), lambda m: None) is None
+        assert (
+            sm.choose_model(
+                self.NAMES, None, self._ask(["x", "y", "z"]), lambda m: None
+            )
+            is None
+        )
 
     def test_enter_without_a_current_model_asks_again(self):
-        assert sm.choose_model(self.NAMES, None, self._ask(["", "2"]), lambda m: None) == SECONDARY_MODEL
+        assert (
+            sm.choose_model(self.NAMES, None, self._ask(["", "2"]), lambda m: None)
+            == SECONDARY_MODEL
+        )
 
     def test_menu_lines_mark_the_current_model_and_show_sizes(self):
         lines = sm.format_models([("a:1", 1_900_000_000), ("b:2", None)], "a:1")
@@ -220,7 +269,9 @@ def harness(env_path):
             ask=lambda prompt: next(feed),
             say=said.append,
             smoke_test=smoke_test,
-            verify=verify if verify is not None else (lambda: _last_saved(env or env_path)),
+            verify=(
+                verify if verify is not None else (lambda: _last_saved(env or env_path))
+            ),
             env_path=env or env_path,
             shell_env=shell_env or {},
         )
@@ -273,7 +324,9 @@ class TestFlow:
         assert f"OLLAMA_MODEL={PRIMARY_MODEL}" in env_path.read_text()
 
     def test_set_resolves_a_name_without_a_tag(self, harness, env_path):
-        client = FakeClient(models=[SimpleNamespace(name="llama3.2:latest", size=2_000_000_000)])
+        client = FakeClient(
+            models=[SimpleNamespace(name="llama3.2:latest", size=2_000_000_000)]
+        )
         assert harness({"set": "llama3.2"}, client=client) == 0
         assert "OLLAMA_MODEL=llama3.2:latest" in env_path.read_text()
 
@@ -308,7 +361,9 @@ class TestFlow:
         assert harness({"set": PRIMARY_MODEL}, config=FakeConfig(PRIMARY_MODEL)) == 0
         assert any("already saved" in line for line in harness.said)
 
-    def test_choosing_the_default_model_still_writes_it_explicitly(self, harness, env_path):
+    def test_choosing_the_default_model_still_writes_it_explicitly(
+        self, harness, env_path
+    ):
         assert harness({"set": PRIMARY_MODEL}, config=FakeConfig(PRIMARY_MODEL)) == 0
         assert f"OLLAMA_MODEL={PRIMARY_MODEL}" in env_path.read_text()
 

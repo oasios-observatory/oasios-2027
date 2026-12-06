@@ -17,6 +17,7 @@ from database.database import Database
 from database.repositories.parameter_repository import ParameterRepository
 from database.repositories.scenario_repository import ScenarioRepository
 from database.repositories.signal_repository import SignalRepository
+from signal_intelligence.connectors.source_registry import SourceRegistry
 from signal_intelligence.duplicate_detector import NearDuplicateDetector
 from signal_intelligence.relevance_scorer import RelevanceScorer
 from signal_intelligence.scraper import RawCollectedItem, SignalScraper
@@ -24,7 +25,6 @@ from signal_intelligence.signal_analyzer import SignalAnalysisSummary, SignalAna
 from signal_intelligence.signal_classifier import SignalClassifier
 from signal_intelligence.signal_extractor import SignalExtractor
 from signal_intelligence.signal_normalizer import SignalNormalizer
-from signal_intelligence.connectors.source_registry import SourceRegistry
 from signal_intelligence.trend_detector import DetectedTrend, TrendDetector
 
 
@@ -71,30 +71,38 @@ class SignalIntelligenceManager:
             else (ScenarioRepository(database) if database is not None else None)
         )
 
-        self.scraper = scraper if scraper is not None else SignalScraper(
-            config=self.config, logger_manager=self.logger_manager
+        self.scraper = (
+            scraper
+            if scraper is not None
+            else SignalScraper(config=self.config, logger_manager=self.logger_manager)
         )
-        self.extractor = extractor if extractor is not None else SignalExtractor(
-            logger_manager=self.logger_manager
+        self.extractor = (
+            extractor
+            if extractor is not None
+            else SignalExtractor(logger_manager=self.logger_manager)
         )
-        self.normalizer = normalizer if normalizer is not None else SignalNormalizer(
-            config=self.config
+        self.normalizer = (
+            normalizer
+            if normalizer is not None
+            else SignalNormalizer(config=self.config)
         )
         self.duplicate_detector = (
             duplicate_detector
             if duplicate_detector is not None
             else NearDuplicateDetector(config=self.config)
         )
-        self.classifier = classifier if classifier is not None else SignalClassifier(
-            config=self.config
+        self.classifier = (
+            classifier
+            if classifier is not None
+            else SignalClassifier(config=self.config)
         )
         self.relevance_scorer = (
             relevance_scorer
             if relevance_scorer is not None
             else RelevanceScorer(config=self.config)
         )
-        self.analyzer = analyzer if analyzer is not None else SignalAnalyzer(
-            config=self.config
+        self.analyzer = (
+            analyzer if analyzer is not None else SignalAnalyzer(config=self.config)
         )
         self.trend_detector = (
             trend_detector
@@ -124,9 +132,11 @@ class SignalIntelligenceManager:
                 signal_type=signal_type,
             )
             normalized = self.normalizer.normalize_batch(extracted)
-            unique_candidates, near_duplicates = self.duplicate_detector.filter_duplicates(
-                candidates=normalized,
-                reference_signals=reference_signals,
+            unique_candidates, near_duplicates = (
+                self.duplicate_detector.filter_duplicates(
+                    candidates=normalized,
+                    reference_signals=reference_signals,
+                )
             )
             classified = self.classifier.classify_batch(
                 unique_candidates, apply_to_records=True
@@ -146,9 +156,9 @@ class SignalIntelligenceManager:
                     source_url = meta.get("source_uri")
                     pub_date = meta.get("published_at")
                     col_date = meta.get("collected_at")
-                    review_status = meta.get("review_status_at_collection") or registry.review_status_for(
-                        str(sig.get("source") or "")
-                    )
+                    review_status = meta.get(
+                        "review_status_at_collection"
+                    ) or registry.review_status_for(str(sig.get("source") or ""))
 
                     created = self.repository.create(
                         title=sig["title"],

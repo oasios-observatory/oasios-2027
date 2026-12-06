@@ -8,7 +8,6 @@ from typing import Any
 import pytest
 
 from database.database import Database
-
 from database.repositories.experiment_repository import ExperimentRepository
 from database.repositories.parameter_repository import ParameterRepository
 from genetic_algorithm.crossover import CrossoverError, ParameterCrossover
@@ -118,10 +117,21 @@ def test_fitness_evaluator_bounds_and_consistency_penalty() -> None:
         deception_risk=0.9,
     )
 
-    valid_eval = evaluator.evaluate(valid_ind, reference_population=[valid_ind, inconsistent_ind])
-    bad_eval = evaluator.evaluate(inconsistent_ind, reference_population=[valid_ind, inconsistent_ind])
+    valid_eval = evaluator.evaluate(
+        valid_ind, reference_population=[valid_ind, inconsistent_ind]
+    )
+    bad_eval = evaluator.evaluate(
+        inconsistent_ind, reference_population=[valid_ind, inconsistent_ind]
+    )
 
-    for key in ("novelty", "diversity", "consistency", "plausibility", "strategic_significance", "fitness"):
+    for key in (
+        "novelty",
+        "diversity",
+        "consistency",
+        "plausibility",
+        "strategic_significance",
+        "fitness",
+    ):
         assert 0.0 <= valid_eval[key] <= 1.0
         assert 0.0 <= bad_eval[key] <= 1.0
 
@@ -169,8 +179,12 @@ def test_crossover_and_mutation_preserve_validity() -> None:
     )
     parent_b = make_sample_individual(horizon_years=20, rsi_rate=0.8)
 
-    child_a, child_b = crossover.uniform_crossover(parent_a, parent_b, rng=random.Random(99))
-    blended = crossover.arithmetic_blend(parent_a, parent_b, alpha=0.4, rng=random.Random(99))
+    child_a, child_b = crossover.uniform_crossover(
+        parent_a, parent_b, rng=random.Random(99)
+    )
+    blended = crossover.arithmetic_blend(
+        parent_a, parent_b, alpha=0.4, rng=random.Random(99)
+    )
     mutated_a = mutation.mutate(child_a, rng=random.Random(99))
     mutated_b = mutation.mutate(child_b, rng=random.Random(99))
     mutated_blend = mutation.mutate(blended, rng=random.Random(99))

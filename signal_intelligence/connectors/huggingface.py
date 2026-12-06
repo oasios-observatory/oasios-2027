@@ -15,7 +15,6 @@ from core.logging_manager import LoggingManager
 from signal_intelligence.connectors.base import BaseConnector, ConnectorError
 from signal_intelligence.scraper import RawCollectedItem
 
-
 _WS_RE = re.compile(r"\s+")
 
 

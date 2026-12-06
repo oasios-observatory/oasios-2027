@@ -7,20 +7,41 @@ and top recurring terms across weak signal collections.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass
-import re
 from typing import Any, Iterable, Optional, Sequence
 
 from core.config_manager import ConfigManager
 
-
 _TERM_RE = re.compile(r"[a-z][a-z0-9_]{2,}")
-_STOPWORDS: frozenset[str] = frozenset({
-    "the", "and", "for", "with", "that", "from", "this", "into",
-    "over", "under", "are", "were", "has", "have", "been", "will",
-    "its", "their", "about", "more", "than", "between", "through",
-})
+_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "the",
+        "and",
+        "for",
+        "with",
+        "that",
+        "from",
+        "this",
+        "into",
+        "over",
+        "under",
+        "are",
+        "were",
+        "has",
+        "have",
+        "been",
+        "will",
+        "its",
+        "their",
+        "about",
+        "more",
+        "than",
+        "between",
+        "through",
+    }
+)
 
 
 @dataclass(frozen=True)

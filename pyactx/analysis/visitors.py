@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import ast
-from typing import Any
 
 from ..models import ImportRecord
-from .stubs import is_stub_function, classify_function
-from .complexity import calculate_complexity
+from .stubs import is_stub_function
 
 
 def expression_name(node: ast.AST) -> str:
@@ -66,24 +64,28 @@ class ImportVisitor(ast.NodeVisitor):
 
     def visit_Import(self, node: ast.Import) -> None:
         for alias in node.names:
-            self.imports.append({
-                "module": alias.name,
-                "type": "import",
-                "line": node.lineno,
-                "level": 0,
-                "names": [alias.name],
-                "scope": ".".join(self.scope),
-            })
+            self.imports.append(
+                {
+                    "module": alias.name,
+                    "type": "import",
+                    "line": node.lineno,
+                    "level": 0,
+                    "names": [alias.name],
+                    "scope": ".".join(self.scope),
+                }
+            )
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
-        self.imports.append({
-            "module": node.module or "",
-            "type": "from_import",
-            "line": node.lineno,
-            "level": node.level,
-            "names": [alias.name for alias in node.names],
-            "scope": ".".join(self.scope),
-        })
+        self.imports.append(
+            {
+                "module": node.module or "",
+                "type": "from_import",
+                "line": node.lineno,
+                "level": node.level,
+                "names": [alias.name for alias in node.names],
+                "scope": ".".join(self.scope),
+            }
+        )
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
         self._visit_definition_exprs(node)
@@ -98,9 +100,7 @@ class ImportVisitor(ast.NodeVisitor):
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
         self._visit_function(node)
 
-    def _visit_function(
-        self, node: ast.FunctionDef | ast.AsyncFunctionDef
-    ) -> None:
+    def _visit_function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         self._visit_definition_exprs(node)
         self.scope.append(node.name)
         for child in node.body:

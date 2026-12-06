@@ -10,16 +10,20 @@ from typing import Any, Optional
 from signal_intelligence.connectors.base import ConnectorError
 
 VALID_ACCESS_CLASSES: frozenset[str] = frozenset({"OPEN", "CONDITIONAL", "EXCLUDED"})
-VALID_EVIDENCE_TYPES: frozenset[str] = frozenset({
-    "primary_data",
-    "official_evaluation",
-    "announcement",
-    "commentary",
-    "speculation",
-    "repost",
-})
+VALID_EVIDENCE_TYPES: frozenset[str] = frozenset(
+    {
+        "primary_data",
+        "official_evaluation",
+        "announcement",
+        "commentary",
+        "speculation",
+        "repost",
+    }
+)
 
-_DEFAULT_REGISTRY_PATH = Path(__file__).resolve().parents[2] / "config" / "source_registry.json"
+_DEFAULT_REGISTRY_PATH = (
+    Path(__file__).resolve().parents[2] / "config" / "source_registry.json"
+)
 
 
 class SourceAccessError(ConnectorError):
@@ -56,7 +60,11 @@ class SourceRegistryEntry:
         if ev_type not in VALID_EVIDENCE_TYPES:
             ev_type = "commentary"
         raw_reviewer = data.get("reviewer")
-        reviewer = str(raw_reviewer).strip() if isinstance(raw_reviewer, str) and raw_reviewer.strip() else None
+        reviewer = (
+            str(raw_reviewer).strip()
+            if isinstance(raw_reviewer, str) and raw_reviewer.strip()
+            else None
+        )
         return cls(
             source_id=source_id,
             display_name=str(data.get("display_name") or source_id),
@@ -81,7 +89,9 @@ class SourceRegistry:
     """Loads source_registry.json and enforces access & review gates at startup."""
 
     def __init__(self, registry_path: Optional[Path] = None) -> None:
-        self.registry_path = Path(registry_path) if registry_path is not None else _DEFAULT_REGISTRY_PATH
+        self.registry_path = (
+            Path(registry_path) if registry_path is not None else _DEFAULT_REGISTRY_PATH
+        )
         self._entries: dict[str, SourceRegistryEntry] = {}
         self._load()
 
@@ -92,7 +102,9 @@ class SourceRegistry:
         sources = raw.get("sources") or {}
         for sid, payload in sources.items():
             if isinstance(payload, dict):
-                self._entries[str(sid)] = SourceRegistryEntry.from_dict(str(sid), payload)
+                self._entries[str(sid)] = SourceRegistryEntry.from_dict(
+                    str(sid), payload
+                )
 
     def get(self, source_id: str) -> Optional[SourceRegistryEntry]:
         return self._entries.get(str(source_id).strip().lower())
@@ -107,7 +119,12 @@ class SourceRegistry:
             return "unreviewed"
         if entry.access_class == "EXCLUDED":
             return "excluded"
-        if entry.reviewed and entry.review_date and entry.reviewer and entry.access_class in {"OPEN", "CONDITIONAL"}:
+        if (
+            entry.reviewed
+            and entry.review_date
+            and entry.reviewer
+            and entry.access_class in {"OPEN", "CONDITIONAL"}
+        ):
             return "reviewed"
         return "unreviewed"
 
@@ -122,7 +139,9 @@ class SourceRegistry:
         key = str(source_id).strip().lower()
         entry = self._entries.get(key)
         if entry is None:
-            raise SourceAccessError(f"Source {source_id!r} is not registered in source_registry.json.")
+            raise SourceAccessError(
+                f"Source {source_id!r} is not registered in source_registry.json."
+            )
         if entry.access_class == "EXCLUDED":
             raise SourceAccessError(
                 f"Source {source_id!r} is EXCLUDED ({entry.license}) and cannot run."
@@ -132,7 +151,11 @@ class SourceRegistry:
             raise SourceAccessError(
                 f"Source {source_id!r} has not completed governance review (review_date or reviewer missing)."
             )
-        if entry.access_class == "CONDITIONAL" and not allow_conditional_if_reviewed and not allow_unreviewed:
+        if (
+            entry.access_class == "CONDITIONAL"
+            and not allow_conditional_if_reviewed
+            and not allow_unreviewed
+        ):
             raise SourceAccessError(
                 f"Source {source_id!r} is CONDITIONAL ({entry.license}) and blocked by default."
             )

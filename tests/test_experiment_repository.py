@@ -4,7 +4,7 @@ Tests for OASIOS Experiment Repository.
 
 import pytest
 
-from database.database import Database, DatabaseError
+from database.database import Database
 from database.repositories.experiment_repository import (
     ExperimentRepository,
 )
@@ -15,9 +15,7 @@ def database(tmp_path):
 
     db_path = tmp_path / "test_oasios.db"
 
-    database = Database(
-        database_path=str(db_path)
-    )
+    database = Database(database_path=str(db_path))
 
     database.initialize()
 
@@ -51,6 +49,7 @@ def sample_experiment(repository):
 # INITIALIZATION
 # ============================================================
 
+
 def test_repository_initialization(database):
 
     repository = ExperimentRepository(database)
@@ -67,6 +66,7 @@ def test_invalid_database_instance():
 # ============================================================
 # CREATE
 # ============================================================
+
 
 def test_create_experiment(repository):
 
@@ -158,11 +158,10 @@ def test_create_experiment_rejects_invalid_configuration(repository):
 # READ
 # ============================================================
 
+
 def test_get_by_id(repository, sample_experiment):
 
-    experiment = repository.get_by_id(
-        sample_experiment["id"]
-    )
+    experiment = repository.get_by_id(sample_experiment["id"])
 
     assert experiment is not None
     assert experiment["id"] == sample_experiment["id"]
@@ -253,6 +252,7 @@ def test_get_by_status_rejects_invalid_status(repository):
 # UPDATE
 # ============================================================
 
+
 def test_update_experiment(repository, sample_experiment):
 
     updated = repository.update(
@@ -320,9 +320,7 @@ def test_update_returns_none_for_missing(repository):
 
 def test_update_without_changes(repository, sample_experiment):
 
-    result = repository.update(
-        sample_experiment["id"]
-    )
+    result = repository.update(sample_experiment["id"])
 
     assert result["id"] == sample_experiment["id"]
 
@@ -331,11 +329,10 @@ def test_update_without_changes(repository, sample_experiment):
 # STATUS MANAGEMENT
 # ============================================================
 
+
 def test_start_experiment(repository, sample_experiment):
 
-    experiment = repository.start(
-        sample_experiment["id"]
-    )
+    experiment = repository.start(sample_experiment["id"])
 
     assert experiment["status"] == "running"
     assert experiment["started_at"] is not None
@@ -345,9 +342,7 @@ def test_complete_experiment(repository, sample_experiment):
 
     repository.start(sample_experiment["id"])
 
-    experiment = repository.complete(
-        sample_experiment["id"]
-    )
+    experiment = repository.complete(sample_experiment["id"])
 
     assert experiment["status"] == "completed"
     assert experiment["completed_at"] is not None
@@ -357,9 +352,7 @@ def test_fail_experiment(repository, sample_experiment):
 
     repository.start(sample_experiment["id"])
 
-    experiment = repository.fail(
-        sample_experiment["id"]
-    )
+    experiment = repository.fail(sample_experiment["id"])
 
     assert experiment["status"] == "failed"
     assert experiment["completed_at"] is not None
@@ -405,6 +398,7 @@ def test_update_status_missing_experiment(repository):
 # ============================================================
 # DELETE
 # ============================================================
+
 
 def test_delete_experiment_cascades_to_parameter_sets(repository, sample_experiment):
     experiment_id = sample_experiment["id"]
@@ -460,6 +454,7 @@ def test_delete_experiment_with_dependencies_fails(
 # COUNT
 # ============================================================
 
+
 def test_count_all_experiments(repository):
 
     repository.create("Experiment 1", "speculative")
@@ -497,6 +492,7 @@ def test_count_rejects_invalid_status(repository):
 # EXISTENCE
 # ============================================================
 
+
 def test_exists(repository, sample_experiment):
 
     assert repository.exists(sample_experiment["id"]) is True
@@ -510,6 +506,7 @@ def test_exists_returns_false_for_missing(repository):
 # ============================================================
 # DATABASE INTEGRITY
 # ============================================================
+
 
 def test_repository_preserves_database_integrity(
     repository,

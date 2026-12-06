@@ -7,12 +7,11 @@ relative to ASI trajectory, capability, alignment, compute, and governance theme
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 from typing import Any, Iterable, Optional
 
 from core.config_manager import ConfigManager
-
 
 _TOKEN_RE = re.compile(r"[a-z0-9_]+")
 

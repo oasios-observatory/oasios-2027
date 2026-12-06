@@ -1,4 +1,5 @@
 """Evolutionary history storage and retrieval."""
+
 """
 OASIOS Evolution Repository.
 
@@ -15,8 +16,7 @@ Responsibilities:
 
 import json
 import uuid
-
-from typing import Any, Optional, Mapping
+from typing import Any, Mapping, Optional
 
 from database.database import Database
 
@@ -40,9 +40,7 @@ class EvolutionRepository:
     def __init__(self, database: Database) -> None:
 
         if not isinstance(database, Database):
-            raise TypeError(
-                "database must be an instance of Database."
-            )
+            raise TypeError("database must be an instance of Database.")
 
         self.database = database
 
@@ -61,9 +59,7 @@ class EvolutionRepository:
             data = {}
 
         if not isinstance(data, dict):
-            raise TypeError(
-                f"{field_name} must be a dictionary."
-            )
+            raise TypeError(f"{field_name} must be a dictionary.")
 
         try:
             return json.dumps(
@@ -73,9 +69,7 @@ class EvolutionRepository:
             )
 
         except (TypeError, ValueError) as exc:
-            raise ValueError(
-                f"Invalid {field_name}: {exc}"
-            ) from exc
+            raise ValueError(f"Invalid {field_name}: {exc}") from exc
 
     @staticmethod
     def _deserialize_generation(
@@ -93,14 +87,10 @@ class EvolutionRepository:
                 generation.pop("configuration_json")
             )
 
-            generation["statistics"] = json.loads(
-                generation.pop("statistics_json")
-            )
+            generation["statistics"] = json.loads(generation.pop("statistics_json"))
 
         except (json.JSONDecodeError, TypeError) as exc:
-            raise ValueError(
-                "Invalid JSON data in evolutionary generation."
-            ) from exc
+            raise ValueError("Invalid JSON data in evolutionary generation.") from exc
 
         return generation
 
@@ -116,9 +106,7 @@ class EvolutionRepository:
         individual = dict(row)
 
         try:
-            individual["fitness"] = json.loads(
-                individual.pop("fitness_json")
-            )
+            individual["fitness"] = json.loads(individual.pop("fitness_json"))
 
         except (json.JSONDecodeError, TypeError) as exc:
             raise ValueError(
@@ -136,14 +124,10 @@ class EvolutionRepository:
         """Validate integer values."""
 
         if isinstance(value, bool) or not isinstance(value, int):
-            raise TypeError(
-                f"{field_name} must be an integer."
-            )
+            raise TypeError(f"{field_name} must be an integer.")
 
         if value < minimum:
-            raise ValueError(
-                f"{field_name} must be >= {minimum}."
-            )
+            raise ValueError(f"{field_name} must be >= {minimum}.")
 
     @staticmethod
     def _validate_optional_rank(
@@ -181,9 +165,7 @@ class EvolutionRepository:
         """
 
         if not isinstance(experiment_id, str) or not experiment_id.strip():
-            raise ValueError(
-                "experiment_id must be a non-empty string."
-            )
+            raise ValueError("experiment_id must be a non-empty string.")
 
         self._validate_integer(
             generation_number,
@@ -265,10 +247,7 @@ class EvolutionRepository:
             (experiment_id,),
         )
 
-        return [
-            self._deserialize_generation(row)
-            for row in rows
-        ]
+        return [self._deserialize_generation(row) for row in rows]
 
     def get_latest_generation(
         self,
@@ -315,10 +294,7 @@ class EvolutionRepository:
         invalid_fields = set(updates) - allowed_fields
 
         if invalid_fields:
-            raise ValueError(
-                f"Unsupported update fields: "
-                f"{sorted(invalid_fields)}"
-            )
+            raise ValueError(f"Unsupported update fields: " f"{sorted(invalid_fields)}")
 
         if "configuration" in updates:
             updates["configuration"] = self._serialize_json(
@@ -350,9 +326,7 @@ class EvolutionRepository:
 
         for field, value in updates.items():
 
-            assignments.append(
-                f"{column_mapping[field]} = ?"
-            )
+            assignments.append(f"{column_mapping[field]} = ?")
 
             parameters.append(value)
 
@@ -450,22 +424,16 @@ class EvolutionRepository:
         """
 
         if not isinstance(generation_id, str) or not generation_id.strip():
-            raise ValueError(
-                "generation_id must be a non-empty string."
-            )
+            raise ValueError("generation_id must be a non-empty string.")
 
         if not isinstance(parameter_set_id, str) or not parameter_set_id.strip():
-            raise ValueError(
-                "parameter_set_id must be a non-empty string."
-            )
+            raise ValueError("parameter_set_id must be a non-empty string.")
 
         self._validate_optional_rank(rank)
 
         if parent_1_id is not None and parent_1_id == parent_2_id:
             if parent_1_id is not None:
-                raise ValueError(
-                    "An individual cannot have the same parent twice."
-                )
+                raise ValueError("An individual cannot have the same parent twice.")
 
         fitness_json = self._serialize_json(
             fitness,
@@ -486,9 +454,7 @@ class EvolutionRepository:
             ).fetchone()
 
             if generation is None:
-                raise ValueError(
-                    "Evolutionary generation does not exist."
-                )
+                raise ValueError("Evolutionary generation does not exist.")
 
             parameter_set = connection.execute(
                 """
@@ -500,9 +466,7 @@ class EvolutionRepository:
             ).fetchone()
 
             if parameter_set is None:
-                raise ValueError(
-                    "Parameter set does not exist."
-                )
+                raise ValueError("Parameter set does not exist.")
 
             if parameter_set["experiment_id"] != generation["experiment_id"]:
                 raise ValueError(
@@ -533,9 +497,7 @@ class EvolutionRepository:
                 ).fetchone()
 
                 if parent is None:
-                    raise ValueError(
-                        f"Parent individual does not exist: {parent_id}"
-                    )
+                    raise ValueError(f"Parent individual does not exist: {parent_id}")
 
                 if parent["experiment_id"] != generation["experiment_id"]:
                     raise ValueError(
@@ -543,9 +505,7 @@ class EvolutionRepository:
                     )
 
                 if parent["generation_number"] > generation["generation_number"]:
-                    raise ValueError(
-                        "Parents cannot belong to a later generation."
-                    )
+                    raise ValueError("Parents cannot belong to a later generation.")
 
             connection.execute(
                 """
@@ -611,10 +571,7 @@ class EvolutionRepository:
             (generation_id,),
         )
 
-        return [
-            self._deserialize_individual(row)
-            for row in rows
-        ]
+        return [self._deserialize_individual(row) for row in rows]
 
     def get_individuals_by_parameter_set(
         self,
@@ -632,10 +589,7 @@ class EvolutionRepository:
             (parameter_set_id,),
         )
 
-        return [
-            self._deserialize_individual(row)
-            for row in rows
-        ]
+        return [self._deserialize_individual(row) for row in rows]
 
     # ========================================================
     # FITNESS AND RANKING
@@ -720,9 +674,7 @@ class EvolutionRepository:
         """
 
         if not isinstance(rankings, Mapping):
-            raise TypeError(
-                "rankings must be a mapping."
-            )
+            raise TypeError("rankings must be a mapping.")
 
         if not rankings:
             return True
@@ -732,9 +684,7 @@ class EvolutionRepository:
         for individual_id, rank in rankings.items():
 
             if not isinstance(individual_id, str) or not individual_id:
-                raise ValueError(
-                    "Individual IDs must be non-empty strings."
-                )
+                raise ValueError("Individual IDs must be non-empty strings.")
 
             self._validate_integer(
                 rank,
@@ -745,9 +695,7 @@ class EvolutionRepository:
             validated_rankings[individual_id] = rank
 
         if len(set(validated_rankings.values())) != len(validated_rankings):
-            raise ValueError(
-                "Ranks must be unique within the supplied ranking."
-            )
+            raise ValueError("Ranks must be unique within the supplied ranking.")
 
         with self.database.transaction() as connection:
 
@@ -781,8 +729,7 @@ class EvolutionRepository:
                 """,
                 [
                     (rank, individual_id, generation_id)
-                    for individual_id, rank
-                    in validated_rankings.items()
+                    for individual_id, rank in validated_rankings.items()
                 ],
             )
 
@@ -821,10 +768,7 @@ class EvolutionRepository:
             ),
         )
 
-        return [
-            self._deserialize_individual(row)
-            for row in rows
-        ]
+        return [self._deserialize_individual(row) for row in rows]
 
     # ========================================================
     # LINEAGE MANAGEMENT
@@ -859,10 +803,7 @@ class EvolutionRepository:
             ),
         )
 
-        return [
-            self._deserialize_individual(row)
-            for row in rows
-        ]
+        return [self._deserialize_individual(row) for row in rows]
 
     def get_children(
         self,
@@ -886,10 +827,7 @@ class EvolutionRepository:
             ),
         )
 
-        return [
-            self._deserialize_individual(row)
-            for row in rows
-        ]
+        return [self._deserialize_individual(row) for row in rows]
 
     def get_ancestors(
         self,
@@ -968,13 +906,9 @@ class EvolutionRepository:
 
             individual = dict(row)
 
-            individual["ancestry_depth"] = individual.pop(
-                "ancestry_depth"
-            )
+            individual["ancestry_depth"] = individual.pop("ancestry_depth")
 
-            individual["fitness"] = json.loads(
-                individual.pop("fitness_json")
-            )
+            individual["fitness"] = json.loads(individual.pop("fitness_json"))
 
             results.append(individual)
 
@@ -1138,6 +1072,7 @@ class EvolutionRepository:
         )
 
         return row is not None
+
     # ---------------------------------------------------------
     # GENERATION RETRIEVAL
     # ---------------------------------------------------------
@@ -1192,9 +1127,9 @@ class EvolutionRepository:
     # ---------------------------------------------------------
 
     def update_individual_fitness(
-            self,
-            individual_id: str,
-            fitness: dict,
+        self,
+        individual_id: str,
+        fitness: dict,
     ) -> Optional[dict]:
         """Update an individual's fitness."""
 
@@ -1228,18 +1163,16 @@ class EvolutionRepository:
             return self._deserialize_individual(row)
 
     def update_individual_rank(
-            self,
-            individual_id: str,
-            rank: int,
+        self,
+        individual_id: str,
+        rank: int,
     ) -> Optional[dict]:
         """Update an individual's ranking."""
 
         self._validate_optional_rank(rank)
 
         if rank is None or rank < 1:
-            raise ValueError(
-                "Rank must be a positive integer."
-            )
+            raise ValueError("Rank must be a positive integer.")
 
         with self.database.transaction() as connection:
 

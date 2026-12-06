@@ -17,20 +17,24 @@ from database.database import Database
 from database.repositories.scenario_repository import ScenarioRepository
 from database.repositories.signal_repository import SignalRepository
 
-VALID_EPISTEMIC_CATEGORIES: frozenset[str] = frozenset({
-    "model_generated_speculation",
-    "evidence_supported_interpretation",
-    "statistical_observation",
-    "researcher_assumption",
-})
+VALID_EPISTEMIC_CATEGORIES: frozenset[str] = frozenset(
+    {
+        "model_generated_speculation",
+        "evidence_supported_interpretation",
+        "statistical_observation",
+        "researcher_assumption",
+    }
+)
 
-VALID_CLAIM_STATUSES: frozenset[str] = frozenset({
-    "untested",
-    "exploratory",
-    "confirmatory_supported",
-    "confirmatory_refuted",
-    "retired",
-})
+VALID_CLAIM_STATUSES: frozenset[str] = frozenset(
+    {
+        "untested",
+        "exploratory",
+        "confirmatory_supported",
+        "confirmatory_refuted",
+        "retired",
+    }
+)
 
 _DEFAULT_CLAIM_REGISTRY_PATH = ROOT / "config" / "claim_registry.json"
 
@@ -41,7 +45,11 @@ class ClaimValidationError(ValueError):
 
 def load_claim_registry(registry_path: Optional[Path] = None) -> list[dict[str, Any]]:
     """Load and validate structural invariants of config/claim_registry.json."""
-    path = Path(registry_path) if registry_path is not None else _DEFAULT_CLAIM_REGISTRY_PATH
+    path = (
+        Path(registry_path)
+        if registry_path is not None
+        else _DEFAULT_CLAIM_REGISTRY_PATH
+    )
     if not path.exists():
         raise FileNotFoundError(f"Claim registry not found: {path}")
     raw = json.loads(path.read_text(encoding="utf-8"))
@@ -109,8 +117,12 @@ def evaluate_claim_registry(
     db.initialize()
     try:
         scenarios = ScenarioRepository(db).get_all(include_excluded=False)
-        all_signals = SignalRepository(db).get_all(include_excluded=False, reviewed_only=False)
-        rev_signals = SignalRepository(db).get_all(include_excluded=False, reviewed_only=True)
+        all_signals = SignalRepository(db).get_all(
+            include_excluded=False, reviewed_only=False
+        )
+        rev_signals = SignalRepository(db).get_all(
+            include_excluded=False, reviewed_only=True
+        )
     finally:
         db.close()
 
@@ -125,15 +137,17 @@ def evaluate_claim_registry(
             pinned_scenarios=pinned_n,
             reviewed_signals=len(rev_signals),
         )
-        evaluated.append({
-            "claim_id": c["claim_id"],
-            "epistemic_category": c["epistemic_category"],
-            "status": c["status"],
-            "hypothesis_ref": c.get("hypothesis_ref"),
-            "eligible_for_confirmatory": len(reasons) == 0,
-            "blocking_reasons": reasons,
-            "reviewed_by": c.get("reviewed_by"),
-        })
+        evaluated.append(
+            {
+                "claim_id": c["claim_id"],
+                "epistemic_category": c["epistemic_category"],
+                "status": c["status"],
+                "hypothesis_ref": c.get("hypothesis_ref"),
+                "eligible_for_confirmatory": len(reasons) == 0,
+                "blocking_reasons": reasons,
+                "reviewed_by": c.get("reviewed_by"),
+            }
+        )
 
     return {
         "db_path": str(db_path),
@@ -148,12 +162,16 @@ def evaluate_claim_registry(
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Audit OASIOS Claim Registry against SQLite state.")
+    parser = argparse.ArgumentParser(
+        description="Audit OASIOS Claim Registry against SQLite state."
+    )
     parser.add_argument("--db", type=Path, default=Path("data/oasios.db"))
     parser.add_argument("--registry", type=Path, default=None)
     parser.add_argument("--model", default="Gemma3:4b")
     args = parser.parse_args(argv)
-    report = evaluate_claim_registry(args.db, registry_path=args.registry, target_model=args.model)
+    report = evaluate_claim_registry(
+        args.db, registry_path=args.registry, target_model=args.model
+    )
     print(json.dumps(report, indent=2))
     return 0
 

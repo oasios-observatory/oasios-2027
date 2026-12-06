@@ -44,9 +44,24 @@ def test_extract_fitness_curve_trajectory_and_fallback():
     meta_with_curve = {
         "population_size": 8,
         "fitness_curve": [
-            {"generation": 0, "best_fitness": 0.4, "mean_fitness": 0.25, "min_fitness": 0.1},
-            {"generation": 1, "best_fitness": 0.65, "mean_fitness": 0.45, "min_fitness": 0.2},
-            {"generation": 2, "best_fitness": 0.6, "mean_fitness": 0.5, "min_fitness": 0.3},
+            {
+                "generation": 0,
+                "best_fitness": 0.4,
+                "mean_fitness": 0.25,
+                "min_fitness": 0.1,
+            },
+            {
+                "generation": 1,
+                "best_fitness": 0.65,
+                "mean_fitness": 0.45,
+                "min_fitness": 0.2,
+            },
+            {
+                "generation": 2,
+                "best_fitness": 0.6,
+                "mean_fitness": 0.5,
+                "min_fitness": 0.3,
+            },
         ],
     }
     curve = extract_fitness_curve(meta_with_curve)
@@ -56,7 +71,9 @@ def test_extract_fitness_curve_trajectory_and_fallback():
     assert curve[2]["delta_best"] == pytest.approx(-0.05, abs=1e-6)
     assert curve[1]["population_size"] == 8
 
-    fallback_curve = extract_fitness_curve({"best_fitness": 0.75, "evolution_generations": 3})
+    fallback_curve = extract_fitness_curve(
+        {"best_fitness": 0.75, "evolution_generations": 3}
+    )
     assert fallback_curve == [
         {
             "generation": 2,
@@ -71,10 +88,35 @@ def test_extract_fitness_curve_trajectory_and_fallback():
 
 def test_extract_lineage_records_parent_and_ancestor_depth():
     individuals = [
-        {"id": "f0", "generation": 0, "parent_ids": [], "fitness": 0.3, "operator": "init"},
-        {"id": "f1", "generation": 0, "parent_ids": [], "fitness": 0.35, "operator": "init"},
-        {"id": "c1", "generation": 1, "parent_ids": ["f0", "f1"], "fitness": 0.55, "operator": "crossover"},
-        {"id": "c2", "generation": 2, "parent_ids": ["c1"], "fitness": 0.8, "operator": "mutate", "is_candidate": True},
+        {
+            "id": "f0",
+            "generation": 0,
+            "parent_ids": [],
+            "fitness": 0.3,
+            "operator": "init",
+        },
+        {
+            "id": "f1",
+            "generation": 0,
+            "parent_ids": [],
+            "fitness": 0.35,
+            "operator": "init",
+        },
+        {
+            "id": "c1",
+            "generation": 1,
+            "parent_ids": ["f0", "f1"],
+            "fitness": 0.55,
+            "operator": "crossover",
+        },
+        {
+            "id": "c2",
+            "generation": 2,
+            "parent_ids": ["c1"],
+            "fitness": 0.8,
+            "operator": "mutate",
+            "is_candidate": True,
+        },
     ]
 
     nodes = extract_lineage_records({}, individuals)
@@ -95,8 +137,18 @@ def test_extract_lineage_records_parent_and_ancestor_depth():
 def test_summarize_candidate_scores_and_analyze_evolutionary_runs():
     exp_repo = FakeExperimentRepo(
         [
-            {"id": "exp-gen-1", "name": "Gen Run 1", "generation_method": "genetic", "random_seed": 200},
-            {"id": "exp-spec", "name": "Spec Run", "generation_method": "speculative", "random_seed": 200},
+            {
+                "id": "exp-gen-1",
+                "name": "Gen Run 1",
+                "generation_method": "genetic",
+                "random_seed": 200,
+            },
+            {
+                "id": "exp-spec",
+                "name": "Spec Run",
+                "generation_method": "speculative",
+                "random_seed": 200,
+            },
         ]
     )
     param_repo = FakeParameterRepo(
@@ -140,7 +192,13 @@ def test_summarize_candidate_scores_and_analyze_evolutionary_runs():
         individuals_by_exp={
             "exp-gen-1": [
                 {"id": "ind-0", "generation": 0, "parent_ids": [], "fitness": 0.5},
-                {"id": "ind-1", "generation": 1, "parent_ids": ["ind-0"], "fitness": 0.8, "is_candidate": True},
+                {
+                    "id": "ind-1",
+                    "generation": 1,
+                    "parent_ids": ["ind-0"],
+                    "fitness": 0.8,
+                    "is_candidate": True,
+                },
             ]
         },
     )
@@ -152,7 +210,9 @@ def test_summarize_candidate_scores_and_analyze_evolutionary_runs():
     assert report["aggregate"]["best_fitness_max"] == 0.8
 
     cand_run = next(r for r in report["runs"] if r["parameter_set_id"] == "ps-cand")
-    assert cand_run["candidate_summary"]["fitness_gap_to_best"] == pytest.approx(0.08, abs=1e-6)
+    assert cand_run["candidate_summary"]["fitness_gap_to_best"] == pytest.approx(
+        0.08, abs=1e-6
+    )
     assert cand_run["candidate_summary"]["selected_lineage_count"] == 1
     assert len(cand_run["fitness_curve"]) == 2
     assert cand_run["lineage"][1]["lineage_depth"] == 1

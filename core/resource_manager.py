@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import resource
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional
 
@@ -96,9 +96,7 @@ class ResourceManager:
             for s in self._samples
             if s.system_available_mb is not None
         ]
-        load_vals = [
-            s.load_avg_1m for s in self._samples if s.load_avg_1m is not None
-        ]
+        load_vals = [s.load_avg_1m for s in self._samples if s.load_avg_1m is not None]
         return {
             "sample_count": len(self._samples),
             "peak_rss_mb": max(rss_vals) if rss_vals else 0.0,

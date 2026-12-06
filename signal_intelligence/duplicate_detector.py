@@ -7,20 +7,44 @@ Distinct from SignalRepository's exact SHA-256 content-hash deduplication.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 from typing import Any, Iterable, Optional, Sequence
 
 from core.config_manager import ConfigManager
 
-
 _TOKEN_RE = re.compile(r"[a-z0-9_]+")
 
-_STOPWORDS: frozenset[str] = frozenset({
-    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
-    "has", "he", "in", "is", "it", "its", "of", "on", "or", "that",
-    "the", "to", "was", "were", "will", "with",
-})
+_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "by",
+        "for",
+        "from",
+        "has",
+        "he",
+        "in",
+        "is",
+        "it",
+        "its",
+        "of",
+        "on",
+        "or",
+        "that",
+        "the",
+        "to",
+        "was",
+        "were",
+        "will",
+        "with",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -46,9 +70,7 @@ class NearDuplicateDetector:
         if similarity_threshold is not None:
             threshold = float(similarity_threshold)
         else:
-            threshold = float(
-                self.config.get("signals.near_duplicate_threshold", 0.80)
-            )
+            threshold = float(self.config.get("signals.near_duplicate_threshold", 0.80))
         if not 0.0 <= threshold <= 1.0:
             raise ValueError("similarity_threshold must be between 0.0 and 1.0.")
         self.similarity_threshold = threshold

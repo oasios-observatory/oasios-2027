@@ -149,7 +149,14 @@ class TestStreaming:
         monkeypatch.setattr(
             client.session,
             "post",
-            lambda *a, **k: FakeStream([b"", line(response='{"a": 1}', done=False), b"", line(response="", done=True)]),
+            lambda *a, **k: FakeStream(
+                [
+                    b"",
+                    line(response='{"a": 1}', done=False),
+                    b"",
+                    line(response="", done=True),
+                ]
+            ),
         )
         client.stream_callback = lambda text: None
         assert client.generate_json(prompt="p") == {"a": 1}

@@ -2,41 +2,60 @@
 
 from __future__ import annotations
 
-import json
 import math
 import statistics
 from collections import Counter
 from typing import Any
 
-from analysis.parameter_analysis import _get_field, _is_cold_experiment, _is_population_pool_row, _parse_json_dict, flatten_parameters
+from analysis.parameter_analysis import (
+    _get_field,
+    _is_cold_experiment,
+    _is_population_pool_row,
+    _parse_json_dict,
+    flatten_parameters,
+)
 
 
-def _extract_weights_and_relevance(signals: list[Any]) -> tuple[list[float], list[float], Counter[str]]:
+def _extract_weights_and_relevance(
+    signals: list[Any],
+) -> tuple[list[float], list[float], Counter[str]]:
     weights: list[float] = []
     relevances: list[float] = []
     classifications: Counter[str] = Counter()
 
     for sig in signals:
-        cls_val = _get_field(sig, "classification", "signal_classification", "category", "type")
+        cls_val = _get_field(
+            sig, "classification", "signal_classification", "category", "type"
+        )
         if cls_val is not None and str(cls_val) != "":
             classifications[str(cls_val)] += 1
 
         for w_name in ("influence_weight", "weight", "effective_weight"):
             w_val = _get_field(sig, w_name)
-            if isinstance(w_val, (int, float)) and not isinstance(w_val, bool) and math.isfinite(float(w_val)):
+            if (
+                isinstance(w_val, (int, float))
+                and not isinstance(w_val, bool)
+                and math.isfinite(float(w_val))
+            ):
                 weights.append(float(w_val))
                 break
 
         for r_name in ("relevance_score", "relevance", "similarity_score", "score"):
             r_val = _get_field(sig, r_name)
-            if isinstance(r_val, (int, float)) and not isinstance(r_val, bool) and math.isfinite(float(r_val)):
+            if (
+                isinstance(r_val, (int, float))
+                and not isinstance(r_val, bool)
+                and math.isfinite(float(r_val))
+            ):
                 relevances.append(float(r_val))
                 break
 
     return weights, relevances, classifications
 
 
-def _load_signals_for_record(signal_repo: Any, param_set_id: Any, exp_id: Any) -> list[Any]:
+def _load_signals_for_record(
+    signal_repo: Any, param_set_id: Any, exp_id: Any
+) -> list[Any]:
     if signal_repo is None:
         return []
     for method_name, arg in (
@@ -52,10 +71,18 @@ def _load_signals_for_record(signal_repo: Any, param_set_id: Any, exp_id: Any) -
     return []
 
 
-def summarize_provenance(signals: list[Any], metadata: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
+def summarize_provenance(
+    signals: list[Any], metadata: dict[str, Any], config: dict[str, Any]
+) -> dict[str, Any]:
     """Summarize signal counts, weights, relevance, and ablation filter settings."""
     weights, relevances, classifications = _extract_weights_and_relevance(signals)
-    ablation_keys = ("signal_classification", "min_relevance", "max_signals", "top_k", "ablation")
+    ablation_keys = (
+        "signal_classification",
+        "min_relevance",
+        "max_signals",
+        "top_k",
+        "ablation",
+    )
     ablation_params: dict[str, Any] = {}
     for key in ablation_keys:
         if key in metadata and metadata[key] is not None:
@@ -96,7 +123,9 @@ def load_evidence_records(
     seed_filter = set(seeds) if seeds is not None else None
     method_filter = set(methods) if methods is not None else None
 
-    experiments = experiment_repo.get_all() if hasattr(experiment_repo, "get_all") else []
+    experiments = (
+        experiment_repo.get_all() if hasattr(experiment_repo, "get_all") else []
+    )
     records: list[dict[str, Any]] = []
 
     for exp in experiments:
@@ -113,7 +142,11 @@ def load_evidence_records(
         exp_method = _get_field(exp, "generation_method", default="unknown")
         exp_config = _parse_json_dict(_get_field(exp, "configuration"))
 
-        p_sets = parameter_repo.get_by_experiment(exp_id) if hasattr(parameter_repo, "get_by_experiment") else []
+        p_sets = (
+            parameter_repo.get_by_experiment(exp_id)
+            if hasattr(parameter_repo, "get_by_experiment")
+            else []
+        )
         for ps in p_sets:
             ps_method = _get_field(ps, "generation_method", default=exp_method)
             if method_filter is not None and ps_method not in method_filter:
@@ -174,7 +207,9 @@ def compute_parameter_delta(
                     "target": tf,
                     "delta": round(diff, 6),
                     "abs_delta": round(abs(diff), 6),
-                    "rel_change": round(pct_change, 6) if pct_change is not None else None,
+                    "rel_change": (
+                        round(pct_change, 6) if pct_change is not None else None
+                    ),
                 }
         else:
             t_str = str(t_val).lower() if isinstance(t_val, bool) else str(t_val)
@@ -209,13 +244,19 @@ def analyze_seed200_cold_ablations(
         cold_only=cold_only,
     )
 
-    baseline_rec = next((r for r in records if r["generation_method"] == baseline_method), None)
+    baseline_rec = next(
+        (r for r in records if r["generation_method"] == baseline_method), None
+    )
     if baseline_rec is None:
         baseline_rec = next(iter(records), None)
 
     ablations: list[dict[str, Any]] = []
     for rec in records:
-        if baseline_rec is not None and rec["parameter_set_id"] == baseline_rec["parameter_set_id"] and len(records) > 1:
+        if (
+            baseline_rec is not None
+            and rec["parameter_set_id"] == baseline_rec["parameter_set_id"]
+            and len(records) > 1
+        ):
             continue
         delta_block = (
             compute_parameter_delta(rec["parameters"], baseline_rec["parameters"])
@@ -253,14 +294,16 @@ def analyze_seed200_cold_ablations(
         "seed": seed,
         "cold_only": cold_only,
         "record_count": len(records),
-        "baseline": {
-            "experiment_id": baseline_rec["experiment_id"],
-            "generation_method": baseline_rec["generation_method"],
-            "parameter_set_id": baseline_rec["parameter_set_id"],
-            "provenance": baseline_rec["provenance"],
-        }
-        if baseline_rec
-        else None,
+        "baseline": (
+            {
+                "experiment_id": baseline_rec["experiment_id"],
+                "generation_method": baseline_rec["generation_method"],
+                "parameter_set_id": baseline_rec["parameter_set_id"],
+                "provenance": baseline_rec["provenance"],
+            }
+            if baseline_rec
+            else None
+        ),
         "runs": ablations,
     }
 

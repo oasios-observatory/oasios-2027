@@ -113,9 +113,27 @@ def test_compute_parameter_delta_numeric_and_categorical():
 def test_load_evidence_records_filtering_and_signal_repo():
     exp_repo = FakeExperimentRepo(
         [
-            {"id": "e-cold-200", "name": "Cold 200", "generation_method": "evidence_based", "random_seed": 200, "configuration": {"cold": True}},
-            {"id": "e-warm-200", "name": "Warm 200", "generation_method": "evidence_based", "random_seed": 200, "configuration": {"cold": False}},
-            {"id": "e-cold-201", "name": "Cold 201", "generation_method": "genetic", "random_seed": 201, "configuration": {"cold": True}},
+            {
+                "id": "e-cold-200",
+                "name": "Cold 200",
+                "generation_method": "evidence_based",
+                "random_seed": 200,
+                "configuration": {"cold": True},
+            },
+            {
+                "id": "e-warm-200",
+                "name": "Warm 200",
+                "generation_method": "evidence_based",
+                "random_seed": 200,
+                "configuration": {"cold": False},
+            },
+            {
+                "id": "e-cold-201",
+                "name": "Cold 201",
+                "generation_method": "genetic",
+                "random_seed": 201,
+                "configuration": {"cold": True},
+            },
         ]
     )
     param_repo = FakeParameterRepo(
@@ -157,36 +175,68 @@ def test_load_evidence_records_filtering_and_signal_repo():
     sig_repo = FakeSignalRepo(
         by_param_set={
             "ps-1": [
-                {"classification": "paper", "influence_weight": 0.5, "relevance_score": 0.85},
+                {
+                    "classification": "paper",
+                    "influence_weight": 0.5,
+                    "relevance_score": 0.85,
+                },
             ]
         }
     )
 
-    cold_200 = load_evidence_records(exp_repo, param_repo, sig_repo, seeds={200}, cold_only=True)
+    cold_200 = load_evidence_records(
+        exp_repo, param_repo, sig_repo, seeds={200}, cold_only=True
+    )
     assert len(cold_200) == 1
     assert cold_200[0]["parameter_set_id"] == "ps-1"
     assert cold_200[0]["provenance"]["signal_count"] == 1
     assert cold_200[0]["provenance"]["ablation_config"] == {"max_signals": 3}
 
-    cold_201_gen = load_evidence_records(exp_repo, param_repo, sig_repo, seeds={201}, cold_only=True, methods={"genetic"})
+    cold_201_gen = load_evidence_records(
+        exp_repo, param_repo, sig_repo, seeds={201}, cold_only=True, methods={"genetic"}
+    )
     assert [r["parameter_set_id"] for r in cold_201_gen] == ["ps-cand"]
 
 
 def test_analyze_seed200_cold_ablations():
     exp_repo = FakeExperimentRepo(
         [
-            {"id": "exp-spec", "name": "Spec Cold", "generation_method": "speculative", "random_seed": 200, "configuration": {"cold": True}},
-            {"id": "exp-ev", "name": "Ev Cold", "generation_method": "evidence_based", "random_seed": 200, "configuration": {"cold": True}},
+            {
+                "id": "exp-spec",
+                "name": "Spec Cold",
+                "generation_method": "speculative",
+                "random_seed": 200,
+                "configuration": {"cold": True},
+            },
+            {
+                "id": "exp-ev",
+                "name": "Ev Cold",
+                "generation_method": "evidence_based",
+                "random_seed": 200,
+                "configuration": {"cold": True},
+            },
         ]
     )
     param_repo = FakeParameterRepo(
         {
-            "exp-spec": [{"id": "ps-spec", "parameters": {"sec": {"horizon": 25.0, "mode": "baseline_mode"}}}],
-            "exp-ev": [{"id": "ps-ev", "parameters": {"sec": {"horizon": 10.0, "mode": "ablated_mode"}}}],
+            "exp-spec": [
+                {
+                    "id": "ps-spec",
+                    "parameters": {"sec": {"horizon": 25.0, "mode": "baseline_mode"}},
+                }
+            ],
+            "exp-ev": [
+                {
+                    "id": "ps-ev",
+                    "parameters": {"sec": {"horizon": 10.0, "mode": "ablated_mode"}},
+                }
+            ],
         }
     )
 
-    report = analyze_seed200_cold_ablations(exp_repo, param_repo, seed=200, cold_only=True, baseline_method="speculative")
+    report = analyze_seed200_cold_ablations(
+        exp_repo, param_repo, seed=200, cold_only=True, baseline_method="speculative"
+    )
     assert report["record_count"] == 2
     assert report["baseline"]["generation_method"] == "speculative"
     assert len(report["runs"]) == 1

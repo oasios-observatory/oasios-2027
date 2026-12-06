@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import Optional
 
-from signal_intelligence.connectors.credibility import tag_signal_credibility, to_raw_item
+from signal_intelligence.connectors.credibility import (
+    tag_signal_credibility,
+    to_raw_item,
+)
 from signal_intelligence.connectors.safe_base import SafeRegistryConnector
 from signal_intelligence.scraper import RawCollectedItem
 
 _TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
-_LINK_RE = re.compile(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', re.IGNORECASE | re.DOTALL)
+_LINK_RE = re.compile(
+    r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', re.IGNORECASE | re.DOTALL
+)
 _TAG_RE = re.compile(r"<[^>]+>")
 
 
@@ -37,7 +42,11 @@ class _PublicReportBaseConnector(SafeRegistryConnector):
                 continue
             if q and q != "ai" and q not in anchor.lower():
                 continue
-            full_url = href if href.startswith("http") else f"{self.report_index_url.rstrip('/')}/{href.lstrip('/')}"
+            full_url = (
+                href
+                if href.startswith("http")
+                else f"{self.report_index_url.rstrip('/')}/{href.lstrip('/')}"
+            )
             if full_url in seen_urls:
                 continue
             seen_urls.add(full_url)
@@ -58,7 +67,9 @@ class _PublicReportBaseConnector(SafeRegistryConnector):
 
         if not items:
             m = _TITLE_RE.search(html)
-            page_title = self.clean_text(m.group(1) if m else self.registry_entry.display_name, max_length=200)
+            page_title = self.clean_text(
+                m.group(1) if m else self.registry_entry.display_name, max_length=200
+            )
             tagged = tag_signal_credibility(
                 {
                     "title": page_title,

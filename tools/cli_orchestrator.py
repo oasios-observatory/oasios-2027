@@ -51,7 +51,9 @@ def _resolve_db_path(db_path: str | None, use_temp: bool) -> tuple[Path, bool]:
         p = Path(db_path)
         return (p if p.is_absolute() else (ROOT_DIR / p)), False
     if use_temp:
-        tmp = tempfile.NamedTemporaryFile(prefix="oasios_orch_", suffix=".db", delete=False)
+        tmp = tempfile.NamedTemporaryFile(
+            prefix="oasios_orch_", suffix=".db", delete=False
+        )
         tmp.close()
         return Path(tmp.name), True
     return _default_real_db_path(), False
@@ -146,7 +148,9 @@ def _print_signal_digest(
     ablations: dict[str, Any] | None,
 ) -> None:
     print("\n--- Signal & Provenance Digest ---")
-    print(f"Signals in DB: {total_signals} | Evidence parameter records: {evidence_count}")
+    print(
+        f"Signals in DB: {total_signals} | Evidence parameter records: {evidence_count}"
+    )
     classifications = provenance.get("classifications") or {}
     if classifications:
         cls_str = ", ".join(f"{k}={v}" for k, v in sorted(classifications.items()))
@@ -165,7 +169,9 @@ def _print_signal_digest(
             f"sum={_fmt_num(weights.get('sum'))}, range=[{_fmt_num(weights.get('min'))}, {_fmt_num(weights.get('max'))}]"
         )
     else:
-        print("Influence weight: 0 linked signals (run evidence_based on populated signals to link weights)")
+        print(
+            "Influence weight: 0 linked signals (run evidence_based on populated signals to link weights)"
+        )
     if ablations is not None:
         runs = ablations.get("runs") or []
         print(f"Seed ablation runs matched: {len(runs)}")
@@ -188,7 +194,12 @@ def _print_scenario_digest(report: dict[str, Any]) -> None:
     for method_name, m_data in methods_map.items():
         if not isinstance(m_data, dict):
             continue
-        count = m_data.get("count") or m_data.get("sample_count") or m_data.get("total_count") or "?"
+        count = (
+            m_data.get("count")
+            or m_data.get("sample_count")
+            or m_data.get("total_count")
+            or "?"
+        )
         print(f"Method [{method_name}]: records={count}")
 
         num_stats = m_data.get("numeric_summary") or m_data.get("parameters") or {}
@@ -202,7 +213,9 @@ def _print_scenario_digest(report: dict[str, Any]) -> None:
                 "agentic_autonomy",
             ):
                 stats = num_stats.get(key)
-                if isinstance(stats, dict) and any(k in stats for k in ("mean", "min", "max")):
+                if isinstance(stats, dict) and any(
+                    k in stats for k in ("mean", "min", "max")
+                ):
                     highlights.append(
                         f"{key}(min={_fmt_num(stats.get('min'), 2)}, "
                         f"mean={_fmt_num(stats.get('mean'), 2)}, "
@@ -227,18 +240,35 @@ def _print_scenario_digest(report: dict[str, Any]) -> None:
     novelty = report.get("novelty") or {}
     scored_count = novelty.get("total_scored_records", 0)
     print(f"Novelty: scored_records={scored_count}")
-    entries = novelty.get("scores") or novelty.get("records") or novelty.get("ranked") or []
+    entries = (
+        novelty.get("scores") or novelty.get("records") or novelty.get("ranked") or []
+    )
     if isinstance(entries, list) and entries:
         top_entries = sorted(
             [e for e in entries if isinstance(e, dict)],
-            key=lambda item: float(item.get("novelty_score") or item.get("score") or 0.0),
+            key=lambda item: float(
+                item.get("novelty_score") or item.get("score") or 0.0
+            ),
             reverse=True,
         )[:3]
         for item in top_entries:
-            title = item.get("title") or item.get("scenario_title") or item.get("parameter_set_id") or "record"
+            title = (
+                item.get("title")
+                or item.get("scenario_title")
+                or item.get("parameter_set_id")
+                or "record"
+            )
             method = item.get("generation_method") or item.get("method") or "?"
-            seed = item.get("random_seed") if item.get("random_seed") is not None else item.get("seed", "?")
-            score = _fmt_num(item.get("novelty_score") if item.get("novelty_score") is not None else item.get("score"))
+            seed = (
+                item.get("random_seed")
+                if item.get("random_seed") is not None
+                else item.get("seed", "?")
+            )
+            score = _fmt_num(
+                item.get("novelty_score")
+                if item.get("novelty_score") is not None
+                else item.get("score")
+            )
             print(f"  Top novelty: {title} [{method}, seed={seed}] -> score={score}")
 
     evolution = report.get("evolution") or {}
@@ -259,14 +289,23 @@ def _print_cohort_digest(result: dict[str, Any]) -> None:
     print("\n--- Cohort Comparison Digest ---")
     baseline = result.get("baseline_cohort") or result.get("baseline") or "n/a"
     cohorts = result.get("cohorts") or result.get("groups") or {}
-    print(f"Baseline cohort: {baseline} | Compared cohorts: {len(cohorts) if isinstance(cohorts, dict) else 0}")
+    print(
+        f"Baseline cohort: {baseline} | Compared cohorts: {len(cohorts) if isinstance(cohorts, dict) else 0}"
+    )
     if isinstance(cohorts, dict):
         for name, c_data in cohorts.items():
             if not isinstance(c_data, dict):
                 continue
-            n_items = c_data.get("count") or c_data.get("record_count") or c_data.get("size") or "?"
+            n_items = (
+                c_data.get("count")
+                or c_data.get("record_count")
+                or c_data.get("size")
+                or "?"
+            )
             delta = c_data.get("mean_delta_from_baseline") or c_data.get("delta")
-            delta_str = f" | delta={_fmt_num(delta)}" if isinstance(delta, (int, float)) else ""
+            delta_str = (
+                f" | delta={_fmt_num(delta)}" if isinstance(delta, (int, float)) else ""
+            )
             print(f"  Cohort [{name}]: n={n_items}{delta_str}")
 
 
@@ -308,7 +347,9 @@ class _PersistingParameterGenerator:
     ) -> dict[str, Any]:
         experiment_id = kwargs.get("experiment_id")
         scenario_index = kwargs.get("scenario_index")
-        meta = {"scenario_index": scenario_index} if scenario_index is not None else None
+        meta = (
+            {"scenario_index": scenario_index} if scenario_index is not None else None
+        )
 
         if hasattr(self.delegate, "generate_and_persist") and experiment_id:
             forward_kwargs = {
@@ -470,7 +511,9 @@ def cmd_scrape(args: argparse.Namespace) -> None:
 
     try:
         if args.input_file:
-            raw_items = scraper.collect_from_file(args.input_file, max_items=args.max_items)
+            raw_items = scraper.collect_from_file(
+                args.input_file, max_items=args.max_items
+            )
             records_to_process = [item.to_dict() for item in raw_items]
             source_mode = f"file:{args.input_file}"
         elif args.github:
@@ -537,10 +580,18 @@ def cmd_read_scenarios(args: argparse.Namespace) -> None:
             {
                 "id": s.get("id") if isinstance(s, dict) else getattr(s, "id", None),
                 "experiment_id": (
-                    s.get("experiment_id") if isinstance(s, dict) else getattr(s, "experiment_id", None)
+                    s.get("experiment_id")
+                    if isinstance(s, dict)
+                    else getattr(s, "experiment_id", None)
                 ),
-                "title": s.get("title") if isinstance(s, dict) else getattr(s, "title", None),
-                "status": s.get("status") if isinstance(s, dict) else getattr(s, "status", None),
+                "title": (
+                    s.get("title") if isinstance(s, dict) else getattr(s, "title", None)
+                ),
+                "status": (
+                    s.get("status")
+                    if isinstance(s, dict)
+                    else getattr(s, "status", None)
+                ),
             }
             for s in scenarios[: args.limit]
         ]
@@ -596,7 +647,9 @@ def cmd_analyze_signals(args: argparse.Namespace) -> None:
                     "total_signals_in_db": len(all_signals),
                     "evidence_record_count": len(records),
                     "provenance": provenance,
-                    "ablation_runs": len(ablations.get("runs", [])) if ablations else None,
+                    "ablation_runs": (
+                        len(ablations.get("runs", [])) if ablations else None
+                    ),
                 },
                 indent=2,
                 default=str,
@@ -687,9 +740,13 @@ def cmd_all(args: argparse.Namespace) -> None:
     """Execute generation, scraping, scenario read, and signal/scenario analysis."""
     target, is_temp = _resolve_db_path(args.db_path, args.use_temp)
     run_seed = _resolve_single_seed_spec(args.seed, default_seed=200)
-    analysis_seed = args.analysis_seed if getattr(args, "analysis_seed", None) is not None else None
+    analysis_seed = (
+        args.analysis_seed if getattr(args, "analysis_seed", None) is not None else None
+    )
     analysis_cold_only = (
-        args.analysis_cold_only if getattr(args, "analysis_cold_only", None) is not None else None
+        args.analysis_cold_only
+        if getattr(args, "analysis_cold_only", None) is not None
+        else None
     )
     sub_args = argparse.Namespace(
         methods=args.methods,
@@ -736,15 +793,55 @@ def run_interactive_menu(parser: argparse.ArgumentParser) -> None:
     """Interactive numbered menu (1..N) when invoked without CLI subcommands."""
     default_db = str(_default_real_db_path())
     actions: list[tuple[str, str, list[str], bool]] = [
-        ("Generate scenarios (real DB, require Ollama)", "generate", ["--db-path", default_db, "--require-ollama"], True),
-        ("Scrape signals (real DB, seed records)", "scrape", ["--db-path", default_db], False),
-        ("Scrape signals from GitHub (real DB)", "scrape", ["--db-path", default_db, "--github"], False),
+        (
+            "Generate scenarios (real DB, require Ollama)",
+            "generate",
+            ["--db-path", default_db, "--require-ollama"],
+            True,
+        ),
+        (
+            "Scrape signals (real DB, seed records)",
+            "scrape",
+            ["--db-path", default_db],
+            False,
+        ),
+        (
+            "Scrape signals from GitHub (real DB)",
+            "scrape",
+            ["--db-path", default_db, "--github"],
+            False,
+        ),
         ("Read scenarios from DB", "read-scenarios", ["--db-path", default_db], False),
-        ("Analyze signals & provenance", "analyze-signals", ["--db-path", default_db], False),
-        ("Analyze scenarios, diversity & novelty", "analyze-scenarios", ["--db-path", default_db], False),
-        ("Compare cohorts (baseline: speculative)", "compare-cohorts", ["--db-path", default_db], False),
-        ("Analyze evolutionary runs", "analyze-evolution", ["--db-path", default_db], False),
-        ("Run full pipeline (real DB, require Ollama)", "all", ["--db-path", default_db, "--require-ollama"], True),
+        (
+            "Analyze signals & provenance",
+            "analyze-signals",
+            ["--db-path", default_db],
+            False,
+        ),
+        (
+            "Analyze scenarios, diversity & novelty",
+            "analyze-scenarios",
+            ["--db-path", default_db],
+            False,
+        ),
+        (
+            "Compare cohorts (baseline: speculative)",
+            "compare-cohorts",
+            ["--db-path", default_db],
+            False,
+        ),
+        (
+            "Analyze evolutionary runs",
+            "analyze-evolution",
+            ["--db-path", default_db],
+            False,
+        ),
+        (
+            "Run full pipeline (real DB, require Ollama)",
+            "all",
+            ["--db-path", default_db, "--require-ollama"],
+            True,
+        ),
     ]
 
     while True:
@@ -788,16 +885,22 @@ def run_interactive_menu(parser: argparse.ArgumentParser) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     default_db = str(_default_real_db_path())
-    parser = argparse.ArgumentParser(description="OASIOS interactive + CLI orchestrator.")
+    parser = argparse.ArgumentParser(
+        description="OASIOS interactive + CLI orchestrator."
+    )
     sub = parser.add_subparsers(dest="command", required=False)
 
     p_gen = sub.add_parser("generate", help="Generate scenarios via ExecutionManager.")
     p_gen.add_argument("--methods", default="speculative")
-    p_gen.add_argument("--seeds", default="200", help="Comma-separated integer seeds or 'random'.")
+    p_gen.add_argument(
+        "--seeds", default="200", help="Comma-separated integer seeds or 'random'."
+    )
     p_gen.add_argument("--count", type=int, default=1)
     p_gen.add_argument("--scenario-count", type=int, default=1)
     p_gen.add_argument("--cold", action="store_true", default=True)
-    p_gen.add_argument("--require-ollama", dest="require_ollama", action="store_true", default=True)
+    p_gen.add_argument(
+        "--require-ollama", dest="require_ollama", action="store_true", default=True
+    )
     p_gen.add_argument("--no-ollama", dest="require_ollama", action="store_false")
     p_gen.add_argument("--db-path", default=default_db)
     p_gen.add_argument("--use-temp", action="store_true", default=False)
@@ -818,41 +921,53 @@ def build_parser() -> argparse.ArgumentParser:
     p_read.add_argument("--limit", type=int, default=10)
     p_read.set_defaults(func=cmd_read_scenarios)
 
-    p_asig = sub.add_parser("analyze-signals", help="Analyze signal provenance and ablations.")
+    p_asig = sub.add_parser(
+        "analyze-signals", help="Analyze signal provenance and ablations."
+    )
     p_asig.add_argument("--seed", type=int, default=None)
     p_asig.add_argument("--cold-only", type=_parse_bool_flag, default=None)
     p_asig.add_argument("--db-path", default=default_db)
     p_asig.add_argument("--use-temp", action="store_true", default=False)
     p_asig.set_defaults(func=cmd_analyze_signals)
 
-    p_asce = sub.add_parser("analyze-scenarios", help="Run full scenario/parameter analysis report.")
+    p_asce = sub.add_parser(
+        "analyze-scenarios", help="Run full scenario/parameter analysis report."
+    )
     p_asce.add_argument("--seed", type=int, default=None)
     p_asce.add_argument("--cold-only", type=_parse_bool_flag, default=None)
     p_asce.add_argument("--db-path", default=default_db)
     p_asce.add_argument("--use-temp", action="store_true", default=False)
     p_asce.set_defaults(func=cmd_analyze_scenarios)
 
-    p_cmp = sub.add_parser("compare-cohorts", help="Compare parameter/scenario cohorts.")
+    p_cmp = sub.add_parser(
+        "compare-cohorts", help="Compare parameter/scenario cohorts."
+    )
     p_cmp.add_argument("--baseline-cohort", default="speculative")
     p_cmp.add_argument("--seed", type=int, default=None)
     p_cmp.add_argument("--cold-only", type=_parse_bool_flag, default=None)
     p_cmp.add_argument("--db-path", default=default_db)
     p_cmp.set_defaults(func=cmd_compare_cohorts)
 
-    p_evo = sub.add_parser("analyze-evolution", help="Analyze evolutionary generation trajectories.")
+    p_evo = sub.add_parser(
+        "analyze-evolution", help="Analyze evolutionary generation trajectories."
+    )
     p_evo.add_argument("--experiment-id", default=None)
     p_evo.add_argument("--seed", type=int, default=None)
     p_evo.add_argument("--db-path", default=default_db)
     p_evo.set_defaults(func=cmd_analyze_evolution)
 
-    p_all = sub.add_parser("all", help="Run generation, scraping, read, and analysis steps.")
+    p_all = sub.add_parser(
+        "all", help="Run generation, scraping, read, and analysis steps."
+    )
     p_all.add_argument("--methods", default="speculative")
     p_all.add_argument("--seed", default="200", help="Integer seed or 'random'.")
     p_all.add_argument("--analysis-seed", type=int, default=None)
     p_all.add_argument("--analysis-cold-only", type=_parse_bool_flag, default=None)
     p_all.add_argument("--scenario-count", type=int, default=1)
     p_all.add_argument("--cold", action="store_true", default=True)
-    p_all.add_argument("--require-ollama", dest="require_ollama", action="store_true", default=True)
+    p_all.add_argument(
+        "--require-ollama", dest="require_ollama", action="store_true", default=True
+    )
     p_all.add_argument("--no-ollama", dest="require_ollama", action="store_false")
     p_all.add_argument("--input-file", default=None)
     p_all.add_argument("--github", action="store_true", default=False)

@@ -50,6 +50,18 @@ _ALIGNMENT_PESSIMISTIC = re.compile(
 )
 _UNIPOLAR = re.compile(r"\bunipolar\b", re.IGNORECASE)
 _MULTIPOLAR = re.compile(r"\b(multi|bi)polar\b", re.IGNORECASE)
+_ARRIVAL_YEARS_RE = re.compile(
+    r"\b(?:arrived?|emerged?|achieved?|reached?|within|in)\s+(?:within\s+)?(\d{1,2})\s+years?\b",
+    re.IGNORECASE,
+)
+_DECENTRALIZED_PHRASES_RE = re.compile(
+    r"\b(decentralized mesh|many competing|dozens of competing|\d{2,}\s+competing)\b",
+    re.IGNORECASE,
+)
+_MONOPOLY_PHRASES_RE = re.compile(
+    r"\b(single monopoly|sole monopolist|monopolistic control by one)\b",
+    re.IGNORECASE,
+)
 
 
 def find_tag_contradictions(tags: Any) -> list[tuple[str, str]]:
@@ -137,6 +149,7 @@ class ConsistencyValidator:
                     issues.append(ValidationIssue("PARAMETERS_INVALID", str(exc)))
                 else:
                     issues.extend(self._compare(scenario, expected))
+                    issues.extend(self._narrative_contradictions(scenario, parameters))
                     issues.extend(self._text_warnings(scenario, parameters))
 
         return ValidatorResult(
@@ -174,7 +187,9 @@ class ConsistencyValidator:
 
             for key in ("mode", "takeoff_speed", "capability_pace"):
                 if key in profile and profile[key] != want_profile[key]:
-                    mismatch(f"emergence_profile.{key}", want_profile[key], profile[key])
+                    mismatch(
+                        f"emergence_profile.{key}", want_profile[key], profile[key]
+                    )
 
             if "strategic_decisiveness" in profile and not self.decisiveness_matches(
                 profile["strategic_decisiveness"],
@@ -207,6 +222,60 @@ class ConsistencyValidator:
                         severity=SEVERITY_WARNING,
                     )
                 )
+
+        return issues
+
+    @staticmethod
+    def _narrative_contradictions(
+        scenario: dict[str, Any], parameters: dict[str, Any]
+    ) -> list[ValidationIssue]:
+        issues: list[ValidationIssue] = []
+        narrative = str(scenario.get("narrative") or "")
+        if not narrative.strip():
+            return issues
+
+        cap = parameters.get("ai_capability_progression") or {}
+        horizon = cap.get("horizon_years")
+        if isinstance(horizon, (int, float)) and not isinstance(horizon, bool):
+            for m in _ARRIVAL_YEARS_RE.finditer(narrative):
+                mentioned = int(m.group(1))
+                if horizon >= 30 and mentioned <= 5:
+                    issues.append(
+                        ValidationIssue(
+                            "NARRATIVE_PARAMETER_CONTRADICTION",
+                            f"Narrative claims arrival in {mentioned} year(s) but horizon_years={horizon}.",
+                            "narrative",
+                        )
+                    )
+                    break
+                if horizon <= 5 and mentioned >= 25:
+                    issues.append(
+                        ValidationIssue(
+                            "NARRATIVE_PARAMETER_CONTRADICTION",
+                            f"Narrative claims arrival in {mentioned} year(s) but horizon_years={horizon}.",
+                            "narrative",
+                        )
+                    )
+                    break
+
+        conc = parameters.get("technological_concentration") or {}
+        market = conc.get("market_structure")
+        if market == "monopoly" and _DECENTRALIZED_PHRASES_RE.search(narrative):
+            issues.append(
+                ValidationIssue(
+                    "NARRATIVE_PARAMETER_CONTRADICTION",
+                    "Narrative describes a decentralized/many-competitor ecosystem but market_structure='monopoly'.",
+                    "narrative",
+                )
+            )
+        elif market == "decentralized_mesh" and _MONOPOLY_PHRASES_RE.search(narrative):
+            issues.append(
+                ValidationIssue(
+                    "NARRATIVE_PARAMETER_CONTRADICTION",
+                    "Narrative describes a single monopoly but market_structure='decentralized_mesh'.",
+                    "narrative",
+                )
+            )
 
         return issues
 

@@ -2,7 +2,7 @@
 
 **Project:** Open Artificial Superintelligence Ontologies and Scenarios Observatory  
 **Version:** 0.2.0  
-**Last Updated:** 5 December 2026
+**Last Updated:** 6 December 2026
 
 ---
 
@@ -279,6 +279,7 @@ Responsible for statistical, comparative, and research-oriented analysis of expe
 | `evidence_sensitivity.py` | Step 19 category-level parameter sensitivity & reviewed vs. full comparison |
 | `model_filter.py` | Per-model pinned (`digest != latest`) vs. unpinned scenario cohort partitioning |
 | `parameter_analysis.py` | Analyzes parameter distributions |
+| `claim_registry.py` | Epistemic Claim Registry and confirmatory `n >= 30` gate auditor |
 | `pdf_report.py` | Modular, provenance-stamped PDF report generator (`full`, single-section, `scenarios_detail`, `signals_detail`) |
 | `statistical_runner.py` | Multi-seed bootstrap CI, Cohen's d, and permutation tests |
 
@@ -545,6 +546,7 @@ Contains the service-backed Streamlit user interface (`streamlit run interface/d
 | `dashboard.py` | System overview and multi-view sidebar router |
 | `experiment_view.py` | Experiment filtering, creation, and Ollama-backed execution |
 | `scenario_view.py` | Scenario browsing, detail inspection, and 3 scenario visualizations |
+| `governance_view.py` | Human Source Governance & Terms-of-Service review UI |
 | `signal_view.py` | Signal filtering, connector scraping, and 3 signal visualizations |
 | `evolution_view.py` | Evolutionary generation trajectories and ranked individuals |
 | `analysis_view.py` | Comparative cohort analysis and Signal -> Scenario Links (Sankey, Tornado, Influence Matrix) |

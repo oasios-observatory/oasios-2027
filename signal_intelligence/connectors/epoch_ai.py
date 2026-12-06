@@ -8,8 +8,11 @@ from typing import Any, Optional
 
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager
+from signal_intelligence.connectors.credibility import (
+    tag_signal_credibility,
+    to_raw_item,
+)
 from signal_intelligence.connectors.safe_base import SafeRegistryConnector
-from signal_intelligence.connectors.credibility import tag_signal_credibility, to_raw_item
 from signal_intelligence.scraper import RawCollectedItem
 
 
@@ -57,11 +60,17 @@ class EpochAIConnector(SafeRegistryConnector):
                 {
                     "title": f"Epoch AI Model: {name}",
                     "summary": summary,
-                    "url": str(row.get("Link") or "https://epoch.ai/data/notable-ai-models"),
+                    "url": str(
+                        row.get("Link") or "https://epoch.ai/data/notable-ai-models"
+                    ),
                     "source": self.source_name,
                     "signal_type": "compute_benchmark",
                     "published_at": pub_date or None,
-                    "metadata": {"organization": org, "training_compute_flop": flops, "domain": domain},
+                    "metadata": {
+                        "organization": org,
+                        "training_compute_flop": flops,
+                        "domain": domain,
+                    },
                 },
                 source_name=self.source_name,
                 registry_entry=self.registry_entry,

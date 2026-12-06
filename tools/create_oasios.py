@@ -41,14 +41,12 @@ IMPORTANT:
 ============================================================
 """
 
-from pathlib import Path, PurePosixPath
-from datetime import datetime, timezone
-from time import perf_counter
-
 import argparse
 import json
 import sys
-
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
+from time import perf_counter
 
 # ==========================================================
 # PROJECT CONFIGURATION
@@ -68,38 +66,35 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 # FILE DEFINITIONS
 # ==========================================================
 
+
 def python_stub(module_description):
     """Create an explicitly identified Python scaffold."""
 
     return (
-        '"""' + module_description + '\n\n'
-        'OASIOS scaffold placeholder.\n'
-        'Implementation must follow the project architecture.\n'
+        '"""' + module_description + "\n\n"
+        "OASIOS scaffold placeholder.\n"
+        "Implementation must follow the project architecture.\n"
         '"""\n'
     )
 
 
 FILES = {
-
     # ------------------------------------------------------
     # ROOT
     # ------------------------------------------------------
-
     "main.py": (
         '"""OASIOS application entry point."""\n\n'
-        'def main():\n'
+        "def main():\n"
         '    """Start the OASIOS application."""\n'
-        '    raise NotImplementedError(\n'
+        "    raise NotImplementedError(\n"
         '        "Application entry point has not been configured."\n'
-        '    )\n\n\n'
+        "    )\n\n\n"
         'if __name__ == "__main__":\n'
-        '    main()\n'
+        "    main()\n"
     ),
-
     "run_experiment.py": (
         '"""OASIOS experiment execution command-line entry point."""\n'
     ),
-
     "requirements.txt": (
         "# OASIOS dependencies.\n"
         "# Keep synchronized with pyproject.toml.\n\n"
@@ -113,7 +108,6 @@ FILES = {
         "plotly\n"
         "pytest\n"
     ),
-
     "README.md": (
         "# OASIOS Observatory\n\n"
         "**Open Artificial Superintelligence Ontologies and Scenarios Observatory**\n\n"
@@ -136,14 +130,12 @@ FILES = {
         "See the OASIOS project documentation for architecture, "
         "implementation status and development priorities.\n"
     ),
-
     ".env.example": (
         "# OASIOS environment configuration.\n\n"
         "OLLAMA_HOST=http://localhost:11434\n"
         "DATABASE_PATH=data/oasios.db\n"
         "LOG_LEVEL=INFO\n"
     ),
-
     ".gitignore": (
         "# Environment configuration.\n"
         ".env\n\n"
@@ -177,14 +169,13 @@ FILES = {
         ".DS_Store\n"
         "Thumbs.db\n"
     ),
-
     "pyproject.toml": (
         "[project]\n"
         'name = "oasios"\n'
         f'version = "{PROJECT_VERSION}"\n'
         'description = "Artificial superintelligence ontologies and scenarios observatory"\n'
         'requires-python = ">=3.10"\n'
-        'dependencies = [\n'
+        "dependencies = [\n"
         '    "requests",\n'
         '    "pydantic",\n'
         '    "python-dotenv",\n'
@@ -193,582 +184,327 @@ FILES = {
         '    "pandas",\n'
         '    "numpy",\n'
         '    "plotly",\n'
-        ']\n\n'
+        "]\n\n"
         "[tool.pytest.ini_options]\n"
         'testpaths = ["tests"]\n'
         'python_files = ["test_*.py"]\n'
         'addopts = "-ra"\n'
     ),
-
     # ------------------------------------------------------
     # CONFIGURATION
     # ------------------------------------------------------
-
     "config/settings.json": {
         "application": {
             "name": "OASIOS",
             "version": PROJECT_VERSION,
-            "environment": "development"
+            "environment": "development",
         }
     },
-
     "config/database.json": {
         "engine": "sqlite",
         "database_path": "data/oasios.db",
         "timeout": 30,
-        "foreign_keys": True
+        "foreign_keys": True,
     },
-
     "config/experiments.json": {
         "random_seed": None,
-        "default_generation_method": "speculative"
+        "default_generation_method": "speculative",
     },
-
     "config/logging.json": {
         "version": 1,
         "disable_existing_loggers": False,
         "formatters": {
             "standard": {
-                "format": (
-                    "%(asctime)s | %(levelname)s | "
-                    "%(name)s | %(message)s"
-                )
+                "format": ("%(asctime)s | %(levelname)s | " "%(name)s | %(message)s")
             }
-        }
+        },
     },
-
     "config/models.json": {
         "provider": "ollama",
         "default_model": "Gemma3:4b",
         "temperature": 0.7,
-        "top_p": 0.9
+        "top_p": 0.9,
     },
-
     "config/ollama.json": {
         "host": "http://localhost:11434",
         "timeout": 120,
         "retry_attempts": 3,
-        "keep_alive": 0
+        "keep_alive": 0,
     },
-
     # ------------------------------------------------------
     # JSON SCHEMAS
     # ------------------------------------------------------
-
     "config/schemas/experiment_schema.json": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "OASIOS Experiment",
-        "type": "object"
+        "type": "object",
     },
-
     "config/schemas/parameter_schema.json": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "OASIOS Parameter Set",
-        "type": "object"
+        "type": "object",
     },
-
     "config/schemas/scenario_schema.json": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "OASIOS Scenario",
-        "type": "object"
+        "type": "object",
     },
-
     "config/schemas/signal_schema.json": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "title": "OASIOS Signal",
-        "type": "object"
+        "type": "object",
     },
-
     # ------------------------------------------------------
     # CORE
     # ------------------------------------------------------
-
     "core/config_manager.py": python_stub(
         "Centralized application configuration management."
     ),
-
-    "core/logging_manager.py": python_stub(
-        "Centralized application logging."
-    ),
-
-    "core/ollama_client.py": python_stub(
-        "Centralized local Ollama communication."
-    ),
-
-    "core/experiment_manager.py": python_stub(
-        "Experiment lifecycle management."
-    ),
-
-    "core/execution_manager.py": python_stub(
-        "Experiment execution coordination."
-    ),
-
+    "core/logging_manager.py": python_stub("Centralized application logging."),
+    "core/ollama_client.py": python_stub("Centralized local Ollama communication."),
+    "core/experiment_manager.py": python_stub("Experiment lifecycle management."),
+    "core/execution_manager.py": python_stub("Experiment execution coordination."),
     "core/resource_manager.py": python_stub(
         "System resource monitoring and management."
     ),
-
     # ------------------------------------------------------
     # PARAMETER ENGINE
     # ------------------------------------------------------
-
     "parameter_engine/parameter_generator.py": python_stub(
         "Common parameter generation interface."
     ),
-
     "parameter_engine/speculative_generator.py": python_stub(
         "Randomized speculative parameter generation."
     ),
-
     "parameter_engine/evidence_generator.py": python_stub(
         "Evidence-informed parameter generation."
     ),
-
     "parameter_engine/genetic_generator.py": python_stub(
         "Genetic parameter generation."
     ),
-
     "parameter_engine/parameter_mapper.py": python_stub(
         "Parameter-to-scenario mapping."
     ),
-
     "parameter_engine/parameter_validator.py": python_stub(
         "Parameter configuration validation."
     ),
-
     # ------------------------------------------------------
     # GENETIC ALGORITHM
     # ------------------------------------------------------
-
     "genetic_algorithm/population.py": python_stub(
         "Evolutionary population initialization and management."
     ),
-
-    "genetic_algorithm/fitness.py": python_stub(
-        "Evolutionary fitness evaluation."
-    ),
-
-    "genetic_algorithm/selection.py": python_stub(
-        "Evolutionary parent selection."
-    ),
-
-    "genetic_algorithm/crossover.py": python_stub(
-        "Parameter crossover operations."
-    ),
-
-    "genetic_algorithm/mutation.py": python_stub(
-        "Parameter mutation operations."
-    ),
-
+    "genetic_algorithm/fitness.py": python_stub("Evolutionary fitness evaluation."),
+    "genetic_algorithm/selection.py": python_stub("Evolutionary parent selection."),
+    "genetic_algorithm/crossover.py": python_stub("Parameter crossover operations."),
+    "genetic_algorithm/mutation.py": python_stub("Parameter mutation operations."),
     "genetic_algorithm/evolution_manager.py": python_stub(
         "Evolutionary workflow coordination."
     ),
-
     # ------------------------------------------------------
     # SCENARIO ENGINE
     # ------------------------------------------------------
-
     "scenario_engine/information_extractor.py": python_stub(
         "Structured information extraction from narratives."
     ),
-
     "scenario_engine/narrative_generator.py": python_stub(
         "Scenario narrative generation through Ollama."
     ),
-
     "scenario_engine/provenance_manager.py": python_stub(
         "Scenario provenance coordination."
     ),
-
     "scenario_engine/scenario_assembler.py": python_stub(
         "Scenario narrative and metadata assembly."
     ),
-
     "scenario_engine/scenario_corrector.py": python_stub(
         "Targeted scenario correction."
     ),
-
     "scenario_engine/scenario_generator.py": python_stub(
         "Scenario generation workflow coordination."
     ),
-
     "scenario_engine/scenario_manager.py": python_stub(
         "Scenario application operations."
     ),
-
     # ------------------------------------------------------
     # SIGNAL INTELLIGENCE
     # ------------------------------------------------------
-
     "signal_intelligence/scraper.py": python_stub(
         "External information collection and connector orchestration."
     ),
-
-    "signal_intelligence/signal_extractor.py": python_stub(
-        "Weak signal extraction."
-    ),
-
-    "signal_intelligence/signal_normalizer.py": python_stub(
-        "Signal normalization."
-    ),
-
+    "signal_intelligence/signal_extractor.py": python_stub("Weak signal extraction."),
+    "signal_intelligence/signal_normalizer.py": python_stub("Signal normalization."),
     "signal_intelligence/duplicate_detector.py": python_stub(
         "Near-duplicate signal detection."
     ),
-
-    "signal_intelligence/signal_classifier.py": python_stub(
-        "Signal classification."
-    ),
-
-    "signal_intelligence/relevance_scorer.py": python_stub(
-        "Signal relevance scoring."
-    ),
-
-    "signal_intelligence/signal_analyzer.py": python_stub(
-        "Signal analysis."
-    ),
-
-    "signal_intelligence/trend_detector.py": python_stub(
-        "Emerging trend detection."
-    ),
-
+    "signal_intelligence/signal_classifier.py": python_stub("Signal classification."),
+    "signal_intelligence/relevance_scorer.py": python_stub("Signal relevance scoring."),
+    "signal_intelligence/signal_analyzer.py": python_stub("Signal analysis."),
+    "signal_intelligence/trend_detector.py": python_stub("Emerging trend detection."),
     "signal_intelligence/signal_manager.py": python_stub(
         "Signal processing workflow coordination."
     ),
-
     # ------------------------------------------------------
     # SIGNAL CONNECTORS
     # ------------------------------------------------------
-
     "signal_intelligence/connectors/base.py": python_stub(
         "Base external information connector."
     ),
-
-    "signal_intelligence/connectors/arxiv.py": python_stub(
-        "arXiv research connector."
-    ),
-
+    "signal_intelligence/connectors/arxiv.py": python_stub("arXiv research connector."),
     "signal_intelligence/connectors/github.py": python_stub(
         "GitHub research connector."
     ),
-
     "signal_intelligence/connectors/huggingface.py": python_stub(
         "Hugging Face research connector."
     ),
-
     "signal_intelligence/connectors/feeds.py": python_stub(
         "RSS and Atom feed connector."
     ),
-
     # ------------------------------------------------------
     # VALIDATION
     # ------------------------------------------------------
-
-    "validation/results.py": python_stub(
-        "Shared validation result types."
-    ),
-
+    "validation/results.py": python_stub("Shared validation result types."),
     "validation/structural_validator.py": python_stub(
         "Structural scenario validation."
     ),
-
-    "validation/semantic_validator.py": python_stub(
-        "Semantic scenario validation."
-    ),
-
+    "validation/semantic_validator.py": python_stub("Semantic scenario validation."),
     "validation/consistency_validator.py": python_stub(
         "Scenario consistency validation."
     ),
-
     "validation/validation_manager.py": python_stub(
         "Validation workflow coordination."
     ),
-
     # ------------------------------------------------------
     # DATABASE
     # ------------------------------------------------------
-
     "database/database.py": python_stub(
         "SQLite connection and transaction management."
     ),
-
     "database/schema.sql": (
         "-- OASIOS relational database schema.\n"
         "-- Implement according to docs/data_model.md.\n"
     ),
-
     "database/repositories/experiment_repository.py": python_stub(
         "Experiment persistence operations."
     ),
-
     "database/repositories/parameter_repository.py": python_stub(
         "Parameter persistence operations."
     ),
-
     "database/repositories/scenario_repository.py": python_stub(
         "Scenario persistence and validation history."
     ),
-
     "database/repositories/signal_repository.py": python_stub(
         "Signal persistence operations."
     ),
-
     "database/repositories/evolution_repository.py": python_stub(
         "Evolutionary persistence operations."
     ),
-
     # ------------------------------------------------------
     # ANALYSIS
     # ------------------------------------------------------
-
-    "analysis/analysis_manager.py": python_stub(
-        "Analytical workflow coordination."
-    ),
-
-    "analysis/comparative_analysis.py": python_stub(
-        "Comparative scenario analysis."
-    ),
-
-    "analysis/diversity_analysis.py": python_stub(
-        "Scenario diversity analysis."
-    ),
-
-    "analysis/evidence_analysis.py": python_stub(
-        "Evidence-to-scenario analysis."
-    ),
-
+    "analysis/analysis_manager.py": python_stub("Analytical workflow coordination."),
+    "analysis/comparative_analysis.py": python_stub("Comparative scenario analysis."),
+    "analysis/diversity_analysis.py": python_stub("Scenario diversity analysis."),
+    "analysis/evidence_analysis.py": python_stub("Evidence-to-scenario analysis."),
     "analysis/evolutionary_analysis.py": python_stub(
         "Evolutionary population analysis."
     ),
-
-    "analysis/novelty_analysis.py": python_stub(
-        "Scenario novelty analysis."
-    ),
-
-    "analysis/parameter_analysis.py": python_stub(
-        "Parameter distribution analysis."
-    ),
-
+    "analysis/novelty_analysis.py": python_stub("Scenario novelty analysis."),
+    "analysis/parameter_analysis.py": python_stub("Parameter distribution analysis."),
     # ------------------------------------------------------
     # INTERFACE
     # ------------------------------------------------------
-
-    "interface/dashboard.py": python_stub(
-        "Main Streamlit dashboard."
-    ),
-
-    "interface/analysis_view.py": python_stub(
-        "Research analysis interface."
-    ),
-
-    "interface/evolution_view.py": python_stub(
-        "Evolutionary population interface."
-    ),
-
-    "interface/experiment_view.py": python_stub(
-        "Experiment management interface."
-    ),
-
-    "interface/scenario_view.py": python_stub(
-        "Scenario exploration interface."
-    ),
-
-    "interface/signal_view.py": python_stub(
-        "Signal intelligence interface."
-    ),
-
+    "interface/dashboard.py": python_stub("Main Streamlit dashboard."),
+    "interface/analysis_view.py": python_stub("Research analysis interface."),
+    "interface/evolution_view.py": python_stub("Evolutionary population interface."),
+    "interface/experiment_view.py": python_stub("Experiment management interface."),
+    "interface/scenario_view.py": python_stub("Scenario exploration interface."),
+    "interface/signal_view.py": python_stub("Signal intelligence interface."),
     # ------------------------------------------------------
     # PROMPTS
     # ------------------------------------------------------
-
-    "prompts/evidence_interpretation.txt": (
-        "# Evidence interpretation prompt.\n"
-    ),
-
+    "prompts/evidence_interpretation.txt": ("# Evidence interpretation prompt.\n"),
     "prompts/information_extraction.txt": (
         "# Structured information extraction prompt.\n"
     ),
-
-    "prompts/narrative_generation.txt": (
-        "# Narrative generation prompt.\n"
-    ),
-
-    "prompts/parameter_generation.txt": (
-        "# Parameter generation prompt.\n"
-    ),
-
-    "prompts/scenario_correction.txt": (
-        "# Scenario correction prompt.\n"
-    ),
-
-    "prompts/scenario_generation.txt": (
-        "# Scenario generation prompt.\n"
-    ),
-
-    "prompts/semantic_validation.txt": (
-        "# Semantic validation prompt.\n"
-    ),
-
-    "prompts/speculative_narrative.txt": (
-        "# Speculative narrative prompt.\n"
-    ),
-
-    "prompts/targeted_correction.txt": (
-        "# Targeted correction prompt.\n"
-    ),
-
+    "prompts/narrative_generation.txt": ("# Narrative generation prompt.\n"),
+    "prompts/parameter_generation.txt": ("# Parameter generation prompt.\n"),
+    "prompts/scenario_correction.txt": ("# Scenario correction prompt.\n"),
+    "prompts/scenario_generation.txt": ("# Scenario generation prompt.\n"),
+    "prompts/semantic_validation.txt": ("# Semantic validation prompt.\n"),
+    "prompts/speculative_narrative.txt": ("# Speculative narrative prompt.\n"),
+    "prompts/targeted_correction.txt": ("# Targeted correction prompt.\n"),
     # ------------------------------------------------------
     # TESTS
     # ------------------------------------------------------
-
-    "tests/conftest.py": (
-        '"""Shared pytest fixtures."""\n'
-    ),
-
-    "tests/test_config_manager.py": python_stub(
-        "Configuration manager tests."
-    ),
-
-    "tests/test_database.py": python_stub(
-        "Database manager tests."
-    ),
-
+    "tests/conftest.py": ('"""Shared pytest fixtures."""\n'),
+    "tests/test_config_manager.py": python_stub("Configuration manager tests."),
+    "tests/test_database.py": python_stub("Database manager tests."),
     "tests/test_experiment_execution.py": python_stub(
         "Experiment execution integration tests."
     ),
-
-    "tests/test_experiment_repository.py": python_stub(
-        "Experiment repository tests."
-    ),
-
-    "tests/test_experiments.py": python_stub(
-        "Experiment application tests."
-    ),
-
-    "tests/test_evolution_repository.py": python_stub(
-        "Evolution repository tests."
-    ),
-
-    "tests/test_genetic_algorithm.py": python_stub(
-        "Genetic algorithm tests."
-    ),
-
-    "tests/test_logging_manager.py": python_stub(
-        "Logging manager tests."
-    ),
-
-    "tests/test_narrative_generator.py": python_stub(
-        "Narrative generator tests."
-    ),
-
-    "tests/test_ollama_client.py": python_stub(
-        "Ollama client tests."
-    ),
-
-    "tests/test_parameter_repository.py": python_stub(
-        "Parameter repository tests."
-    ),
-
-    "tests/test_parameters.py": python_stub(
-        "Parameter engine tests."
-    ),
-
-    "tests/test_scenario_repository.py": python_stub(
-        "Scenario repository tests."
-    ),
-
-    "tests/test_scenarios.py": python_stub(
-        "Scenario engine tests."
-    ),
-
-    "tests/test_seed_propagation.py": python_stub(
-        "Random seed propagation tests."
-    ),
-
-    "tests/test_signal_repository.py": python_stub(
-        "Signal repository tests."
-    ),
-
-    "tests/test_signals.py": python_stub(
-        "Signal intelligence tests."
-    ),
-
-    "tests/test_validation.py": python_stub(
-        "Validation system tests."
-    ),
-
+    "tests/test_experiment_repository.py": python_stub("Experiment repository tests."),
+    "tests/test_experiments.py": python_stub("Experiment application tests."),
+    "tests/test_evolution_repository.py": python_stub("Evolution repository tests."),
+    "tests/test_genetic_algorithm.py": python_stub("Genetic algorithm tests."),
+    "tests/test_logging_manager.py": python_stub("Logging manager tests."),
+    "tests/test_narrative_generator.py": python_stub("Narrative generator tests."),
+    "tests/test_ollama_client.py": python_stub("Ollama client tests."),
+    "tests/test_parameter_repository.py": python_stub("Parameter repository tests."),
+    "tests/test_parameters.py": python_stub("Parameter engine tests."),
+    "tests/test_scenario_repository.py": python_stub("Scenario repository tests."),
+    "tests/test_scenarios.py": python_stub("Scenario engine tests."),
+    "tests/test_seed_propagation.py": python_stub("Random seed propagation tests."),
+    "tests/test_signal_repository.py": python_stub("Signal repository tests."),
+    "tests/test_signals.py": python_stub("Signal intelligence tests."),
+    "tests/test_validation.py": python_stub("Validation system tests."),
     # ------------------------------------------------------
     # DOCUMENTATION
     # ------------------------------------------------------
-
     "docs/architecture.md": (
         "# OASIOS Architecture\n\n"
         "Component interactions and architectural decisions.\n"
         "See OASIOS_PROJECT_STRUCTURE.md.\n"
     ),
-
     "docs/data_model.md": (
-        "# OASIOS Data Model\n\n"
-        "Database schema, relationships and constraints.\n"
+        "# OASIOS Data Model\n\n" "Database schema, relationships and constraints.\n"
     ),
-
     "docs/development.md": (
-        "# OASIOS Development\n\n"
-        "Development workflow and coding conventions.\n"
+        "# OASIOS Development\n\n" "Development workflow and coding conventions.\n"
     ),
-
     "docs/experiments.md": (
-        "# OASIOS Experiments\n\n"
-        "Experiment design and execution.\n"
+        "# OASIOS Experiments\n\n" "Experiment design and execution.\n"
     ),
-
     "docs/installation.md": (
-        "# OASIOS Installation\n\n"
-        "Installation and environment configuration.\n"
+        "# OASIOS Installation\n\n" "Installation and environment configuration.\n"
     ),
-
     "docs/methodology.md": (
         "# OASIOS Methodology\n\n"
         "Research methodology and scenario-generation principles.\n"
         "See OASIOS_PROJECT_CONTEXT.md.\n"
     ),
-
     "docs/testing.md": (
-        "# OASIOS Testing\n\n"
-        "Unit, repository, integration and end-to-end testing.\n"
+        "# OASIOS Testing\n\n" "Unit, repository, integration and end-to-end testing.\n"
     ),
-
     # ------------------------------------------------------
     # DEVELOPMENT UTILITIES
     # ------------------------------------------------------
-
-    "audit_scenarios.py": python_stub(
-        "Read-only scenario validation audit utility."
-    ),
-
+    "audit_scenarios.py": python_stub("Read-only scenario validation audit utility."),
     "calibrate_validation.py": python_stub(
         "Reproducible scenario validation calibration utility."
     ),
-
     "project_structure_verifier.py": python_stub(
         "OASIOS project architecture verification utility."
     ),
-
     # ------------------------------------------------------
     # PLACEHOLDERS
     # ------------------------------------------------------
-
-    "database/migrations/.gitkeep": (
-        "# Database migration directory.\n"
-    ),
-
+    "database/migrations/.gitkeep": ("# Database migration directory.\n"),
     "data/raw/.gitkeep": "",
     "data/processed/.gitkeep": "",
     "data/exports/.gitkeep": "",
     "data/backups/.gitkeep": "",
-
     "logs/.gitkeep": "",
     "reports/.gitkeep": "",
-
 }
 
 
@@ -777,29 +513,17 @@ FILES = {
 # ==========================================================
 
 PACKAGES = [
-
     "core",
-
     "parameter_engine",
-
     "genetic_algorithm",
-
     "scenario_engine",
-
     "signal_intelligence",
-
     "signal_intelligence/connectors",
-
     "validation",
-
     "database",
-
     "database/repositories",
-
     "analysis",
-
     "interface",
-
 ]
 
 
@@ -808,54 +532,38 @@ PACKAGES = [
 # ==========================================================
 
 DIRECTORIES = [
-
     "config",
     "config/schemas",
-
     "core",
-
     "data",
     "data/raw",
     "data/processed",
     "data/exports",
     "data/backups",
-
     "database",
     "database/migrations",
     "database/repositories",
-
     "docs",
-
     "genetic_algorithm",
-
     "interface",
-
     "logs",
-
     "analysis",
-
     "parameter_engine",
-
     "prompts",
-
     "reports",
-
     "scenario_engine",
-
     "signal_intelligence",
     "signal_intelligence/connectors",
-
     "tests",
     "tests/integration",
-
     "validation",
-
 ]
 
 
 # ==========================================================
 # PROJECT GENERATOR
 # ==========================================================
+
 
 class OASIOSProjectGenerator:
     """Creates and verifies the OASIOS project architecture."""
@@ -892,16 +600,12 @@ class OASIOSProjectGenerator:
         relative = PurePosixPath(str(relative_path))
 
         if relative.is_absolute() or ".." in relative.parts:
-            raise ValueError(
-                f"Unsafe project-relative path: {relative_path}"
-            )
+            raise ValueError(f"Unsafe project-relative path: {relative_path}")
 
         path = self.root.joinpath(*relative.parts)
 
         if not path.resolve().is_relative_to(self.root):
-            raise ValueError(
-                f"Path escapes project root: {relative_path}"
-            )
+            raise ValueError(f"Path escapes project root: {relative_path}")
 
         return path
 
@@ -917,9 +621,7 @@ class OASIOSProjectGenerator:
         if path.exists():
 
             if not path.is_dir():
-                raise FileExistsError(
-                    f"Expected directory: {path}"
-                )
+                raise FileExistsError(f"Expected directory: {path}")
 
             return
 
@@ -954,9 +656,7 @@ class OASIOSProjectGenerator:
             )
 
         if not isinstance(content, str):
-            raise TypeError(
-                "File content must be a string or dictionary."
-            )
+            raise TypeError("File content must be a string or dictionary.")
 
         return content
 
@@ -971,9 +671,7 @@ class OASIOSProjectGenerator:
 
         if path.exists() and not path.is_file():
 
-            raise FileExistsError(
-                f"Expected a regular file: {path}"
-            )
+            raise FileExistsError(f"Expected a regular file: {path}")
 
         if path.is_file() and not self.overwrite:
 
@@ -1093,9 +791,7 @@ class OASIOSProjectGenerator:
 
         if invalid_templates:
 
-            raise ValueError(
-                f"Invalid JSON templates: {invalid_templates}"
-            )
+            raise ValueError(f"Invalid JSON templates: {invalid_templates}")
 
         # Create root directory.
 
@@ -1175,9 +871,7 @@ class OASIOSProjectGenerator:
 
             try:
 
-                json.loads(
-                    path.read_text(encoding=ENCODING)
-                )
+                json.loads(path.read_text(encoding=ENCODING))
 
             except (json.JSONDecodeError, OSError):
 
@@ -1187,9 +881,7 @@ class OASIOSProjectGenerator:
 
         for package in PACKAGES:
 
-            init_file = self.safe_path(
-                f"{package}/__init__.py"
-            )
+            init_file = self.safe_path(f"{package}/__init__.py")
 
             if not init_file.is_file():
 
@@ -1213,12 +905,14 @@ class OASIOSProjectGenerator:
 
             print(f"[INVALID PACKAGE] {item}")
 
-        success = not any([
-            missing_files,
-            missing_directories,
-            invalid_json,
-            missing_packages,
-        ])
+        success = not any(
+            [
+                missing_files,
+                missing_directories,
+                invalid_json,
+                missing_packages,
+            ]
+        )
 
         if success:
 
@@ -1237,11 +931,7 @@ class OASIOSProjectGenerator:
     def print_summary(self):
         """Display execution statistics."""
 
-        elapsed = (
-            perf_counter() - self.start_time
-            if self.start_time is not None
-            else 0
-        )
+        elapsed = perf_counter() - self.start_time if self.start_time is not None else 0
 
         print("\n" + "=" * 65)
         print("OASIOS GENERATION SUMMARY")
@@ -1255,19 +945,13 @@ class OASIOSProjectGenerator:
 
         print(f"Files skipped      : {self.stats['files_skipped']}")
 
-        print(
-            f"Directories created: "
-            f"{self.stats['directories_created']}"
-        )
+        print(f"Directories created: " f"{self.stats['directories_created']}")
 
         print(f"Errors             : {self.stats['errors']}")
 
         print(f"Execution time     : {elapsed:.3f} seconds")
 
-        print(
-            f"Timestamp          : "
-            f"{datetime.now(timezone.utc).isoformat()}"
-        )
+        print(f"Timestamp          : " f"{datetime.now(timezone.utc).isoformat()}")
 
         if self.dry_run:
 
@@ -1301,12 +985,11 @@ class OASIOSProjectGenerator:
 # COMMAND-LINE INTERFACE
 # ==========================================================
 
+
 def main():
 
     parser = argparse.ArgumentParser(
-        description=(
-            "OASIOS project scaffolding and verification utility."
-        )
+        description=("OASIOS project scaffolding and verification utility.")
     )
 
     parser.add_argument(
@@ -1342,8 +1025,7 @@ def main():
     if args.verify_only and (args.overwrite or args.dry_run):
 
         parser.error(
-            "--verify-only cannot be combined with "
-            "--overwrite or --dry-run."
+            "--verify-only cannot be combined with " "--overwrite or --dry-run."
         )
 
     generator = OASIOSProjectGenerator(

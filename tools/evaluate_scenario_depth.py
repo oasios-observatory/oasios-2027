@@ -89,13 +89,23 @@ def evaluate_database(db_path: Path) -> dict[str, Any]:
     for row in rows:
         record = dict(row)
         structured = _safe_json(record.get("structured_data"))
-        params = _safe_json(record.get("parameters_json")) or _safe_json(structured.get("parameters"))
+        params = _safe_json(record.get("parameters_json")) or _safe_json(
+            structured.get("parameters")
+        )
 
         summary_text = record.get("summary") or structured.get("summary") or ""
-        narrative_obj = _safe_json(record.get("narrative")) or structured.get("narrative") or record.get("narrative") or ""
+        narrative_obj = (
+            _safe_json(record.get("narrative"))
+            or structured.get("narrative")
+            or record.get("narrative")
+            or ""
+        )
 
         narrative_strings = _flatten_strings(narrative_obj)
-        all_text_chunks = [str(record.get("title") or ""), str(summary_text)] + narrative_strings
+        all_text_chunks = [
+            str(record.get("title") or ""),
+            str(summary_text),
+        ] + narrative_strings
         combined_text = "\n".join(chunk for chunk in all_text_chunks if chunk).lower()
 
         total_words = sum(_word_count(chunk) for chunk in all_text_chunks)
@@ -106,7 +116,10 @@ def evaluate_database(db_path: Path) -> dict[str, Any]:
 
         arcs = narrative_obj.get("arcs") if isinstance(narrative_obj, dict) else None
         if isinstance(arcs, list) and arcs:
-            arc_sents = [_sentence_count(a.get("description") if isinstance(a, dict) else a) for a in arcs]
+            arc_sents = [
+                _sentence_count(a.get("description") if isinstance(a, dict) else a)
+                for a in arcs
+            ]
             mean_arc_sent = sum(arc_sents) / len(arc_sents)
             arc_avg_sentences_list.append(mean_arc_sent)
         else:
@@ -124,7 +137,11 @@ def evaluate_database(db_path: Path) -> dict[str, Any]:
             ("asi_emergence", "takeoff_speed"),
         ):
             sec = params.get(section_key)
-            if isinstance(sec, dict) and field_key in sec and sec[field_key] is not None:
+            if (
+                isinstance(sec, dict)
+                and field_key in sec
+                and sec[field_key] is not None
+            ):
                 checks += 1
                 token = str(sec[field_key]).replace("_", " ").lower()
                 raw_token = str(sec[field_key]).lower()
@@ -172,7 +189,9 @@ def evaluate_database(db_path: Path) -> dict[str, Any]:
 def main() -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Evaluate stored OASIOS scenario depth and fidelity.")
+    parser = argparse.ArgumentParser(
+        description="Evaluate stored OASIOS scenario depth and fidelity."
+    )
     parser.add_argument("positional_db", nargs="?", default=None)
     parser.add_argument("--db-path", default=None)
     args = parser.parse_args()

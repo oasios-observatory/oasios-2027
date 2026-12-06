@@ -28,20 +28,17 @@ from pathlib import Path
 import pytest
 
 import database.database as database_module
-
 from database.database import (
     Database,
     DatabaseError,
     DatabaseTransactionError,
 )
-
 from database.repositories.experiment_repository import (
     ExperimentRepository,
 )
 from database.repositories.parameter_repository import (
     ParameterRepository,
 )
-
 
 # ============================================================
 # FIXTURES
@@ -56,15 +53,10 @@ def database(tmp_path: Path):
     Uses the actual project schema.sql.
     """
 
-    schema_path = (
-        Path(database_module.__file__).resolve().parent
-        / "schema.sql"
-    )
+    schema_path = Path(database_module.__file__).resolve().parent / "schema.sql"
 
     if not schema_path.exists():
-        pytest.fail(
-            f"Database schema not found: {schema_path}"
-        )
+        pytest.fail(f"Database schema not found: {schema_path}")
 
     db = Database(
         database_path=str(tmp_path / "test_oasios.db"),
@@ -189,10 +181,7 @@ class TestExperimentParameterCreation:
         assert experiment["id"] is not None
         assert experiment["name"] == "Test Experiment"
 
-        assert (
-            experiment["generation_method"]
-            == "speculative"
-        )
+        assert experiment["generation_method"] == "speculative"
 
         assert experiment["status"] == "pending"
         assert experiment["configuration"] == {}
@@ -216,15 +205,9 @@ class TestExperimentParameterCreation:
         assert parameter_set is not None
         assert parameter_set["id"] is not None
 
-        assert (
-            parameter_set["experiment_id"]
-            == experiment["id"]
-        )
+        assert parameter_set["experiment_id"] == experiment["id"]
 
-        assert (
-            parameter_set["generation_method"]
-            == "speculative"
-        )
+        assert parameter_set["generation_method"] == "speculative"
 
         assert parameter_set["parameters"] == {
             "temperature": 0.7,
@@ -249,26 +232,16 @@ class TestExperimentParameterCreation:
             parameters={"temperature": 0.9},
         )
 
-        parameter_sets = (
-            repositories["parameters"].get_by_experiment(
-                experiment["id"]
-            )
-        )
+        parameter_sets = repositories["parameters"].get_by_experiment(experiment["id"])
 
         assert len(parameter_sets) == 2
 
-        parameter_ids = {
-            item["id"]
-            for item in parameter_sets
-        }
+        parameter_ids = {item["id"] for item in parameter_sets}
 
         assert first["id"] in parameter_ids
         assert second["id"] in parameter_ids
 
-        assert all(
-            item["experiment_id"] == experiment["id"]
-            for item in parameter_sets
-        )
+        assert all(item["experiment_id"] == experiment["id"] for item in parameter_sets)
 
     def test_parameter_set_rejects_nonexistent_experiment(
         self,
@@ -315,9 +288,7 @@ class TestExperimentParameterPersistence:
     ):
         """Experiment configuration should survive retrieval."""
 
-        retrieved = repositories["experiments"].get_by_id(
-            experiment["id"]
-        )
+        retrieved = repositories["experiments"].get_by_id(experiment["id"])
 
         assert retrieved is not None
 
@@ -333,9 +304,7 @@ class TestExperimentParameterPersistence:
     ):
         """Parameter JSON should survive database retrieval."""
 
-        retrieved = repositories["parameters"].get_by_id(
-            parameter_set["id"]
-        )
+        retrieved = repositories["parameters"].get_by_id(parameter_set["id"])
 
         assert retrieved is not None
 
@@ -358,17 +327,9 @@ class TestExperimentParameterPersistence:
     ):
         """Random seeds should be persisted correctly."""
 
-        retrieved_experiment = (
-            repositories["experiments"].get_by_id(
-                experiment["id"]
-            )
-        )
+        retrieved_experiment = repositories["experiments"].get_by_id(experiment["id"])
 
-        retrieved_parameters = (
-            repositories["parameters"].get_by_id(
-                parameter_set["id"]
-            )
-        )
+        retrieved_parameters = repositories["parameters"].get_by_id(parameter_set["id"])
 
         assert retrieved_experiment["random_seed"] == 42
         assert retrieved_parameters["random_seed"] == 42
@@ -422,10 +383,7 @@ class TestExperimentParameterPersistence:
 
         assert updated["name"] == "Updated Experiment"
 
-        assert (
-            updated["description"]
-            == "Updated description."
-        )
+        assert updated["description"] == "Updated description."
 
 
 # ============================================================
@@ -455,9 +413,7 @@ class TestParameterSignalRelationships:
 
         assert result is True
 
-        signals = repositories["parameters"].get_signals(
-            parameter_set["id"]
-        )
+        signals = repositories["parameters"].get_signals(parameter_set["id"])
 
         assert len(signals) == 1
 
@@ -466,10 +422,7 @@ class TestParameterSignalRelationships:
         assert signal["id"] == signal_id
         assert signal["title"] == "Integration Test Signal"
 
-        assert (
-            signal["influence_description"]
-            == "Increases uncertainty."
-        )
+        assert signal["influence_description"] == "Increases uncertainty."
 
         assert signal["influence_weight"] == 0.85
 
@@ -495,9 +448,7 @@ class TestParameterSignalRelationships:
 
         assert removed is True
 
-        signals = repositories["parameters"].get_signals(
-            parameter_set["id"]
-        )
+        signals = repositories["parameters"].get_signals(parameter_set["id"])
 
         assert signals == []
 
@@ -534,20 +485,21 @@ class TestParameterSignalRelationships:
             (signal_id,),
         )
 
-        signals = repositories["parameters"].get_signals(
-            parameter_set["id"]
-        )
+        signals = repositories["parameters"].get_signals(parameter_set["id"])
 
         assert signals == []
 
-        assert database.fetchone(
-            """
+        assert (
+            database.fetchone(
+                """
             SELECT 1
             FROM parameter_set_signals
             WHERE signal_id = ?
             """,
-            (signal_id,),
-        ) is None
+                (signal_id,),
+            )
+            is None
+        )
 
 
 # ============================================================
@@ -570,15 +522,11 @@ class TestExperimentParameterDeletion:
     ):
         """Parameter sets should be independently deletable."""
 
-        result = repositories["parameters"].delete(
-            parameter_set["id"]
-        )
+        result = repositories["parameters"].delete(parameter_set["id"])
 
         assert result is True
 
-        assert repositories["parameters"].get_by_id(
-            parameter_set["id"]
-        ) is None
+        assert repositories["parameters"].get_by_id(parameter_set["id"]) is None
 
     def test_delete_parameter_set_cascades_signal_relationship(
         self,
@@ -595,9 +543,7 @@ class TestExperimentParameterDeletion:
             signal_id=signal_id,
         )
 
-        deleted = repositories["parameters"].delete(
-            parameter_set["id"]
-        )
+        deleted = repositories["parameters"].delete(parameter_set["id"])
 
         assert deleted is True
 
@@ -613,10 +559,13 @@ class TestExperimentParameterDeletion:
         assert relationship is None
 
         # The signal itself must remain.
-        assert database.fetchone(
-            "SELECT 1 FROM signals WHERE id = ?",
-            (signal_id,),
-        ) is not None
+        assert (
+            database.fetchone(
+                "SELECT 1 FROM signals WHERE id = ?",
+                (signal_id,),
+            )
+            is not None
+        )
 
     def test_delete_experiment_cascades_parameter_sets(
         self,
@@ -629,19 +578,13 @@ class TestExperimentParameterDeletion:
         experiment_id = experiment["id"]
         parameter_set_id = parameter_set["id"]
 
-        deleted = repositories["experiments"].delete(
-            experiment_id
-        )
+        deleted = repositories["experiments"].delete(experiment_id)
 
         assert deleted is True
 
-        assert repositories["experiments"].get_by_id(
-            experiment_id
-        ) is None
+        assert repositories["experiments"].get_by_id(experiment_id) is None
 
-        assert repositories["parameters"].get_by_id(
-            parameter_set_id
-        ) is None
+        assert repositories["parameters"].get_by_id(parameter_set_id) is None
 
     def test_delete_experiment_cascades_signal_relationships(
         self,
@@ -659,9 +602,7 @@ class TestExperimentParameterDeletion:
             signal_id=signal_id,
         )
 
-        repositories["experiments"].delete(
-            experiment["id"]
-        )
+        repositories["experiments"].delete(experiment["id"])
 
         relationship = database.fetchone(
             """
@@ -675,10 +616,13 @@ class TestExperimentParameterDeletion:
         assert relationship is None
 
         # Cascading deletion must not remove unrelated signals.
-        assert database.fetchone(
-            "SELECT 1 FROM signals WHERE id = ?",
-            (signal_id,),
-        ) is not None
+        assert (
+            database.fetchone(
+                "SELECT 1 FROM signals WHERE id = ?",
+                (signal_id,),
+            )
+            is not None
+        )
 
 
 # ============================================================
@@ -711,17 +655,9 @@ class TestExperimentParameterTransactions:
                 },
             )
 
-        retrieved_experiment = (
-            repositories["experiments"].get_by_id(
-                experiment["id"]
-            )
-        )
+        retrieved_experiment = repositories["experiments"].get_by_id(experiment["id"])
 
-        retrieved_parameters = (
-            repositories["parameters"].get_by_id(
-                parameter_set["id"]
-            )
-        )
+        retrieved_parameters = repositories["parameters"].get_by_id(parameter_set["id"])
 
         assert retrieved_experiment is not None
         assert retrieved_parameters is not None
@@ -740,38 +676,28 @@ class TestExperimentParameterTransactions:
 
             with database.transaction():
 
-                experiment = (
-                    repositories["experiments"].create(
-                        name="Rollback Experiment",
-                        generation_method="speculative",
-                    )
+                experiment = repositories["experiments"].create(
+                    name="Rollback Experiment",
+                    generation_method="speculative",
                 )
 
                 experiment_id = experiment["id"]
 
-                parameter_set = (
-                    repositories["parameters"].create(
-                        experiment_id=experiment_id,
-                        generation_method="speculative",
-                        parameters={
-                            "temperature": 0.6,
-                        },
-                    )
+                parameter_set = repositories["parameters"].create(
+                    experiment_id=experiment_id,
+                    generation_method="speculative",
+                    parameters={
+                        "temperature": 0.6,
+                    },
                 )
 
                 parameter_set_id = parameter_set["id"]
 
-                raise RuntimeError(
-                    "Simulated transaction failure."
-                )
+                raise RuntimeError("Simulated transaction failure.")
 
-        assert repositories["experiments"].get_by_id(
-            experiment_id
-        ) is None
+        assert repositories["experiments"].get_by_id(experiment_id) is None
 
-        assert repositories["parameters"].get_by_id(
-            parameter_set_id
-        ) is None
+        assert repositories["parameters"].get_by_id(parameter_set_id) is None
 
     def test_nested_transactions_are_rejected(
         self,
@@ -813,9 +739,7 @@ class TestExperimentParameterDatabaseIntegrity:
     ):
         """No foreign-key violations should exist."""
 
-        violations = database.fetchall(
-            "PRAGMA foreign_key_check"
-        )
+        violations = database.fetchall("PRAGMA foreign_key_check")
 
         assert violations == []
 
@@ -842,8 +766,6 @@ class TestExperimentParameterDatabaseIntegrity:
 
         assert parameters.count() == 2
 
-        assert parameters.count(
-            experiment_id=experiment["id"]
-        ) == 2
+        assert parameters.count(experiment_id=experiment["id"]) == 2
 
         assert repositories["experiments"].count() == 1

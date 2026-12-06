@@ -34,8 +34,7 @@ def classify_module(
     meaningful = [
         node
         for node in tree.body
-        if not is_docstring(node)
-        and not isinstance(node, (ast.Import, ast.ImportFrom))
+        if not is_docstring(node) and not isinstance(node, (ast.Import, ast.ImportFrom))
     ]
 
     if not meaningful:

@@ -158,9 +158,7 @@ def test_inference_logging(logging_environment):
     for handler in logger.handlers:
         handler.flush()
 
-    content = (
-        manager.log_directory / "inference.log"
-    ).read_text(encoding="utf-8")
+    content = (manager.log_directory / "inference.log").read_text(encoding="utf-8")
 
     assert "Gemma3:4b" in content
     assert "EXP-001" in content
@@ -182,9 +180,7 @@ def test_validation_logging(logging_environment):
     for handler in logger.handlers:
         handler.flush()
 
-    content = (
-        manager.log_directory / "validation.log"
-    ).read_text(encoding="utf-8")
+    content = (manager.log_directory / "validation.log").read_text(encoding="utf-8")
 
     assert "SCN-001" in content
     assert "STRUCTURAL" in content
@@ -204,9 +200,7 @@ def test_experiment_logging(logging_environment):
     for handler in logger.handlers:
         handler.flush()
 
-    content = (
-        manager.log_directory / "experiments.log"
-    ).read_text(encoding="utf-8")
+    content = (manager.log_directory / "experiments.log").read_text(encoding="utf-8")
 
     assert "EXP-001" in content
     assert "INITIALIZED" in content
@@ -222,9 +216,7 @@ def test_execution_tracking(logging_environment):
     for handler in logger.handlers:
         handler.flush()
 
-    content = (
-        manager.log_directory / "oasios.log"
-    ).read_text(encoding="utf-8")
+    content = (manager.log_directory / "oasios.log").read_text(encoding="utf-8")
 
     assert "STARTED" in content
     assert "COMPLETED" in content
@@ -242,9 +234,7 @@ def test_execution_tracking_exception(logging_environment):
     for handler in logger.handlers:
         handler.flush()
 
-    content = (
-        manager.log_directory / "oasios.log"
-    ).read_text(encoding="utf-8")
+    content = (manager.log_directory / "oasios.log").read_text(encoding="utf-8")
 
     assert "FAILED" in content
     assert "failing_operation" in content
@@ -260,9 +250,7 @@ def test_inference_tracking(logging_environment):
     ):
         time.sleep(0.01)
 
-    content = (
-        manager.log_directory / "inference.log"
-    ).read_text(encoding="utf-8")
+    content = (manager.log_directory / "inference.log").read_text(encoding="utf-8")
 
     assert "test-model" in content
     assert "SUCCESS" in content
@@ -275,9 +263,7 @@ def test_inference_tracking_exception(logging_environment):
         with manager.track_inference("test-model"):
             raise RuntimeError("Inference failed.")
 
-    content = (
-        manager.log_directory / "inference.log"
-    ).read_text(encoding="utf-8")
+    content = (manager.log_directory / "inference.log").read_text(encoding="utf-8")
 
     assert "FAILED" in content
 
@@ -299,9 +285,7 @@ def test_log_rotation(tmp_path):
         for handler in logger.handlers:
             handler.flush()
 
-        rotated_files = list(
-            manager.log_directory.glob("oasios.log.*")
-        )
+        rotated_files = list(manager.log_directory.glob("oasios.log.*"))
 
         assert len(rotated_files) > 0
         assert len(rotated_files) <= 2

@@ -23,7 +23,10 @@ from core.logging_manager import LoggingManager
 from database.database import Database
 from genetic_algorithm.evolution_manager import EvolutionManager
 from parameter_engine.genetic_generator import GeneticParameterGenerator
-from scenario_engine.scenario_generator import ScenarioGenerationError, ScenarioGenerator
+from scenario_engine.scenario_generator import (
+    ScenarioGenerationError,
+    ScenarioGenerator,
+)
 
 
 def _persist_stub_scenario(
@@ -88,7 +91,9 @@ def _persist_stub_scenario(
 class _StubScenarioGenerator:
     """Deterministic stub avoiding Ollama calls while exercising repository persistence."""
 
-    def __init__(self, experiment_manager: ExperimentManager, fail_mode: str | None = None) -> None:
+    def __init__(
+        self, experiment_manager: ExperimentManager, fail_mode: str | None = None
+    ) -> None:
         self.experiment_manager = experiment_manager
         self.fail_mode = fail_mode
         self.calls: list[dict[str, Any]] = []
@@ -209,7 +214,9 @@ def test_genetic_execution_persists_ranked_provenance_and_scenarios(runtime_env)
         individuals.extend(exp_mgr.evolution.get_individuals_by_generation(gen["id"]))
     assert len(individuals) == 12
 
-    for idx, ps in enumerate(sorted(candidate_sets, key=lambda row: row["random_seed"])):
+    for idx, ps in enumerate(
+        sorted(candidate_sets, key=lambda row: row["random_seed"])
+    ):
         assert ps["generation_method"] == "genetic"
         assert ps["random_seed"] == 200 + idx
         meta = ps["generation_metadata"]
@@ -252,13 +259,17 @@ def test_genetic_pool_preparation_is_deterministic_for_identical_seed(runtime_en
     assert pool_a[1] == sorted(pool_a[1], reverse=True)
 
 
-def test_genetic_execution_handles_rejections_and_aborts_on_consecutive_errors(runtime_env):
+def test_genetic_execution_handles_rejections_and_aborts_on_consecutive_errors(
+    runtime_env,
+):
     exp_mgr, config, logger_mgr = runtime_env
 
     # 1. Validation rejections are recorded as OUTCOME_REJECTED without aborting
     reject_exec = ExecutionManager(
         experiment_manager=exp_mgr,
-        scenario_generator=_as_scenario_generator(_StubScenarioGenerator(exp_mgr, fail_mode="reject")),
+        scenario_generator=_as_scenario_generator(
+            _StubScenarioGenerator(exp_mgr, fail_mode="reject")
+        ),
         evolution_manager=EvolutionManager(config=config, logger_manager=logger_mgr),
     )
     exp_reject = exp_mgr.create_experiment(
@@ -280,7 +291,9 @@ def test_genetic_execution_handles_rejections_and_aborts_on_consecutive_errors(r
     # 2. Repeated runtime errors abort after max_consecutive_errors
     error_exec = ExecutionManager(
         experiment_manager=exp_mgr,
-        scenario_generator=_as_scenario_generator(_StubScenarioGenerator(exp_mgr, fail_mode="error")),
+        scenario_generator=_as_scenario_generator(
+            _StubScenarioGenerator(exp_mgr, fail_mode="error")
+        ),
         evolution_manager=EvolutionManager(config=config, logger_manager=logger_mgr),
     )
     exp_error = exp_mgr.create_experiment(

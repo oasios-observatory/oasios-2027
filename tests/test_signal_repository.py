@@ -21,22 +21,20 @@ Tests:
 import pytest
 
 from database.database import Database
-from database.repositories.signal_repository import SignalRepository
 from database.repositories.experiment_repository import ExperimentRepository
 from database.repositories.parameter_repository import ParameterRepository
 from database.repositories.scenario_repository import ScenarioRepository
-
+from database.repositories.signal_repository import SignalRepository
 
 # ============================================================
 # FIXTURES
 # ============================================================
 
+
 @pytest.fixture
 def database():
 
-    db = Database(
-        database_path=":memory:"
-    )
+    db = Database(database_path=":memory:")
 
     db.initialize()
 
@@ -94,9 +92,7 @@ def sample_signal():
 @pytest.fixture
 def created_signal(signal_repository, sample_signal):
 
-    return signal_repository.create(
-        **sample_signal
-    )
+    return signal_repository.create(**sample_signal)
 
 
 @pytest.fixture
@@ -143,6 +139,7 @@ def created_scenario(
 # CREATION TESTS
 # ============================================================
 
+
 class TestSignalCreation:
 
     def test_create_signal(
@@ -151,9 +148,7 @@ class TestSignalCreation:
         sample_signal,
     ):
 
-        signal = signal_repository.create(
-            **sample_signal
-        )
+        signal = signal_repository.create(**sample_signal)
 
         assert signal is not None
         assert signal["id"] is not None
@@ -167,9 +162,7 @@ class TestSignalCreation:
         signal_repository,
     ):
 
-        signal = signal_repository.create(
-            title="Minimal Signal"
-        )
+        signal = signal_repository.create(title="Minimal Signal")
 
         assert signal["title"] == "Minimal Signal"
         assert signal["metadata"] == {}
@@ -182,9 +175,7 @@ class TestSignalCreation:
 
         import uuid
 
-        signal = signal_repository.create(
-            title="UUID Test"
-        )
+        signal = signal_repository.create(title="UUID Test")
 
         parsed_uuid = uuid.UUID(signal["id"])
 
@@ -209,16 +200,11 @@ class TestSignalCreation:
         sample_signal,
     ):
 
-        signal = signal_repository.create(
-            **sample_signal
-        )
+        signal = signal_repository.create(**sample_signal)
 
         assert isinstance(signal["metadata"], dict)
 
-        assert (
-            signal["metadata"]["category"]
-            == "technology"
-        )
+        assert signal["metadata"]["category"] == "technology"
 
     def test_create_signal_rejects_empty_title(
         self,
@@ -227,9 +213,7 @@ class TestSignalCreation:
 
         with pytest.raises(ValueError):
 
-            signal_repository.create(
-                title=""
-            )
+            signal_repository.create(title="")
 
     def test_create_signal_rejects_invalid_metadata(
         self,
@@ -284,6 +268,7 @@ class TestSignalCreation:
 # RETRIEVAL TESTS
 # ============================================================
 
+
 class TestSignalRetrieval:
 
     def test_get_by_id(
@@ -292,9 +277,7 @@ class TestSignalRetrieval:
         created_signal,
     ):
 
-        signal = signal_repository.get_by_id(
-            created_signal["id"]
-        )
+        signal = signal_repository.get_by_id(created_signal["id"])
 
         assert signal is not None
         assert signal["id"] == created_signal["id"]
@@ -304,9 +287,7 @@ class TestSignalRetrieval:
         signal_repository,
     ):
 
-        signal = signal_repository.get_by_id(
-            "nonexistent"
-        )
+        signal = signal_repository.get_by_id("nonexistent")
 
         assert signal is None
 
@@ -316,9 +297,7 @@ class TestSignalRetrieval:
         created_signal,
     ):
 
-        signal = signal_repository.get_by_content_hash(
-            created_signal["content_hash"]
-        )
+        signal = signal_repository.get_by_content_hash(created_signal["content_hash"])
 
         assert signal is not None
         assert signal["id"] == created_signal["id"]
@@ -329,9 +308,7 @@ class TestSignalRetrieval:
         created_signal,
     ):
 
-        signals = signal_repository.get_by_classification(
-            "weak_signal"
-        )
+        signals = signal_repository.get_by_classification("weak_signal")
 
         assert len(signals) == 1
         assert signals[0]["id"] == created_signal["id"]
@@ -342,9 +319,7 @@ class TestSignalRetrieval:
         created_signal,
     ):
 
-        signals = signal_repository.get_by_type(
-            "technological"
-        )
+        signals = signal_repository.get_by_type("technological")
 
         assert len(signals) == 1
 
@@ -354,9 +329,7 @@ class TestSignalRetrieval:
         created_signal,
     ):
 
-        signals = signal_repository.get_by_source(
-            "Research Journal"
-        )
+        signals = signal_repository.get_by_source("Research Journal")
 
         assert len(signals) == 1
 
@@ -380,13 +353,9 @@ class TestSignalRetrieval:
 
         for index in range(5):
 
-            signal_repository.create(
-                title=f"Signal {index}"
-            )
+            signal_repository.create(title=f"Signal {index}")
 
-        signals = signal_repository.get_all(
-            limit=2
-        )
+        signals = signal_repository.get_all(limit=2)
 
         assert len(signals) == 2
 
@@ -397,13 +366,9 @@ class TestSignalRetrieval:
 
         for index in range(5):
 
-            signal_repository.create(
-                title=f"Signal {index}"
-            )
+            signal_repository.create(title=f"Signal {index}")
 
-        signals = signal_repository.get_all(
-            offset=2
-        )
+        signals = signal_repository.get_all(offset=2)
 
         assert len(signals) == 3
 
@@ -414,9 +379,7 @@ class TestSignalRetrieval:
 
         with pytest.raises(ValueError):
 
-            signal_repository.get_all(
-                limit=0
-            )
+            signal_repository.get_all(limit=0)
 
     def test_get_all_rejects_invalid_offset(
         self,
@@ -425,14 +388,13 @@ class TestSignalRetrieval:
 
         with pytest.raises(ValueError):
 
-            signal_repository.get_all(
-                offset=-1
-            )
+            signal_repository.get_all(offset=-1)
 
 
 # ============================================================
 # SEARCH TESTS
 # ============================================================
+
 
 class TestSignalSearch:
 
@@ -441,13 +403,9 @@ class TestSignalSearch:
         signal_repository,
     ):
 
-        signal_repository.create(
-            title="Artificial Intelligence Development"
-        )
+        signal_repository.create(title="Artificial Intelligence Development")
 
-        results = signal_repository.search(
-            "Artificial Intelligence"
-        )
+        results = signal_repository.search("Artificial Intelligence")
 
         assert len(results) == 1
 
@@ -461,9 +419,7 @@ class TestSignalSearch:
             description="Quantum computing breakthrough",
         )
 
-        results = signal_repository.search(
-            "Quantum computing"
-        )
+        results = signal_repository.search("Quantum computing")
 
         assert len(results) == 1
 
@@ -477,9 +433,7 @@ class TestSignalSearch:
             content="Advanced robotics development",
         )
 
-        results = signal_repository.search(
-            "robotics"
-        )
+        results = signal_repository.search("robotics")
 
         assert len(results) == 1
 
@@ -490,9 +444,7 @@ class TestSignalSearch:
 
         for index in range(5):
 
-            signal_repository.create(
-                title=f"Technology Signal {index}"
-            )
+            signal_repository.create(title=f"Technology Signal {index}")
 
         results = signal_repository.search(
             "Technology",
@@ -514,6 +466,7 @@ class TestSignalSearch:
 # ============================================================
 # UPDATE TESTS
 # ============================================================
+
 
 class TestSignalUpdate:
 
@@ -630,9 +583,7 @@ class TestSignalUpdate:
         created_signal,
     ):
 
-        updated = signal_repository.update(
-            created_signal["id"]
-        )
+        updated = signal_repository.update(created_signal["id"])
 
         assert updated["id"] == created_signal["id"]
 
@@ -640,6 +591,7 @@ class TestSignalUpdate:
 # ============================================================
 # DUPLICATE DETECTION TESTS
 # ============================================================
+
 
 class TestSignalDeduplication:
 
@@ -683,23 +635,20 @@ class TestSignalDeduplication:
         created_signal,
     ):
 
-        assert signal_repository.exists_by_content_hash(
-            created_signal["content_hash"]
-        )
+        assert signal_repository.exists_by_content_hash(created_signal["content_hash"])
 
     def test_nonexistent_content_hash(
         self,
         signal_repository,
     ):
 
-        assert not signal_repository.exists_by_content_hash(
-            "nonexistent"
-        )
+        assert not signal_repository.exists_by_content_hash("nonexistent")
 
 
 # ============================================================
 # PARAMETER SET RELATIONSHIP TESTS
 # ============================================================
+
 
 class TestSignalParameterRelationships:
 
@@ -718,16 +667,11 @@ class TestSignalParameterRelationships:
             influence_weight=0.85,
         )
 
-        results = signal_repository.get_parameter_sets(
-            created_signal["id"]
-        )
+        results = signal_repository.get_parameter_sets(created_signal["id"])
 
         assert len(results) == 1
 
-        assert (
-            results[0]["id"]
-            == created_parameter_set["id"]
-        )
+        assert results[0]["id"] == created_parameter_set["id"]
 
         assert results[0]["influence_weight"] == 0.85
 
@@ -737,9 +681,7 @@ class TestSignalParameterRelationships:
         created_signal,
     ):
 
-        results = signal_repository.get_parameter_sets(
-            created_signal["id"]
-        )
+        results = signal_repository.get_parameter_sets(created_signal["id"])
 
         assert results == []
 
@@ -747,6 +689,7 @@ class TestSignalParameterRelationships:
 # ============================================================
 # SCENARIO RELATIONSHIP TESTS
 # ============================================================
+
 
 class TestSignalScenarioRelationships:
 
@@ -764,21 +707,13 @@ class TestSignalScenarioRelationships:
             relationship_description="Supports the scenario",
         )
 
-        results = signal_repository.get_scenarios(
-            created_signal["id"]
-        )
+        results = signal_repository.get_scenarios(created_signal["id"])
 
         assert len(results) == 1
 
-        assert (
-            results[0]["id"]
-            == created_scenario["id"]
-        )
+        assert results[0]["id"] == created_scenario["id"]
 
-        assert (
-            results[0]["relationship_description"]
-            == "Supports the scenario"
-        )
+        assert results[0]["relationship_description"] == "Supports the scenario"
 
     def test_get_scenarios_without_relationships(
         self,
@@ -786,9 +721,7 @@ class TestSignalScenarioRelationships:
         created_signal,
     ):
 
-        results = signal_repository.get_scenarios(
-            created_signal["id"]
-        )
+        results = signal_repository.get_scenarios(created_signal["id"])
 
         assert results == []
 
@@ -796,6 +729,7 @@ class TestSignalScenarioRelationships:
 # ============================================================
 # DELETE TESTS
 # ============================================================
+
 
 class TestSignalDeletion:
 
@@ -805,24 +739,18 @@ class TestSignalDeletion:
         created_signal,
     ):
 
-        deleted = signal_repository.delete(
-            created_signal["id"]
-        )
+        deleted = signal_repository.delete(created_signal["id"])
 
         assert deleted is True
 
-        assert not signal_repository.exists(
-            created_signal["id"]
-        )
+        assert not signal_repository.exists(created_signal["id"])
 
     def test_delete_nonexistent_signal(
         self,
         signal_repository,
     ):
 
-        deleted = signal_repository.delete(
-            "nonexistent"
-        )
+        deleted = signal_repository.delete("nonexistent")
 
         assert deleted is False
 
@@ -841,9 +769,7 @@ class TestSignalDeletion:
 
         with pytest.raises(Exception):
 
-            signal_repository.delete(
-                created_signal["id"]
-            )
+            signal_repository.delete(created_signal["id"])
 
     def test_delete_signal_with_scenario_relationship(
         self,
@@ -860,14 +786,13 @@ class TestSignalDeletion:
 
         with pytest.raises(Exception):
 
-            signal_repository.delete(
-                created_signal["id"]
-            )
+            signal_repository.delete(created_signal["id"])
 
 
 # ============================================================
 # COUNT AND EXISTENCE TESTS
 # ============================================================
+
 
 class TestSignalCountAndExistence:
 
@@ -902,12 +827,7 @@ class TestSignalCountAndExistence:
             classification="trend",
         )
 
-        assert (
-            signal_repository.count(
-                classification="weak_signal"
-            )
-            == 2
-        )
+        assert signal_repository.count(classification="weak_signal") == 2
 
     def test_count_by_signal_type(
         self,
@@ -924,12 +844,7 @@ class TestSignalCountAndExistence:
             signal_type="technological",
         )
 
-        assert (
-            signal_repository.count(
-                signal_type="technological"
-            )
-            == 2
-        )
+        assert signal_repository.count(signal_type="technological") == 2
 
     def test_count_by_source(
         self,
@@ -946,12 +861,7 @@ class TestSignalCountAndExistence:
             source_name="Source A",
         )
 
-        assert (
-            signal_repository.count(
-                source_name="Source A"
-            )
-            == 2
-        )
+        assert signal_repository.count(source_name="Source A") == 2
 
     def test_exists(
         self,
@@ -959,15 +869,11 @@ class TestSignalCountAndExistence:
         created_signal,
     ):
 
-        assert signal_repository.exists(
-            created_signal["id"]
-        )
+        assert signal_repository.exists(created_signal["id"])
 
     def test_does_not_exist(
         self,
         signal_repository,
     ):
 
-        assert not signal_repository.exists(
-            "nonexistent"
-        )
+        assert not signal_repository.exists("nonexistent")

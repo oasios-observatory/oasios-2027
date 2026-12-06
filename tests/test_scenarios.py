@@ -1,4 +1,5 @@
 """Scenario generation and assembly tests."""
+
 """
 OASIOS Scenario Engine Tests.
 
@@ -19,11 +20,9 @@ from core.logging_manager import LoggingManager
 from database.database import Database
 from database.repositories.experiment_repository import ExperimentRepository
 from database.repositories.parameter_repository import ParameterRepository
-from database.repositories.scenario_repository import ScenarioRepository
 from parameter_engine.parameter_mapper import ParameterMapper
 from parameter_engine.speculative_generator import SpeculativeParameterGenerator
 from scenario_engine import (
-    ScenarioGenerationError,
     ScenarioGenerator,
     ScenarioManager,
 )
@@ -65,7 +64,9 @@ def mock_ollama() -> MagicMock:
 
 
 @pytest.fixture
-def experiment_and_parameter(database: Database, config: ConfigManager, logger_manager: LoggingManager):
+def experiment_and_parameter(
+    database: Database, config: ConfigManager, logger_manager: LoggingManager
+):
     exp_repo = ExperimentRepository(database)
     param_repo = ParameterRepository(database)
     exp = exp_repo.create(name="Scenario Test Exp", generation_method="speculative")
@@ -113,7 +114,10 @@ class TestScenarioGenerator:
                 "societal": "Mass psychological adaptation to decentralized cognitive governance.",
                 "alignment": "Verification achieved via formal provable safety bounds.",
             },
-            "wildcards": ["Extraterrestrial signal detection", "Global quantum cryptography break"],
+            "wildcards": [
+                "Extraterrestrial signal detection",
+                "Global quantum cryptography break",
+            ],
             "regime_tags": list(spec["regime_tags"]),
         }
 

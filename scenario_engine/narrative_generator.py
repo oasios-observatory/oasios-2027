@@ -10,11 +10,9 @@ from __future__ import annotations
 import re
 from typing import Any, Optional
 
-from core.ollama_client import OllamaClient, OllamaClientError
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager, logging_manager
-
-
+from core.ollama_client import OllamaClient, OllamaClientError
 
 _CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
@@ -66,9 +64,13 @@ class NarrativeGenerator:
         config: Optional[ConfigManager] = None,
         logger_manager: Optional[LoggingManager] = None,
     ) -> None:
-        self.ollama_client = ollama_client if ollama_client is not None else OllamaClient()
+        self.ollama_client = (
+            ollama_client if ollama_client is not None else OllamaClient()
+        )
         self.config = config if config is not None else ConfigManager()
-        self.logger_manager = logger_manager if logger_manager is not None else logging_manager
+        self.logger_manager = (
+            logger_manager if logger_manager is not None else logging_manager
+        )
         self.logger = self.logger_manager.get_logger("application")
         self._prompt_template: Optional[str] = None
 

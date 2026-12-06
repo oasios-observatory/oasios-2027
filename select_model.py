@@ -117,7 +117,9 @@ def write_env_atomic(path: Path, text: str) -> None:
     path = Path(path)
     mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
 
-    handle, temp_name = tempfile.mkstemp(dir=str(path.parent), prefix=".env.", suffix=".tmp")
+    handle, temp_name = tempfile.mkstemp(
+        dir=str(path.parent), prefix=".env.", suffix=".tmp"
+    )
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
             stream.write(text)
@@ -138,7 +140,9 @@ def resolve_name(names: list[str], requested: str) -> Optional[str]:
     return None
 
 
-def format_models(models: list[tuple[str, Optional[int]]], current: Optional[str]) -> list[str]:
+def format_models(
+    models: list[tuple[str, Optional[int]]], current: Optional[str]
+) -> list[str]:
     """Numbered menu lines for (name, size_in_bytes) pairs."""
     width = max((len(name) for name, _ in models), default=0)
     lines = []
@@ -161,7 +165,9 @@ def choose_model(
     Returns the chosen name, or None to quit or after too many invalid answers.
     """
     for _ in range(attempts):
-        answer = ask("Select a model by number or name (Enter = keep current, q = quit): ").strip()
+        answer = ask(
+            "Select a model by number or name (Enter = keep current, q = quit): "
+        ).strip()
 
         if answer.lower() in {"q", "quit", "exit"}:
             return None
@@ -259,10 +265,14 @@ def run(
         say("Ollama is not reachable. Start it (ollama serve) and try again.")
         return 1
 
-    models = sorted(((m.name, m.size) for m in client.list_models()), key=lambda m: m[0])
+    models = sorted(
+        ((m.name, m.size) for m in client.list_models()), key=lambda m: m[0]
+    )
     names = [name for name, _ in models]
     if not names:
-        say("No models are installed. Install one first, for example: ollama pull qwen2.5:3b")
+        say(
+            "No models are installed. Install one first, for example: ollama pull qwen2.5:3b"
+        )
         return 1
 
     env_text = env_path.read_text(encoding="utf-8") if env_path.exists() else ""
@@ -279,7 +289,9 @@ def run(
     if args.set:
         chosen = resolve_name(names, args.set)
         if chosen is None:
-            say(f"'{args.set}' is not installed. Install it with: ollama pull {args.set}")
+            say(
+                f"'{args.set}' is not installed. Install it with: ollama pull {args.set}"
+            )
             return 1
         interactive = False
     else:
@@ -296,7 +308,10 @@ def run(
             say(f"  passed: {detail}")
         else:
             say(f"  FAILED: {detail}")
-            if not interactive or ask("Save this model anyway? [y/N]: ").strip().lower() != "y":
+            if (
+                not interactive
+                or ask("Save this model anyway? [y/N]: ").strip().lower() != "y"
+            ):
                 say("Nothing changed.")
                 return 1
 
@@ -308,8 +323,10 @@ def run(
 
     for name in OVERRIDING_VARIABLES:
         if name in shell_env and shell_env[name] != chosen:
-            say(f"WARNING: the shell variable {name}={shell_env[name]} overrides the .env file. "
-                f"Run 'unset {name}' (and remove it from your shell profile) to use {chosen}.")
+            say(
+                f"WARNING: the shell variable {name}={shell_env[name]} overrides the .env file. "
+                f"Run 'unset {name}' (and remove it from your shell profile) to use {chosen}."
+            )
 
     effective = verify()
     if effective is None:
@@ -317,8 +334,10 @@ def run(
     elif effective == chosen:
         say(f"Verified: new programs will use {effective}.")
     else:
-        say(f"WARNING: a new program would use {effective}, not {chosen}. "
-            f"Something else (an environment variable) is overriding the .env file.")
+        say(
+            f"WARNING: a new program would use {effective}, not {chosen}. "
+            f"Something else (an environment variable) is overriding the .env file."
+        )
         return 1
 
     return 0
@@ -326,10 +345,16 @@ def run(
 
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("Examples")[0].strip())
-    parser.add_argument("--list", action="store_true", help="list installed models and exit")
+    parser.add_argument(
+        "--list", action="store_true", help="list installed models and exit"
+    )
     parser.add_argument("--set", metavar="NAME", help="choose NAME without prompting")
-    parser.add_argument("--no-test", action="store_true", help="skip the test generation")
-    parser.add_argument("--env", default=None, help="path to the .env file (default: project .env)")
+    parser.add_argument(
+        "--no-test", action="store_true", help="skip the test generation"
+    )
+    parser.add_argument(
+        "--env", default=None, help="path to the .env file (default: project .env)"
+    )
     args = parser.parse_args(argv)
 
     config = ConfigManager()

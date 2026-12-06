@@ -1,4 +1,5 @@
 """Scenario storage and retrieval."""
+
 """
 OASIOS Scenario Repository.
 
@@ -15,7 +16,6 @@ Responsibilities:
 
 import json
 import uuid
-
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -82,9 +82,7 @@ class ScenarioRepository:
     def __init__(self, database: Database) -> None:
 
         if not isinstance(database, Database):
-            raise TypeError(
-                "database must be an instance of Database."
-            )
+            raise TypeError("database must be an instance of Database.")
 
         self.database = database
 
@@ -113,9 +111,7 @@ class ScenarioRepository:
             )
 
         except (TypeError, ValueError) as exc:
-            raise ValueError(
-                f"Invalid JSON data: {exc}"
-            ) from exc
+            raise ValueError(f"Invalid JSON data: {exc}") from exc
 
     @staticmethod
     def _deserialize_scenario(
@@ -138,15 +134,11 @@ class ScenarioRepository:
 
             for column, field in json_mapping.items():
 
-                scenario[field] = json.loads(
-                    scenario.pop(column)
-                )
+                scenario[field] = json.loads(scenario.pop(column))
 
         except (json.JSONDecodeError, TypeError) as exc:
 
-            raise ValueError(
-                "Invalid JSON data in scenario database record."
-            ) from exc
+            raise ValueError("Invalid JSON data in scenario database record.") from exc
 
         return scenario
 
@@ -158,9 +150,7 @@ class ScenarioRepository:
         """Validate identifier."""
 
         if not isinstance(identifier, str) or not identifier.strip():
-            raise ValueError(
-                f"{field_name} must be a non-empty string."
-            )
+            raise ValueError(f"{field_name} must be a non-empty string.")
 
     def _validate_generation_method(
         self,
@@ -169,17 +159,13 @@ class ScenarioRepository:
         """Validate generation method."""
 
         if generation_method not in self.VALID_GENERATION_METHODS:
-            raise ValueError(
-                f"Invalid generation method: {generation_method}"
-            )
+            raise ValueError(f"Invalid generation method: {generation_method}")
 
     def _validate_status(self, status: str) -> None:
         """Validate scenario status."""
 
         if status not in self.VALID_STATUSES:
-            raise ValueError(
-                f"Invalid scenario status: {status}"
-            )
+            raise ValueError(f"Invalid scenario status: {status}")
 
     # ========================================================
     # CREATE
@@ -219,9 +205,7 @@ class ScenarioRepository:
             "parameter_set_id",
         )
 
-        self._validate_generation_method(
-            generation_method
-        )
+        self._validate_generation_method(generation_method)
 
         if structured_data is None:
             structured_data = {}
@@ -233,19 +217,13 @@ class ScenarioRepository:
             parent_scenario_ids = []
 
         if not isinstance(structured_data, dict):
-            raise TypeError(
-                "structured_data must be a dictionary."
-            )
+            raise TypeError("structured_data must be a dictionary.")
 
         if not isinstance(assembled_data, dict):
-            raise TypeError(
-                "assembled_data must be a dictionary."
-            )
+            raise TypeError("assembled_data must be a dictionary.")
 
         if not isinstance(parent_scenario_ids, list):
-            raise TypeError(
-                "parent_scenario_ids must be a list."
-            )
+            raise TypeError("parent_scenario_ids must be a list.")
 
         scenario_id = str(uuid.uuid4())
 
@@ -330,10 +308,7 @@ class ScenarioRepository:
             (experiment_id,),
         )
 
-        return [
-            self._deserialize_scenario(row)
-            for row in rows
-        ]
+        return [self._deserialize_scenario(row) for row in rows]
 
     def get_by_parameter_set(
         self,
@@ -351,10 +326,7 @@ class ScenarioRepository:
             (parameter_set_id,),
         )
 
-        return [
-            self._deserialize_scenario(row)
-            for row in rows
-        ]
+        return [self._deserialize_scenario(row) for row in rows]
 
     def get_by_status(
         self,
@@ -374,10 +346,7 @@ class ScenarioRepository:
             (status,),
         )
 
-        return [
-            self._deserialize_scenario(row)
-            for row in rows
-        ]
+        return [self._deserialize_scenario(row) for row in rows]
 
     def get_all(
         self,
@@ -388,14 +357,10 @@ class ScenarioRepository:
         """Retrieve all scenarios with optional pagination."""
 
         if limit is not None and limit <= 0:
-            raise ValueError(
-                "limit must be positive."
-            )
+            raise ValueError("limit must be positive.")
 
         if offset < 0:
-            raise ValueError(
-                "offset cannot be negative."
-            )
+            raise ValueError("offset cannot be negative.")
 
         where_sql = "" if include_excluded else " WHERE COALESCE(excluded, 0) = 0"
         query = f"""
@@ -419,10 +384,7 @@ class ScenarioRepository:
             parameters,
         )
 
-        return [
-            self._deserialize_scenario(row)
-            for row in rows
-        ]
+        return [self._deserialize_scenario(row) for row in rows]
 
     # ========================================================
     # UPDATE
@@ -455,20 +417,13 @@ class ScenarioRepository:
         if not updates:
             return self.get_by_id(scenario_id)
 
-        invalid_fields = (
-            set(updates) - self.ALLOWED_UPDATE_FIELDS
-        )
+        invalid_fields = set(updates) - self.ALLOWED_UPDATE_FIELDS
 
         if invalid_fields:
-            raise ValueError(
-                f"Unsupported update fields: "
-                f"{sorted(invalid_fields)}"
-            )
+            raise ValueError(f"Unsupported update fields: " f"{sorted(invalid_fields)}")
 
         if "generation_method" in updates:
-            self._validate_generation_method(
-                updates["generation_method"]
-            )
+            self._validate_generation_method(updates["generation_method"])
 
         if "parameter_set_id" in updates:
             self._validate_identifier(
@@ -478,21 +433,15 @@ class ScenarioRepository:
 
         if "structured_data" in updates:
             if not isinstance(updates["structured_data"], dict):
-                raise TypeError(
-                    "structured_data must be a dictionary."
-                )
+                raise TypeError("structured_data must be a dictionary.")
 
         if "assembled_data" in updates:
             if not isinstance(updates["assembled_data"], dict):
-                raise TypeError(
-                    "assembled_data must be a dictionary."
-                )
+                raise TypeError("assembled_data must be a dictionary.")
 
         if "parent_scenario_ids" in updates:
             if not isinstance(updates["parent_scenario_ids"], list):
-                raise TypeError(
-                    "parent_scenario_ids must be a list."
-                )
+                raise TypeError("parent_scenario_ids must be a list.")
 
         column_mapping = {
             "parameter_set_id": "parameter_set_id",
@@ -520,19 +469,13 @@ class ScenarioRepository:
             if field in self.JSON_FIELDS:
                 value = self._serialize_json(value)
 
-            assignments.append(
-                f"{column} = ?"
-            )
+            assignments.append(f"{column} = ?")
 
             parameters.append(value)
 
-        assignments.append(
-            "updated_at = ?"
-        )
+        assignments.append("updated_at = ?")
 
-        parameters.append(
-            self._timestamp()
-        )
+        parameters.append(self._timestamp())
 
         parameters.append(scenario_id)
 
@@ -739,10 +682,7 @@ class ScenarioRepository:
             (scenario_id,),
         )
 
-        return [
-            dict(row)
-            for row in rows
-        ]
+        return [dict(row) for row in rows]
 
     def remove_signal(
         self,
@@ -793,19 +733,13 @@ class ScenarioRepository:
         )
 
         if not isinstance(validation_stage, str) or not validation_stage.strip():
-            raise ValueError(
-                "validation_stage must be a non-empty string."
-            )
+            raise ValueError("validation_stage must be a non-empty string.")
 
         if not isinstance(validator_name, str) or not validator_name.strip():
-            raise ValueError(
-                "validator_name must be a non-empty string."
-            )
+            raise ValueError("validator_name must be a non-empty string.")
 
         if not isinstance(passed, bool):
-            raise TypeError(
-                "passed must be a boolean."
-            )
+            raise TypeError("passed must be a boolean.")
 
         if errors is None:
             errors = []
@@ -817,24 +751,20 @@ class ScenarioRepository:
             execution_metadata = {}
 
         if not isinstance(errors, list):
-            raise TypeError(
-                "errors must be a list."
-            )
+            raise TypeError("errors must be a list.")
 
         if not isinstance(warnings, list):
-            raise TypeError(
-                "warnings must be a list."
-            )
+            raise TypeError("warnings must be a list.")
 
         if not isinstance(execution_metadata, dict):
-            raise TypeError(
-                "execution_metadata must be a dictionary."
-            )
+            raise TypeError("execution_metadata must be a dictionary.")
 
-        if not isinstance(correction_iteration, int) or isinstance(correction_iteration, bool) or correction_iteration < 0:
-            raise ValueError(
-                "correction_iteration must be a non-negative integer."
-            )
+        if (
+            not isinstance(correction_iteration, int)
+            or isinstance(correction_iteration, bool)
+            or correction_iteration < 0
+        ):
+            raise ValueError("correction_iteration must be a non-negative integer.")
 
         return errors, warnings, execution_metadata
 
@@ -950,17 +880,11 @@ class ScenarioRepository:
 
         try:
 
-            result["passed"] = bool(
-                result["passed"]
-            )
+            result["passed"] = bool(result["passed"])
 
-            result["errors"] = json.loads(
-                result.pop("errors_json")
-            )
+            result["errors"] = json.loads(result.pop("errors_json"))
 
-            result["warnings"] = json.loads(
-                result.pop("warnings_json")
-            )
+            result["warnings"] = json.loads(result.pop("warnings_json"))
 
             result["execution_metadata"] = json.loads(
                 result.pop("execution_metadata_json")
@@ -968,9 +892,7 @@ class ScenarioRepository:
 
         except (json.JSONDecodeError, TypeError) as exc:
 
-            raise ValueError(
-                "Invalid validation result JSON in database."
-            ) from exc
+            raise ValueError("Invalid validation result JSON in database.") from exc
 
         return result
 
@@ -990,10 +912,7 @@ class ScenarioRepository:
             (scenario_id,),
         )
 
-        return [
-            self._deserialize_validation_result(row)
-            for row in rows
-        ]
+        return [self._deserialize_validation_result(row) for row in rows]
 
     def get_latest_validation_result(
         self,
@@ -1067,16 +986,12 @@ class ScenarioRepository:
             )
 
         if not isinstance(results, list) or not results:
-            raise ValueError(
-                "results must be a non-empty list."
-            )
+            raise ValueError("results must be a non-empty list.")
 
         for item in results:
 
             if not isinstance(item, dict):
-                raise TypeError(
-                    "Each validation result must be a dictionary."
-                )
+                raise TypeError("Each validation result must be a dictionary.")
 
             self._check_validation_result(
                 scenario_id,
@@ -1092,8 +1007,7 @@ class ScenarioRepository:
         if status == "validated":
 
             last_iteration = max(
-                item.get("correction_iteration", 0)
-                for item in results
+                item.get("correction_iteration", 0) for item in results
             )
 
             if not all(
@@ -1173,25 +1087,17 @@ class ScenarioRepository:
 
         if experiment_id is not None:
 
-            conditions.append(
-                "experiment_id = ?"
-            )
+            conditions.append("experiment_id = ?")
 
-            parameters.append(
-                experiment_id
-            )
+            parameters.append(experiment_id)
 
         if status is not None:
 
             self._validate_status(status)
 
-            conditions.append(
-                "status = ?"
-            )
+            conditions.append("status = ?")
 
-            parameters.append(
-                status
-            )
+            parameters.append(status)
 
         query = """
             SELECT COUNT(*) AS total

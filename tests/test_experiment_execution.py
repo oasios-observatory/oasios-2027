@@ -145,10 +145,14 @@ def recorder(config, logger_manager) -> RecordingGenerator:
 def executor(experiments, recorder) -> ExecutionManager:
     manager = ExecutionManager(experiments, parameter_generator=recorder)
 
-    def narrative(prompt_context, schema=None, experiment_id=None, temperature=None, seed=None):
+    def narrative(
+        prompt_context, schema=None, experiment_id=None, temperature=None, seed=None
+    ):
         manager.narrative_seeds.append(seed)
         if not recorder.calls:
-            raise AssertionError("No parameter generation call recorded before narrative call.")
+            raise AssertionError(
+                "No parameter generation call recorded before narrative call."
+            )
         _, parameters = recorder.calls[-1]
         spec = ParameterMapper().map_to_scenario_specification(parameters)
         return manager.narrative_behaviour(len(recorder.calls) - 1, make_payload(spec))
@@ -156,7 +160,9 @@ def executor(experiments, recorder) -> ExecutionManager:
     manager.narrative_seeds = []
     manager.narrative_behaviour = lambda index, payload: payload
     manager.scenario_generator.narrative_generator = MagicMock()
-    manager.scenario_generator.narrative_generator.generate_narrative.side_effect = narrative
+    manager.scenario_generator.narrative_generator.generate_narrative.side_effect = (
+        narrative
+    )
     return manager
 
 
@@ -258,7 +264,9 @@ class TestExecution:
             str(experiment["id"]),
             2,
             on_start=lambda index, seed: events.append(("start", index, seed)),
-            on_result=lambda result: events.append(("result", result.index, result.seed)),
+            on_result=lambda result: events.append(
+                ("result", result.index, result.seed)
+            ),
         )
         assert events == [
             ("start", 0, 100),
@@ -329,7 +337,9 @@ class TestEvidenceExecution:
         narrative_seeds: list[Optional[int]] = []
         manager = ExecutionManager(experiments, signal_repository=sig_repo)
 
-        def narrative(prompt_context, schema=None, experiment_id=None, temperature=None, seed=None):
+        def narrative(
+            prompt_context, schema=None, experiment_id=None, temperature=None, seed=None
+        ):
             narrative_seeds.append(seed)
             spec = ParameterMapper().map_to_scenario_specification(generated_params[-1])
             return make_payload(spec)
@@ -345,7 +355,9 @@ class TestEvidenceExecution:
         ev_gen.generate_parameters = wrapped_generate
         manager._injected_parameter_generator = ev_gen
         manager.scenario_generator.narrative_generator = MagicMock()
-        manager.scenario_generator.narrative_generator.generate_narrative.side_effect = narrative
+        manager.scenario_generator.narrative_generator.generate_narrative.side_effect = (
+            narrative
+        )
 
         result = manager.run_experiment(
             ev_exp_id,
@@ -363,8 +375,13 @@ class TestEvidenceExecution:
         assert len(param_sets) == 2
         for pset in param_sets:
             assert pset["generation_method"] == "evidence_based"
-            assert pset["generation_metadata"]["generator_class"] == "EvidenceParameterGenerator"
-            assert pset["generation_metadata"]["influencing_signal_ids"] == [high_sig["id"]]
+            assert (
+                pset["generation_metadata"]["generator_class"]
+                == "EvidenceParameterGenerator"
+            )
+            assert pset["generation_metadata"]["influencing_signal_ids"] == [
+                high_sig["id"]
+            ]
 
             linked = param_repo.get_signals(str(pset["id"]))
             linked_ids = {row["id"] for row in linked}
@@ -418,8 +435,13 @@ class TestOutcomes:
         assert all(r.outcome == "error" for r in info.value.results)
         assert "ollama unavailable" in str(info.value)
         assert status_of(experiments, experiment) == "failed"
-        assert ParameterRepository(database).count(experiment_id=str(experiment["id"])) == 0
-        assert ScenarioRepository(database).count(experiment_id=str(experiment["id"])) == 0
+        assert (
+            ParameterRepository(database).count(experiment_id=str(experiment["id"]))
+            == 0
+        )
+        assert (
+            ScenarioRepository(database).count(experiment_id=str(experiment["id"])) == 0
+        )
 
     def test_isolated_errors_do_not_abort(self, executor, experiments, experiment):
         def flaky(index, payload):
@@ -452,7 +474,10 @@ class TestOutcomes:
 
         assert status_of(experiments, experiment) == "cancelled"
         repository = ScenarioRepository(database)
-        assert repository.count(experiment_id=str(experiment["id"]), status="validated") == 1
+        assert (
+            repository.count(experiment_id=str(experiment["id"]), status="validated")
+            == 1
+        )
 
 
 class TestGuards:
@@ -510,9 +535,14 @@ class TestGuards:
             executor.run_speculative_experiment(str(experiment["id"]), 2)
 
         assert status_of(experiments, experiment) == "pending"
-        assert ParameterRepository(database).count(experiment_id=str(experiment["id"])) == 0
+        assert (
+            ParameterRepository(database).count(experiment_id=str(experiment["id"]))
+            == 0
+        )
 
-    def test_completed_experiment_cannot_be_rerun(self, executor, experiments, experiment):
+    def test_completed_experiment_cannot_be_rerun(
+        self, executor, experiments, experiment
+    ):
         executor.run_speculative_experiment(str(experiment["id"]), 1)
         with pytest.raises(InvalidExperimentStateError):
             executor.run_speculative_experiment(str(experiment["id"]), 1)

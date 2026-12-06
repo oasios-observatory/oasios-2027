@@ -130,7 +130,9 @@ class ValidationOutcome:
 
     @property
     def repairs_applied(self) -> int:
-        return sum(1 for c in self.corrections if c.get("type") == "deterministic_repair")
+        return sum(
+            1 for c in self.corrections if c.get("type") == "deterministic_repair"
+        )
 
     def format_errors(self) -> list[str]:
         """Final-iteration errors as plain strings."""

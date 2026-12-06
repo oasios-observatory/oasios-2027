@@ -8,8 +8,11 @@ from urllib.parse import quote
 
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager
+from signal_intelligence.connectors.credibility import (
+    tag_signal_credibility,
+    to_raw_item,
+)
 from signal_intelligence.connectors.safe_base import SafeRegistryConnector
-from signal_intelligence.connectors.credibility import tag_signal_credibility, to_raw_item
 from signal_intelligence.scraper import RawCollectedItem
 
 
@@ -17,7 +20,9 @@ class WikipediaPageviewsConnector(SafeRegistryConnector):
     """Collects public attention and topic-burst signals from Wikimedia Pageviews API."""
 
     source_name: str = "wikipedia_pageviews"
-    BASE_URL: str = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user"
+    BASE_URL: str = (
+        "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user"
+    )
     DEFAULT_ARTICLES: tuple[str, ...] = (
         "Artificial_general_intelligence",
         "Superintelligence",
@@ -46,7 +51,11 @@ class WikipediaPageviewsConnector(SafeRegistryConnector):
         start_str = start_dt.strftime("%Y%m%d")
         end_str = end_dt.strftime("%Y%m%d")
 
-        targets = [query.strip().replace(" ", "_")] if query and query.strip() else list(self.articles)
+        targets = (
+            [query.strip().replace(" ", "_")]
+            if query and query.strip()
+            else list(self.articles)
+        )
         items: list[RawCollectedItem] = []
 
         for article in targets[:limit]:

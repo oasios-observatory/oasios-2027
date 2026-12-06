@@ -60,7 +60,12 @@ class TestOllamaClientSeed:
 
     @pytest.mark.parametrize(
         "seed,expected",
-        [(2**31 + 5, 5), (2**31 - 1, 2**31 - 1), (-1, 2**31 - 1), (10**12, 10**12 % 2**31)],
+        [
+            (2**31 + 5, 5),
+            (2**31 - 1, 2**31 - 1),
+            (-1, 2**31 - 1),
+            (10**12, 10**12 % 2**31),
+        ],
     )
     def test_seed_is_reduced_to_32_bits(self, client, seed, expected):
         assert client._build_options(seed=seed)["seed"] == expected

@@ -66,9 +66,7 @@ class StructuralValidator:
         path = config.config_dir / "schemas" / "scenario_schema.json"
 
         if not path.exists():
-            raise ValidationConfigurationError(
-                f"Scenario schema not found: {path}"
-            )
+            raise ValidationConfigurationError(f"Scenario schema not found: {path}")
 
         try:
             return json.loads(path.read_text(encoding="utf-8"))

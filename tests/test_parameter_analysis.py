@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+
 import pytest
 
 from analysis.parameter_analysis import (
@@ -94,9 +95,24 @@ def test_summarize_numeric_and_categorical():
 def test_load_parameter_records_excludes_population_pool_and_supports_filters():
     exp_repo = FakeExperimentRepo(
         [
-            {"id": "exp-spec", "generation_method": "speculative", "random_seed": 200, "configuration": {"cold": True}},
-            {"id": "exp-ev", "generation_method": "evidence_based", "random_seed": 200, "configuration": {"cold": False}},
-            {"id": "exp-gen", "generation_method": "genetic", "random_seed": 201, "configuration": {"cold": True}},
+            {
+                "id": "exp-spec",
+                "generation_method": "speculative",
+                "random_seed": 200,
+                "configuration": {"cold": True},
+            },
+            {
+                "id": "exp-ev",
+                "generation_method": "evidence_based",
+                "random_seed": 200,
+                "configuration": {"cold": False},
+            },
+            {
+                "id": "exp-gen",
+                "generation_method": "genetic",
+                "random_seed": 201,
+                "configuration": {"cold": True},
+            },
         ]
     )
     param_repo = FakeParameterRepo(
@@ -137,7 +153,9 @@ def test_load_parameter_records_excludes_population_pool_and_supports_filters():
     )
 
     all_grouped = load_parameter_records(exp_repo, param_repo)
-    assert [r["parameter_set_id"] for r in all_grouped["genetic"]] == ["ps-gen-candidate"]
+    assert [r["parameter_set_id"] for r in all_grouped["genetic"]] == [
+        "ps-gen-candidate"
+    ]
 
     seed_200 = load_parameter_records(exp_repo, param_repo, seeds={200})
     assert set(seed_200.keys()) == {"speculative", "evidence_based"}
@@ -164,7 +182,9 @@ def test_compare_parameter_regimes_pairwise_deltas():
         }
     )
 
-    report = compare_parameter_regimes(exp_repo, param_repo, baseline_method="speculative")
+    report = compare_parameter_regimes(
+        exp_repo, param_repo, baseline_method="speculative"
+    )
     assert report["methods"]["speculative"]["record_count"] == 2
     assert report["methods"]["evidence_based"]["record_count"] == 2
 

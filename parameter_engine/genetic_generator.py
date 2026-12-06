@@ -21,7 +21,6 @@ from parameter_engine.parameter_generator import (
 )
 from parameter_engine.parameter_validator import ParameterValidator
 
-
 NumericBounds = tuple[float, float]
 
 
@@ -202,9 +201,13 @@ class GeneticParameterGenerator(BaseParameterGenerator):
             validator=validator,
             parameter_repository=parameter_repository,
         )
-        self.mutation_rate = self._validate_unit_interval(mutation_rate, "mutation_rate")
+        self.mutation_rate = self._validate_unit_interval(
+            mutation_rate, "mutation_rate"
+        )
         self.mutation_sigma = max(0.0, float(mutation_sigma))
-        self.crossover_rate = self._validate_unit_interval(crossover_rate, "crossover_rate")
+        self.crossover_rate = self._validate_unit_interval(
+            crossover_rate, "crossover_rate"
+        )
         if tournament_size < 1:
             raise ValueError("tournament_size must be >= 1")
         if max_repair_attempts < 1:
@@ -230,12 +233,16 @@ class GeneticParameterGenerator(BaseParameterGenerator):
             if not isinstance(section_val, dict):
                 continue
             for field_val in section_val.values():
-                if isinstance(field_val, (int, float)) and not isinstance(field_val, bool):
+                if isinstance(field_val, (int, float)) and not isinstance(
+                    field_val, bool
+                ):
                     numeric_values.append(float(field_val))
         if not numeric_values:
             return 0.0
         mean_val = sum(numeric_values) / len(numeric_values)
-        variance = sum((x - mean_val) ** 2 for x in numeric_values) / len(numeric_values)
+        variance = sum((x - mean_val) ** 2 for x in numeric_values) / len(
+            numeric_values
+        )
         return round(variance, 6)
 
     def _score_candidate(
@@ -330,7 +337,9 @@ class GeneticParameterGenerator(BaseParameterGenerator):
             elif key in sec_ints:
                 low_i, high_i = sec_ints[key]
                 span_i = max(1, high_i - low_i)
-                step = int(round(rng.gauss(0.0, max(1.0, self.mutation_sigma * span_i))))
+                step = int(
+                    round(rng.gauss(0.0, max(1.0, self.mutation_sigma * span_i)))
+                )
                 section_dict[key] = min(high_i, max(low_i, int(value) + step))
             elif key in sec_literals:
                 alternatives = [opt for opt in sec_literals[key] if opt != value]
@@ -355,10 +364,10 @@ class GeneticParameterGenerator(BaseParameterGenerator):
             corrigibility = align.get("corrigibility")
             risk = align.get("deception_risk")
             if (
-                    corrigibility == "verified_corrigible"
-                    and isinstance(risk, (int, float))
-                    and not isinstance(risk, bool)
-                    and float(risk) > 0.5
+                corrigibility == "verified_corrigible"
+                and isinstance(risk, (int, float))
+                and not isinstance(risk, bool)
+                and float(risk) > 0.5
             ):
                 align["deception_risk"] = 0.5
 
@@ -392,8 +401,12 @@ class GeneticParameterGenerator(BaseParameterGenerator):
         rng = self._create_rng(random_seed)
 
         for _ in range(self.max_repair_attempts):
-            parent_a = self._select_parent(population, rng, fitness_scores=fitness_scores)
-            parent_b = self._select_parent(population, rng, fitness_scores=fitness_scores)
+            parent_a = self._select_parent(
+                population, rng, fitness_scores=fitness_scores
+            )
+            parent_b = self._select_parent(
+                population, rng, fitness_scores=fitness_scores
+            )
             child = self._crossover(parent_a, parent_b, rng)
             child = self._mutate(child, rng)
 

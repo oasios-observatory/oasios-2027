@@ -20,7 +20,6 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from core.config_manager import ConfigManager
 
-
 # ============================================================
 # EXCEPTIONS & RESULT STRUCTURES
 # ============================================================
@@ -54,9 +53,9 @@ class StrictModel(BaseModel):
     if hasattr(BaseModel, "model_validate"):
         model_config = ConfigDict(extra="forbid", strict=False)
     else:
+
         class Config:
             extra = "forbid"
-
 
 
 class AICapabilityProgression(StrictModel):
@@ -66,9 +65,7 @@ class AICapabilityProgression(StrictModel):
 
 
 class TechnologicalDevelopment(StrictModel):
-    compute_scaling: Literal[
-        "plateauing", "linear", "exponential", "paradigm_shift"
-    ]
+    compute_scaling: Literal["plateauing", "linear", "exponential", "paradigm_shift"]
     algorithmic_efficiency_gain: float = Field(ge=0.0, le=1.0)
     hardware_bottleneck: Literal[
         "none", "energy", "semiconductor_supply", "memory_bandwidth"
@@ -122,9 +119,7 @@ class AlignmentAndControl(StrictModel):
 
 class GeopoliticalCompetition(StrictModel):
     race_intensity: float = Field(ge=0.0, le=1.0)
-    polarity: Literal[
-        "unipolar", "bipolar", "multipolar", "non_state_dominated"
-    ]
+    polarity: Literal["unipolar", "bipolar", "multipolar", "non_state_dominated"]
     espionage_and_proliferation: Literal[
         "contained", "moderate_leakage", "open_weights_diffusion", "uncontrolled"
     ]
@@ -241,11 +236,7 @@ class ParameterValidator:
                 self._json_validator.iter_errors(parameters),
                 key=lambda e: list(e.path),
             ):
-                location = (
-                    ".".join(str(p) for p in err.path)
-                    if err.path
-                    else "<root>"
-                )
+                location = ".".join(str(p) for p in err.path) if err.path else "<root>"
                 errors.append(f"Schema error at {location}: {err.message}")
 
         # 2. Pydantic structural validation
@@ -289,8 +280,7 @@ class ParameterValidator:
 
         # Decentralized mesh cannot have a single frontier actor
         if (
-            cfg.technological_concentration.market_structure
-            == "decentralized_mesh"
+            cfg.technological_concentration.market_structure == "decentralized_mesh"
             and cfg.technological_concentration.frontier_actor_count < 3
         ):
             errors.append(

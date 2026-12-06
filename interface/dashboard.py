@@ -20,9 +20,9 @@ from interface import (
     analysis_view,
     evolution_view,
     experiment_view,
+    governance_view,
     open_services,
     scenario_view,
-    governance_view,
     signal_view,
 )
 
@@ -90,7 +90,9 @@ def render_overview(ctx: ServiceContext) -> None:
     overview = load_dashboard_overview(ctx)
     counts = overview["counts"]
 
-    st.caption(f"Database: `{overview['db_path']}` | Default Model: `{overview['model']}`")
+    st.caption(
+        f"Database: `{overview['db_path']}` | Default Model: `{overview['model']}`"
+    )
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Experiments", counts["experiments"])
@@ -102,7 +104,10 @@ def render_overview(ctx: ServiceContext) -> None:
     r1, r2, r3 = st.columns(3)
     r1.metric("Process RSS (MB)", f"{telem.get('process_rss_mb', 0.0):.1f}")
     avail_mb = telem.get("system_available_mb")
-    r2.metric("System Available RAM (MB)", f"{avail_mb:.1f}" if avail_mb is not None else "n/a")
+    r2.metric(
+        "System Available RAM (MB)",
+        f"{avail_mb:.1f}" if avail_mb is not None else "n/a",
+    )
     load_1m = telem.get("load_avg_1m")
     r3.metric("CPU Load (1m)", f"{load_1m:.2f}" if load_1m is not None else "n/a")
 
@@ -121,7 +126,15 @@ def run_app(db_path: Optional[str] = None) -> None:
 
     page = st.sidebar.radio(
         "Navigation",
-        ["Dashboard", "Experiments", "Scenarios", "Signals", "Evolution", "Analysis", "Source Governance"],
+        [
+            "Dashboard",
+            "Experiments",
+            "Scenarios",
+            "Signals",
+            "Evolution",
+            "Analysis",
+            "Source Governance",
+        ],
         key="oasios_nav",
     )
 
@@ -142,14 +155,17 @@ def run_app(db_path: Optional[str] = None) -> None:
         elif page == "Source Governance":
             governance_view.render(ctx)
         with st.sidebar.expander("PDF Report Export", expanded=False):
+            import tempfile
+
             from analysis.pdf_report import (
                 REPORT_SECTIONS,
                 generate_pdf_report,
                 generate_scenarios_report,
                 generate_signals_report,
             )
-            from signal_intelligence.connectors.credibility import ASI_TAXONOMY_CATEGORIES
-            import tempfile
+            from signal_intelligence.connectors.credibility import (
+                ASI_TAXONOMY_CATEGORIES,
+            )
 
             page_key = page.lower()
             export_scope = st.radio(
@@ -178,23 +194,73 @@ def run_app(db_path: Optional[str] = None) -> None:
             sig_query = ""
 
             if export_scope == "Selected Scenarios (10)":
-                sc_limit = int(st.number_input("Max scenarios", min_value=1, max_value=100, value=10, key="pdf_sc_limit"))
-                sc_method = st.selectbox("Method", ["all", "speculative", "evidence_based", "genetic"], key="pdf_sc_method")
-                sc_status = st.selectbox("Status", ["all", "validated", "rejected", "draft"], key="pdf_sc_status")
-                sc_min_h = int(st.number_input("Min horizon (y)", min_value=0, max_value=100, value=0, key="pdf_sc_min_h"))
-                sc_max_h = int(st.number_input("Max horizon (y)", min_value=0, max_value=100, value=100, key="pdf_sc_max_h"))
-                sc_param_filter = st.text_input("Param filter (section.field=value)", value="", key="pdf_sc_pf")
+                sc_limit = int(
+                    st.number_input(
+                        "Max scenarios",
+                        min_value=1,
+                        max_value=100,
+                        value=10,
+                        key="pdf_sc_limit",
+                    )
+                )
+                sc_method = st.selectbox(
+                    "Method",
+                    ["all", "speculative", "evidence_based", "genetic"],
+                    key="pdf_sc_method",
+                )
+                sc_status = st.selectbox(
+                    "Status",
+                    ["all", "validated", "rejected", "draft"],
+                    key="pdf_sc_status",
+                )
+                sc_min_h = int(
+                    st.number_input(
+                        "Min horizon (y)",
+                        min_value=0,
+                        max_value=100,
+                        value=0,
+                        key="pdf_sc_min_h",
+                    )
+                )
+                sc_max_h = int(
+                    st.number_input(
+                        "Max horizon (y)",
+                        min_value=0,
+                        max_value=100,
+                        value=100,
+                        key="pdf_sc_max_h",
+                    )
+                )
+                sc_param_filter = st.text_input(
+                    "Param filter (section.field=value)", value="", key="pdf_sc_pf"
+                )
             elif export_scope == "Filtered Signals (100)":
-                sig_limit = int(st.number_input("Max signals", min_value=1, max_value=500, value=100, key="pdf_sig_limit"))
+                sig_limit = int(
+                    st.number_input(
+                        "Max signals",
+                        min_value=1,
+                        max_value=500,
+                        value=100,
+                        key="pdf_sig_limit",
+                    )
+                )
                 sig_cls = st.selectbox(
                     "Classification",
                     ["all", *ASI_TAXONOMY_CATEGORIES, "unclassified"],
                     key="pdf_sig_cls",
                 )
-                sig_src = st.text_input("Source filter (optional)", value="", key="pdf_sig_src")
-                sig_min_rel = float(st.slider("Min relevance", 0.0, 1.0, 0.0, 0.05, key="pdf_sig_rel"))
-                sig_min_conf = float(st.slider("Min confidence", 0.0, 1.0, 0.0, 0.05, key="pdf_sig_conf"))
-                sig_query = st.text_input("Keyword filter (optional)", value="", key="pdf_sig_query")
+                sig_src = st.text_input(
+                    "Source filter (optional)", value="", key="pdf_sig_src"
+                )
+                sig_min_rel = float(
+                    st.slider("Min relevance", 0.0, 1.0, 0.0, 0.05, key="pdf_sig_rel")
+                )
+                sig_min_conf = float(
+                    st.slider("Min confidence", 0.0, 1.0, 0.0, 0.05, key="pdf_sig_conf")
+                )
+                sig_query = st.text_input(
+                    "Keyword filter (optional)", value="", key="pdf_sig_query"
+                )
 
             allow_unreviewed_ui = st.checkbox(
                 "Include unreviewed signals",
@@ -210,7 +276,11 @@ def run_app(db_path: Optional[str] = None) -> None:
                 try:
                     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tf:
                         if export_scope == "Selected Scenarios (10)":
-                            pf_list = [sc_param_filter.strip()] if sc_param_filter.strip() else None
+                            pf_list = (
+                                [sc_param_filter.strip()]
+                                if sc_param_filter.strip()
+                                else None
+                            )
                             pdf_path = generate_scenarios_report(
                                 tf.name,
                                 ctx=ctx,
@@ -240,7 +310,8 @@ def run_app(db_path: Optional[str] = None) -> None:
                         else:
                             chosen_sections = (
                                 [page_key]
-                                if export_scope == "Current page only" and page_key in REPORT_SECTIONS
+                                if export_scope == "Current page only"
+                                and page_key in REPORT_SECTIONS
                                 else list(REPORT_SECTIONS)
                             )
                             pdf_path = generate_pdf_report(

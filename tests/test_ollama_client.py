@@ -1,10 +1,11 @@
 """Unit test suite for OASIOS OllamaClient."""
 
 import json
+from pathlib import Path
 from unittest.mock import MagicMock, patch
+
 import pytest
 import requests
-from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -312,7 +313,9 @@ def test_no_retry_on_4xx_client_error(mock_sleep, client):
 
     client.session.post.return_value = bad_req_resp
 
-    with pytest.raises(OllamaGenerationError, match="Generation failed after 1 attempts"):
+    with pytest.raises(
+        OllamaGenerationError, match="Generation failed after 1 attempts"
+    ):
         client.generate(prompt="Bad payload")
 
     assert client.session.post.call_count == 1

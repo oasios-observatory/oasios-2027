@@ -16,7 +16,6 @@ from signal_intelligence.connectors import (
 )
 from signal_intelligence.scraper import SignalScraper
 
-
 ATOM_SAMPLE = """<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <entry>

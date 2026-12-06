@@ -51,12 +51,22 @@ def _summarize_scenarios(scenarios: list[Any]) -> dict[str, Any]:
         }
 
     metric_values: dict[str, list[float]] = defaultdict(list)
-    metric_keys = ("quality_score", "coherence_score", "plausibility_score", "novelty_score", "score")
+    metric_keys = (
+        "quality_score",
+        "coherence_score",
+        "plausibility_score",
+        "novelty_score",
+        "score",
+    )
 
     for scen in scenarios:
         for key in metric_keys:
             val = _get_field(scen, key)
-            if isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(float(val)):
+            if (
+                isinstance(val, (int, float))
+                and not isinstance(val, bool)
+                and math.isfinite(float(val))
+            ):
                 metric_values[key].append(float(val))
 
     return {
@@ -132,7 +142,9 @@ def compare_cohorts(
             eid = r.get("experiment_id")
             if eid is not None and str(eid) not in exp_ids:
                 exp_ids.append(str(eid))
-            for cls_name, cnt in r.get("provenance", {}).get("classifications", {}).items():
+            for cls_name, cnt in (
+                r.get("provenance", {}).get("classifications", {}).items()
+            ):
                 class_counter[str(cls_name)] += int(cnt)
 
         group_scenarios: list[Any] = []
@@ -140,7 +152,9 @@ def compare_cohorts(
             group_scenarios.extend(scenarios_by_exp.get(eid, []))
 
         scenario_summary = _summarize_scenarios(group_scenarios)
-        mean_signals = round(statistics.mean(signal_counts), 6) if signal_counts else 0.0
+        mean_signals = (
+            round(statistics.mean(signal_counts), 6) if signal_counts else 0.0
+        )
 
         cohort_summaries[label] = {
             "record_count": len(group_recs),

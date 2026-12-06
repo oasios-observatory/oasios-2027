@@ -8,7 +8,10 @@ from collections import defaultdict
 from typing import Any, Optional, Sequence
 from urllib.parse import urlparse
 
-from signal_intelligence.connectors.source_registry import SourceRegistry, SourceRegistryEntry
+from signal_intelligence.connectors.source_registry import (
+    SourceRegistry,
+    SourceRegistryEntry,
+)
 
 ASI_TAXONOMY_CATEGORIES: tuple[str, ...] = (
     "capability_scaling",
@@ -29,21 +32,118 @@ ASI_TAXONOMY_CATEGORIES: tuple[str, ...] = (
 )
 
 _TAXONOMY_KEYWORDS: dict[str, tuple[str, ...]] = {
-    "capability_scaling": ("frontier", "scaling", "reasoning", "general intelligence", "agi", "superintelligence"),
-    "algorithmic_efficiency": ("algorithm", "efficiency", "sample", "distillation", "architecture"),
-    "compute_and_hardware": ("compute", "flop", "gpu", "tpu", "chip", "semiconductor", "cluster"),
-    "ai_autonomy_and_agency": ("autonomy", "autonomous", "agent", "agentic", "tool use", "self-improvement"),
+    "capability_scaling": (
+        "frontier",
+        "scaling",
+        "reasoning",
+        "general intelligence",
+        "agi",
+        "superintelligence",
+    ),
+    "algorithmic_efficiency": (
+        "algorithm",
+        "efficiency",
+        "sample",
+        "distillation",
+        "architecture",
+    ),
+    "compute_and_hardware": (
+        "compute",
+        "flop",
+        "gpu",
+        "tpu",
+        "chip",
+        "semiconductor",
+        "cluster",
+    ),
+    "ai_autonomy_and_agency": (
+        "autonomy",
+        "autonomous",
+        "agent",
+        "agentic",
+        "tool use",
+        "self-improvement",
+    ),
     "alignment_and_safety": ("alignment", "safety", "corrigible", "value", "rlhf"),
-    "interpretability_and_control": ("interpretability", "mechanistic", "control", "probe", "circuit"),
-    "deception_and_oversight": ("deception", "oversight", "scheming", "sandbagging", "evaluation", "eval"),
-    "governance_and_policy": ("governance", "policy", "regulation", "treaty", "nist", "federal register", "eur-lex", "congress"),
-    "geopolitics_and_security": ("geopolitic", "security", "aisi", "defense", "export control", "national"),
-    "economic_and_labor": ("economic", "labor", "sec ", "edgar", "10-k", "productivity", "automation", "market"),
-    "open_source_and_proliferation": ("open source", "open-weight", "weights", "proliferation", "github"),
-    "energy_and_infrastructure": ("energy", "power", "grid", "electricity", "eia", "iea", "datacenter", "mineral", "usgs"),
+    "interpretability_and_control": (
+        "interpretability",
+        "mechanistic",
+        "control",
+        "probe",
+        "circuit",
+    ),
+    "deception_and_oversight": (
+        "deception",
+        "oversight",
+        "scheming",
+        "sandbagging",
+        "evaluation",
+        "eval",
+    ),
+    "governance_and_policy": (
+        "governance",
+        "policy",
+        "regulation",
+        "treaty",
+        "nist",
+        "federal register",
+        "eur-lex",
+        "congress",
+    ),
+    "geopolitics_and_security": (
+        "geopolitic",
+        "security",
+        "aisi",
+        "defense",
+        "export control",
+        "national",
+    ),
+    "economic_and_labor": (
+        "economic",
+        "labor",
+        "sec ",
+        "edgar",
+        "10-k",
+        "productivity",
+        "automation",
+        "market",
+    ),
+    "open_source_and_proliferation": (
+        "open source",
+        "open-weight",
+        "weights",
+        "proliferation",
+        "github",
+    ),
+    "energy_and_infrastructure": (
+        "energy",
+        "power",
+        "grid",
+        "electricity",
+        "eia",
+        "iea",
+        "datacenter",
+        "mineral",
+        "usgs",
+    ),
     "bio_and_cyber_risk": ("bio", "cyber", "vulnerability", "cbrn", "exploit"),
-    "public_attention_and_trust": ("wikipedia", "pageviews", "attention", "trust", "public", "gdelt", "media"),
-    "forecasting_and_timelines": ("forecast", "timeline", "prediction", "horizon", "epoch", "ai index"),
+    "public_attention_and_trust": (
+        "wikipedia",
+        "pageviews",
+        "attention",
+        "trust",
+        "public",
+        "gdelt",
+        "media",
+    ),
+    "forecasting_and_timelines": (
+        "forecast",
+        "timeline",
+        "prediction",
+        "horizon",
+        "epoch",
+        "ai index",
+    ),
 }
 
 _SOURCE_CREDIBILITY: dict[str, float] = {
@@ -111,12 +211,26 @@ def tag_signal_credibility(
 ) -> dict[str, Any]:
     """Attach credibility, independence group, evidence type, attribution, taxonomy, and separated facts/assessments."""
     enriched = dict(item)
-    src = str(source_name or enriched.get("source") or enriched.get("source_name") or "unknown").lower()
+    src = str(
+        source_name
+        or enriched.get("source")
+        or enriched.get("source_name")
+        or "unknown"
+    ).lower()
     entry = registry_entry or SourceRegistry().get(src)
 
-    credibility = entry.credibility_score if entry is not None else _SOURCE_CREDIBILITY.get(src, 0.70)
-    evidence_type = str(enriched.get("evidence_type") or (entry.evidence_type if entry is not None else "commentary"))
-    attribution = str(enriched.get("attribution") or (entry.attribution if entry is not None else src))
+    credibility = (
+        entry.credibility_score
+        if entry is not None
+        else _SOURCE_CREDIBILITY.get(src, 0.70)
+    )
+    evidence_type = str(
+        enriched.get("evidence_type")
+        or (entry.evidence_type if entry is not None else "commentary")
+    )
+    attribution = str(
+        enriched.get("attribution") or (entry.attribution if entry is not None else src)
+    )
     metadata_only = bool(entry is not None and not entry.full_text_allowed)
 
     title = str(enriched.get("title") or "")
@@ -128,7 +242,9 @@ def tag_signal_credibility(
     url = str(enriched.get("url") or enriched.get("source_url") or "")
     fingerprint = compute_story_fingerprint(title, url=url)
     # Distinct sources get distinct independence_groups unless explicitly tagged as repost
-    independence_group = f"story:{fingerprint}" if evidence_type == "repost" else f"{src}:{fingerprint}"
+    independence_group = (
+        f"story:{fingerprint}" if evidence_type == "repost" else f"{src}:{fingerprint}"
+    )
     valid_taxonomy = set(ASI_TAXONOMY_CATEGORIES) | {"unclassified"}
     taxonomy_category = str(
         enriched.get("taxonomy_category")
@@ -146,7 +262,11 @@ def tag_signal_credibility(
         "evidence_type": evidence_type,
         "metadata_only": metadata_only,
     }
-    model_assessed = dict(enriched.get("model_assessed") or {}) if isinstance(enriched.get("model_assessed"), dict) else {}
+    model_assessed = (
+        dict(enriched.get("model_assessed") or {})
+        if isinstance(enriched.get("model_assessed"), dict)
+        else {}
+    )
     model_assessed.setdefault("why_it_matters", None)
     model_assessed.setdefault("novelty", None)
     model_assessed.setdefault("impact", None)
@@ -161,18 +281,24 @@ def tag_signal_credibility(
     enriched["source_facts"] = source_facts
     enriched["model_assessed"] = model_assessed
 
-    meta = dict(enriched.get("metadata") or {}) if isinstance(enriched.get("metadata"), dict) else {}
-    meta.update({
-        "source_credibility": enriched["source_credibility"],
-        "independence_group": independence_group,
-        "story_fingerprint": fingerprint,
-        "evidence_type": evidence_type,
-        "attribution": attribution,
-        "metadata_only": metadata_only,
-        "taxonomy_category": taxonomy_category,
-        "source_facts": source_facts,
-        "model_assessed": model_assessed,
-    })
+    meta = (
+        dict(enriched.get("metadata") or {})
+        if isinstance(enriched.get("metadata"), dict)
+        else {}
+    )
+    meta.update(
+        {
+            "source_credibility": enriched["source_credibility"],
+            "independence_group": independence_group,
+            "story_fingerprint": fingerprint,
+            "evidence_type": evidence_type,
+            "attribution": attribution,
+            "metadata_only": metadata_only,
+            "taxonomy_category": taxonomy_category,
+            "source_facts": source_facts,
+            "model_assessed": model_assessed,
+        }
+    )
     enriched["metadata"] = meta
     return enriched
 
@@ -196,11 +322,38 @@ def to_raw_item(tagged: dict[str, Any]):
 
 _DOI_RE = re.compile(r"10\.\d{4,9}/[-._;()/:a-z0-9]+", re.IGNORECASE)
 _ARXIV_RE = re.compile(r"(?:arxiv[:\s/]+)?(\d{4}\.\d{4,5}(?:v\d+)?)", re.IGNORECASE)
-_TITLE_STOPWORDS: frozenset[str] = frozenset({
-    "the", "and", "for", "with", "that", "from", "this", "into", "about",
-    "new", "repo", "github", "paper", "arxiv", "news", "blog", "post", "update",
-    "implementation", "official", "introducing", "announcing", "on", "of", "in", "to", "a", "an",
-})
+_TITLE_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "the",
+        "and",
+        "for",
+        "with",
+        "that",
+        "from",
+        "this",
+        "into",
+        "about",
+        "new",
+        "repo",
+        "github",
+        "paper",
+        "arxiv",
+        "news",
+        "blog",
+        "post",
+        "update",
+        "implementation",
+        "official",
+        "introducing",
+        "announcing",
+        "on",
+        "of",
+        "in",
+        "to",
+        "a",
+        "an",
+    }
+)
 
 
 def _normalize_url(raw_url: str) -> str:
@@ -236,7 +389,9 @@ def _extract_identifiers(sig: dict[str, Any]) -> set[str]:
     for m in _ARXIV_RE.findall(blob):
         base_id = re.sub(r"v\d+$", "", m.lower())
         ids.add(f"arxiv:{base_id}")
-    norm_u = _normalize_url(str(sig.get("source_url") or sig.get("url") or sig.get("uri") or ""))
+    norm_u = _normalize_url(
+        str(sig.get("source_url") or sig.get("url") or sig.get("uri") or "")
+    )
     if norm_u:
         ids.add(f"url:{norm_u}")
     return ids
@@ -283,13 +438,20 @@ def _stories_match_reason_and_score(
     return None
 
 
-def _stories_match_reason(sig_a: dict[str, Any], sig_b: dict[str, Any], *, sim_threshold: float = 0.55) -> Optional[str]:
+def _stories_match_reason(
+    sig_a: dict[str, Any], sig_b: dict[str, Any], *, sim_threshold: float = 0.55
+) -> Optional[str]:
     res = _stories_match_reason_and_score(sig_a, sig_b, sim_threshold=sim_threshold)
     return res[0] if res is not None else None
 
 
-def _stories_match(sig_a: dict[str, Any], sig_b: dict[str, Any], *, sim_threshold: float = 0.55) -> bool:
-    return _stories_match_reason_and_score(sig_a, sig_b, sim_threshold=sim_threshold) is not None
+def _stories_match(
+    sig_a: dict[str, Any], sig_b: dict[str, Any], *, sim_threshold: float = 0.55
+) -> bool:
+    return (
+        _stories_match_reason_and_score(sig_a, sig_b, sim_threshold=sim_threshold)
+        is not None
+    )
 
 
 def count_corroboration_by_group(
@@ -304,7 +466,9 @@ def count_corroboration_by_group(
 
     for i in range(n):
         for j in range(i + 1, n):
-            matched = _stories_match_reason_and_score(items[i], items[j], sim_threshold=similarity_threshold)
+            matched = _stories_match_reason_and_score(
+                items[i], items[j], sim_threshold=similarity_threshold
+            )
             if matched is not None:
                 pair_matches[(i, j)] = matched
                 pair_matches[(j, i)] = matched
@@ -346,8 +510,14 @@ def count_corroboration_by_group(
             raw_mentions += 1
             meta = sig.get("metadata") if isinstance(sig.get("metadata"), dict) else {}
             src = str(sig.get("source_name") or sig.get("source") or "unknown").lower()
-            ev_type = str(sig.get("evidence_type") or meta.get("evidence_type") or "commentary").lower()
-            sig_ind = str(sig.get("independence_group") or meta.get("independence_group") or f"src:{src}")
+            ev_type = str(
+                sig.get("evidence_type") or meta.get("evidence_type") or "commentary"
+            ).lower()
+            sig_ind = str(
+                sig.get("independence_group")
+                or meta.get("independence_group")
+                or f"src:{src}"
+            )
             if ev_type != "repost":
                 ind_groups.add(sig_ind)
                 sources.add(src)
@@ -355,7 +525,11 @@ def count_corroboration_by_group(
             matched_with = [
                 {
                     "id": str(items[other].get("id") or ""),
-                    "source": str(items[other].get("source_name") or items[other].get("source") or "unknown").lower(),
+                    "source": str(
+                        items[other].get("source_name")
+                        or items[other].get("source")
+                        or "unknown"
+                    ).lower(),
                     "title": str(items[other].get("title") or ""),
                     "match_reason": pair_matches[(idx, other)][0],
                     "score": pair_matches[(idx, other)][1],
@@ -363,13 +537,15 @@ def count_corroboration_by_group(
                 for other in idxs
                 if other != idx and (idx, other) in pair_matches
             ]
-            members_info.append({
-                "id": str(sig.get("id") or ""),
-                "source": src,
-                "title": str(sig.get("title") or ""),
-                "evidence_type": ev_type,
-                "partners": matched_with,
-            })
+            members_info.append(
+                {
+                    "id": str(sig.get("id") or ""),
+                    "source": src,
+                    "title": str(sig.get("title") or ""),
+                    "evidence_type": ev_type,
+                    "partners": matched_with,
+                }
+            )
 
         ind_count = len(ind_groups) if has_non_repost else 1
         out[group_id] = {
@@ -384,7 +560,9 @@ def count_corroboration_by_group(
     return out
 
 
-def coverage_report_by_source(signals: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+def coverage_report_by_source(
+    signals: Sequence[dict[str, Any]]
+) -> list[dict[str, Any]]:
     """Produce a per-source coverage report with attribution, unique stories, and corroboration."""
     corrob = count_corroboration_by_group(signals)
     title_to_corrob: dict[str, bool] = {}
@@ -413,12 +591,14 @@ def coverage_report_by_source(signals: Sequence[dict[str, Any]]) -> list[dict[st
             if title_to_corrob.get(str(it.get("title") or ""), False):
                 corroborated_groups.add(gid)
         reg = registry.get(src)
-        rows.append({
-            "source": src,
-            "access_class": reg.access_class if reg else "CONDITIONAL",
-            "attribution": reg.attribution if reg else src,
-            "total_signals": len(items),
-            "unique_groups": len(groups),
-            "corroborated_groups": len(corroborated_groups),
-        })
+        rows.append(
+            {
+                "source": src,
+                "access_class": reg.access_class if reg else "CONDITIONAL",
+                "attribution": reg.attribution if reg else src,
+                "total_signals": len(items),
+                "unique_groups": len(groups),
+                "corroborated_groups": len(corroborated_groups),
+            }
+        )
     return rows

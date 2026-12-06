@@ -1,4 +1,5 @@
 """Signal storage and retrieval."""
+
 """
 OASIOS Signal Repository.
 
@@ -18,10 +19,8 @@ Responsibilities:
 import hashlib
 import json
 import math
-import uuid
 import sqlite3
-
-
+import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -65,9 +64,7 @@ class SignalRepository:
     def __init__(self, database: Database) -> None:
 
         if not isinstance(database, Database):
-            raise TypeError(
-                "database must be an instance of Database."
-            )
+            raise TypeError("database must be an instance of Database.")
 
         self.database = database
 
@@ -95,9 +92,7 @@ class SignalRepository:
             data = {}
 
         if not isinstance(data, dict):
-            raise TypeError(
-                "metadata must be a dictionary."
-            )
+            raise TypeError("metadata must be a dictionary.")
 
         try:
 
@@ -109,9 +104,7 @@ class SignalRepository:
 
         except (TypeError, ValueError) as exc:
 
-            raise ValueError(
-                f"Invalid metadata JSON: {exc}"
-            ) from exc
+            raise ValueError(f"Invalid metadata JSON: {exc}") from exc
 
     @staticmethod
     def _deserialize_signal(
@@ -126,15 +119,11 @@ class SignalRepository:
 
         try:
 
-            signal["metadata"] = json.loads(
-                signal.pop("metadata_json")
-            )
+            signal["metadata"] = json.loads(signal.pop("metadata_json"))
 
         except (json.JSONDecodeError, TypeError) as exc:
 
-            raise ValueError(
-                "Invalid JSON data in signal database record."
-            ) from exc
+            raise ValueError("Invalid JSON data in signal database record.") from exc
 
         if "classification_confidence" in signal and "confidence_score" not in signal:
             signal["confidence_score"] = signal["classification_confidence"]
@@ -147,13 +136,8 @@ class SignalRepository:
     ) -> None:
         """Validate identifier."""
 
-        if (
-            not isinstance(identifier, str)
-            or not identifier.strip()
-        ):
-            raise ValueError(
-                f"{field_name} must be a non-empty string."
-            )
+        if not isinstance(identifier, str) or not identifier.strip():
+            raise ValueError(f"{field_name} must be a non-empty string.")
 
     @staticmethod
     def _validate_score(
@@ -165,23 +149,14 @@ class SignalRepository:
         if value is None:
             return
 
-        if (
-            isinstance(value, bool)
-            or not isinstance(value, (int, float))
-        ):
-            raise TypeError(
-                f"{field_name} must be numeric or None."
-            )
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise TypeError(f"{field_name} must be numeric or None.")
 
         if not math.isfinite(value):
-            raise ValueError(
-                f"{field_name} must be finite."
-            )
+            raise ValueError(f"{field_name} must be finite.")
 
         if not 0.0 <= value <= 1.0:
-            raise ValueError(
-                f"{field_name} must be between 0 and 1."
-            )
+            raise ValueError(f"{field_name} must be between 0 and 1.")
 
     @staticmethod
     def _calculate_content_hash(
@@ -198,25 +173,19 @@ class SignalRepository:
             return None
 
         if not isinstance(content, str):
-            raise TypeError(
-                "content must be a string or None."
-            )
+            raise TypeError("content must be a string or None.")
 
         if not content:
             return None
 
-        return hashlib.sha256(
-            content.encode("utf-8")
-        ).hexdigest()
+        return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
     @staticmethod
     def _validate_title(title: str) -> None:
         """Validate signal title."""
 
         if not isinstance(title, str) or not title.strip():
-            raise ValueError(
-                "title must be a non-empty string."
-            )
+            raise ValueError("title must be a non-empty string.")
 
     # ========================================================
     # CREATE
@@ -271,17 +240,11 @@ class SignalRepository:
         )
 
         if content is not None and not isinstance(content, str):
-            raise TypeError(
-                "content must be a string or None."
-            )
+            raise TypeError("content must be a string or None.")
 
-        metadata_json = self._serialize_json(
-            metadata
-        )
+        metadata_json = self._serialize_json(metadata)
 
-        content_hash = self._calculate_content_hash(
-            content
-        )
+        content_hash = self._calculate_content_hash(content)
 
         # ----------------------------------------------------
         # DUPLICATE DETECTION
@@ -289,9 +252,7 @@ class SignalRepository:
 
         if content_hash is not None:
 
-            existing = self.get_by_content_hash(
-                content_hash
-            )
+            existing = self.get_by_content_hash(content_hash)
 
             if existing is not None:
                 return existing
@@ -378,9 +339,7 @@ class SignalRepository:
         """Retrieve signal by content hash."""
 
         if not isinstance(content_hash, str) or not content_hash:
-            raise ValueError(
-                "content_hash must be a non-empty string."
-            )
+            raise ValueError("content_hash must be a non-empty string.")
 
         row = self.database.fetchone(
             """
@@ -410,10 +369,7 @@ class SignalRepository:
             (classification,),
         )
 
-        return [
-            self._deserialize_signal(row)
-            for row in rows
-        ]
+        return [self._deserialize_signal(row) for row in rows]
 
     def get_by_type(
         self,
@@ -431,10 +387,7 @@ class SignalRepository:
             (signal_type,),
         )
 
-        return [
-            self._deserialize_signal(row)
-            for row in rows
-        ]
+        return [self._deserialize_signal(row) for row in rows]
 
     def get_by_source(
         self,
@@ -452,10 +405,7 @@ class SignalRepository:
             (source_name,),
         )
 
-        return [
-            self._deserialize_signal(row)
-            for row in rows
-        ]
+        return [self._deserialize_signal(row) for row in rows]
 
     def get_all(
         self,
@@ -469,24 +419,16 @@ class SignalRepository:
         if limit is not None:
 
             if isinstance(limit, bool) or not isinstance(limit, int):
-                raise TypeError(
-                    "limit must be an integer."
-                )
+                raise TypeError("limit must be an integer.")
 
             if limit <= 0:
-                raise ValueError(
-                    "limit must be positive."
-                )
+                raise ValueError("limit must be positive.")
 
         if isinstance(offset, bool) or not isinstance(offset, int):
-            raise TypeError(
-                "offset must be an integer."
-            )
+            raise TypeError("offset must be an integer.")
 
         if offset < 0:
-            raise ValueError(
-                "offset cannot be negative."
-            )
+            raise ValueError("offset cannot be negative.")
 
         where_clauses = []
         if not include_excluded:
@@ -518,10 +460,7 @@ class SignalRepository:
             parameters,
         )
 
-        return [
-            self._deserialize_signal(row)
-            for row in rows
-        ]
+        return [self._deserialize_signal(row) for row in rows]
 
     # ========================================================
     # SEARCH
@@ -541,21 +480,15 @@ class SignalRepository:
         """
 
         if not isinstance(query, str) or not query.strip():
-            raise ValueError(
-                "Search query must be a non-empty string."
-            )
+            raise ValueError("Search query must be a non-empty string.")
 
         if limit is not None:
 
             if isinstance(limit, bool) or not isinstance(limit, int):
-                raise TypeError(
-                    "limit must be an integer."
-                )
+                raise TypeError("limit must be an integer.")
 
             if limit <= 0:
-                raise ValueError(
-                    "limit must be positive."
-                )
+                raise ValueError("limit must be positive.")
 
         search_term = f"%{query.strip()}%"
 
@@ -584,10 +517,7 @@ class SignalRepository:
             parameters,
         )
 
-        return [
-            self._deserialize_signal(row)
-            for row in rows
-        ]
+        return [self._deserialize_signal(row) for row in rows]
 
     # ========================================================
     # UPDATE
@@ -626,20 +556,13 @@ class SignalRepository:
         if not updates:
             return self.get_by_id(signal_id)
 
-        invalid_fields = (
-            set(updates) - self.ALLOWED_UPDATE_FIELDS
-        )
+        invalid_fields = set(updates) - self.ALLOWED_UPDATE_FIELDS
 
         if invalid_fields:
-            raise ValueError(
-                f"Unsupported update fields: "
-                f"{sorted(invalid_fields)}"
-            )
+            raise ValueError(f"Unsupported update fields: " f"{sorted(invalid_fields)}")
 
         if "title" in updates:
-            self._validate_title(
-                updates["title"]
-            )
+            self._validate_title(updates["title"])
 
         if "relevance_score" in updates:
             self._validate_score(
@@ -663,20 +586,14 @@ class SignalRepository:
             content = updates["content"]
 
             if content is not None and not isinstance(content, str):
-                raise TypeError(
-                    "content must be a string or None."
-                )
+                raise TypeError("content must be a string or None.")
 
             # Automatically maintain content hash.
-            updates["content_hash"] = (
-                self._calculate_content_hash(content)
-            )
+            updates["content_hash"] = self._calculate_content_hash(content)
 
         if "metadata" in updates:
 
-            updates["metadata"] = self._serialize_json(
-                updates["metadata"]
-            )
+            updates["metadata"] = self._serialize_json(updates["metadata"])
 
         column_mapping = {
             "title": "title",
@@ -705,9 +622,7 @@ class SignalRepository:
 
             column = column_mapping[field]
 
-            assignments.append(
-                f"{column} = ?"
-            )
+            assignments.append(f"{column} = ?")
 
             parameters.append(value)
 
@@ -780,9 +695,7 @@ class SignalRepository:
 
             except (json.JSONDecodeError, TypeError) as exc:
 
-                raise ValueError(
-                    "Invalid JSON data in parameter set."
-                ) from exc
+                raise ValueError("Invalid JSON data in parameter set.") from exc
 
             results.append(parameter_set)
 
@@ -842,9 +755,7 @@ class SignalRepository:
 
             except (json.JSONDecodeError, TypeError) as exc:
 
-                raise ValueError(
-                    "Invalid JSON data in scenario."
-                ) from exc
+                raise ValueError("Invalid JSON data in scenario.") from exc
 
             results.append(scenario)
 
@@ -855,8 +766,8 @@ class SignalRepository:
     # ========================================================
 
     def delete(
-            self,
-            signal_id: str,
+        self,
+        signal_id: str,
     ) -> bool:
         """
         Delete signal.
@@ -949,25 +860,19 @@ class SignalRepository:
 
         if classification is not None:
 
-            conditions.append(
-                "classification = ?"
-            )
+            conditions.append("classification = ?")
 
             parameters.append(classification)
 
         if signal_type is not None:
 
-            conditions.append(
-                "signal_type = ?"
-            )
+            conditions.append("signal_type = ?")
 
             parameters.append(signal_type)
 
         if source_name is not None:
 
-            conditions.append(
-                "source_name = ?"
-            )
+            conditions.append("source_name = ?")
 
             parameters.append(source_name)
 
@@ -978,9 +883,7 @@ class SignalRepository:
 
         if conditions:
 
-            query += (
-                " WHERE " + " AND ".join(conditions)
-            )
+            query += " WHERE " + " AND ".join(conditions)
 
         row = self.database.fetchone(
             query,

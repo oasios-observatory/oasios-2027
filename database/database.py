@@ -11,7 +11,6 @@ Responsibilities:
 """
 
 import sqlite3
-
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator, Optional, Sequence
@@ -54,14 +53,10 @@ class Database:
             or not isinstance(timeout, (int, float))
             or timeout < 0
         ):
-            raise ValueError(
-                "timeout must be a non-negative number."
-            )
+            raise ValueError("timeout must be a non-negative number.")
 
         self.database_path = (
-            ":memory:"
-            if database_path == ":memory:"
-            else Path(database_path)
+            ":memory:" if database_path == ":memory:" else Path(database_path)
         )
 
         self.timeout = float(timeout)
@@ -99,13 +94,9 @@ class Database:
 
             self.connection.row_factory = sqlite3.Row
 
-            self.connection.execute(
-                "PRAGMA foreign_keys = ON"
-            )
+            self.connection.execute("PRAGMA foreign_keys = ON")
 
-            self.connection.execute(
-                f"PRAGMA busy_timeout = {int(self.timeout * 1000)}"
-            )
+            self.connection.execute(f"PRAGMA busy_timeout = {int(self.timeout * 1000)}")
 
         except (sqlite3.Error, OSError) as exc:
 
@@ -167,30 +158,21 @@ class Database:
         connection = self._require_connection()
 
         if not self.schema_path.exists():
-            raise DatabaseError(
-                f"Database schema not found: {self.schema_path}"
-            )
+            raise DatabaseError(f"Database schema not found: {self.schema_path}")
 
         try:
 
-            schema = self.schema_path.read_text(
-                encoding="utf-8"
-            )
+            schema = self.schema_path.read_text(encoding="utf-8")
 
             connection.executescript(schema)
 
-            connection.execute(
-                "PRAGMA foreign_keys = ON"
-            )
+            connection.execute("PRAGMA foreign_keys = ON")
 
             self.migrate()
 
         except (sqlite3.Error, OSError) as exc:
 
-            raise DatabaseError(
-                f"Database initialization failed: {exc}"
-            ) from exc
-
+            raise DatabaseError(f"Database initialization failed: {exc}") from exc
 
     def get_schema_version(self) -> int:
         """Return highest applied migration version, or 0 if unversioned."""
@@ -225,7 +207,9 @@ class Database:
         if not mig_root.exists():
             return []
 
-        applied_rows = connection.execute("SELECT version FROM schema_migrations").fetchall()
+        applied_rows = connection.execute(
+            "SELECT version FROM schema_migrations"
+        ).fetchall()
         applied = {int(r["version"]) for r in applied_rows}
 
         candidates: list[tuple[int, Path]] = []
@@ -254,26 +238,46 @@ class Database:
     def _ensure_schema_upgrades(self) -> None:
         """Apply idempotent column renames and additions for existing databases."""
         connection = self._require_connection()
-        sig_cols = {r["name"] for r in connection.execute("PRAGMA table_info(signals)").fetchall()}
+        sig_cols = {
+            r["name"]
+            for r in connection.execute("PRAGMA table_info(signals)").fetchall()
+        }
         if sig_cols:
-            if "confidence_score" in sig_cols and "classification_confidence" not in sig_cols:
-                connection.execute("ALTER TABLE signals RENAME COLUMN confidence_score TO classification_confidence")
+            if (
+                "confidence_score" in sig_cols
+                and "classification_confidence" not in sig_cols
+            ):
+                connection.execute(
+                    "ALTER TABLE signals RENAME COLUMN confidence_score TO classification_confidence"
+                )
                 sig_cols.add("classification_confidence")
             if "review_status_at_collection" not in sig_cols:
-                connection.execute("ALTER TABLE signals ADD COLUMN review_status_at_collection TEXT NOT NULL DEFAULT 'unreviewed'")
+                connection.execute(
+                    "ALTER TABLE signals ADD COLUMN review_status_at_collection TEXT NOT NULL DEFAULT 'unreviewed'"
+                )
             if "excluded" not in sig_cols:
-                connection.execute("ALTER TABLE signals ADD COLUMN excluded INTEGER NOT NULL DEFAULT 0")
+                connection.execute(
+                    "ALTER TABLE signals ADD COLUMN excluded INTEGER NOT NULL DEFAULT 0"
+                )
             if "excluded_reason" not in sig_cols:
-                connection.execute("ALTER TABLE signals ADD COLUMN excluded_reason TEXT")
+                connection.execute(
+                    "ALTER TABLE signals ADD COLUMN excluded_reason TEXT"
+                )
 
         for tbl in ("parameter_sets", "scenarios"):
-            t_cols = {r["name"] for r in connection.execute(f"PRAGMA table_info({tbl})").fetchall()}
+            t_cols = {
+                r["name"]
+                for r in connection.execute(f"PRAGMA table_info({tbl})").fetchall()
+            }
             if t_cols:
                 if "excluded" not in t_cols:
-                    connection.execute(f"ALTER TABLE {tbl} ADD COLUMN excluded INTEGER NOT NULL DEFAULT 0")
+                    connection.execute(
+                        f"ALTER TABLE {tbl} ADD COLUMN excluded INTEGER NOT NULL DEFAULT 0"
+                    )
                 if "excluded_reason" not in t_cols:
-                    connection.execute(f"ALTER TABLE {tbl} ADD COLUMN excluded_reason TEXT")
-
+                    connection.execute(
+                        f"ALTER TABLE {tbl} ADD COLUMN excluded_reason TEXT"
+                    )
 
     # --------------------------------------------------------
     # QUERY EXECUTION
@@ -297,9 +301,7 @@ class Database:
 
         except sqlite3.Error as exc:
 
-            raise DatabaseError(
-                f"Database query failed: {exc}"
-            ) from exc
+            raise DatabaseError(f"Database query failed: {exc}") from exc
 
     def executemany(
         self,
@@ -319,9 +321,7 @@ class Database:
 
         except sqlite3.Error as exc:
 
-            raise DatabaseError(
-                f"Database batch operation failed: {exc}"
-            ) from exc
+            raise DatabaseError(f"Database batch operation failed: {exc}") from exc
 
     def fetchone(
         self,
@@ -369,9 +369,7 @@ class Database:
         connection = self._require_connection()
 
         if connection.in_transaction:
-            raise DatabaseTransactionError(
-                "Nested transactions are not supported."
-            )
+            raise DatabaseTransactionError("Nested transactions are not supported.")
 
         try:
 
@@ -389,9 +387,7 @@ class Database:
             if isinstance(exc, DatabaseError):
                 raise
 
-            raise DatabaseTransactionError(
-                f"Transaction failed: {exc}"
-            ) from exc
+            raise DatabaseTransactionError(f"Transaction failed: {exc}") from exc
 
     # --------------------------------------------------------
     # DATABASE UTILITIES
@@ -425,31 +421,21 @@ class Database:
             """
         )
 
-        return [
-            row["name"]
-            for row in results
-        ]
+        return [row["name"] for row in results]
 
     def foreign_keys_enabled(self) -> bool:
         """Check SQLite foreign key enforcement."""
 
-        result = self.fetchone(
-            "PRAGMA foreign_keys"
-        )
+        result = self.fetchone("PRAGMA foreign_keys")
 
         return bool(result[0])
 
     def integrity_check(self) -> bool:
         """Perform SQLite integrity check."""
 
-        result = self.fetchone(
-            "PRAGMA integrity_check"
-        )
+        result = self.fetchone("PRAGMA integrity_check")
 
-        return (
-            result is not None
-            and result[0] == "ok"
-        )
+        return result is not None and result[0] == "ok"
 
     # --------------------------------------------------------
     # CONTEXT MANAGER

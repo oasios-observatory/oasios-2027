@@ -8,14 +8,13 @@ RawCollectedItem records.
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
 import xml.etree.ElementTree as ET
+from typing import Any, Optional
 
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager
 from signal_intelligence.connectors.base import BaseConnector, ConnectorError
 from signal_intelligence.scraper import RawCollectedItem
-
 
 _WS_RE = re.compile(r"\s+")
 _ATOM_NS = {"atom": "http://www.w3.org/2005/Atom"}
@@ -29,14 +28,14 @@ class ArXivConnector(BaseConnector):
     api_url: str = "https://export.arxiv.org/api/query"
 
     def __init__(
-            self,
-            default_query: str = "all:artificial superintelligence OR all:AGI alignment",
-            config: Optional[ConfigManager] = None,
-            logger_manager: Optional[LoggingManager] = None,
-            timeout: Optional[float] = None,
-            max_items: Optional[int] = None,
-            min_request_interval: Optional[float] = None,
-            respect_robots: Optional[bool] = None,
+        self,
+        default_query: str = "all:artificial superintelligence OR all:AGI alignment",
+        config: Optional[ConfigManager] = None,
+        logger_manager: Optional[LoggingManager] = None,
+        timeout: Optional[float] = None,
+        max_items: Optional[int] = None,
+        min_request_interval: Optional[float] = None,
+        respect_robots: Optional[bool] = None,
     ) -> None:
         super().__init__(
             config=config,
@@ -120,7 +119,11 @@ class ArXivConnector(BaseConnector):
                     href = self._clean(child.attrib.get("href"))
                     link_title = self._clean(child.attrib.get("title")).lower()
                     rel = self._clean(child.attrib.get("rel")).lower()
-                    if href and (link_title == "pdf" or rel == "related" and href.endswith(".pdf")):
+                    if href and (
+                        link_title == "pdf"
+                        or rel == "related"
+                        and href.endswith(".pdf")
+                    ):
                         pdf_url = href
 
             if entry_id.endswith("/api/errors") or title.lower().startswith("error"):

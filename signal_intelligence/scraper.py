@@ -7,9 +7,9 @@ or feed entries) with source provenance and collection metadata.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-import json
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
@@ -81,9 +81,13 @@ class SignalScraper:
                 raise ScraperError(f"Record at index {idx} must be a dict.")
 
             source = str(rec.get("source") or default_source).strip()
-            uri = str(rec.get("uri") or rec.get("url") or f"{source}://item/{idx}").strip()
+            uri = str(
+                rec.get("uri") or rec.get("url") or f"{source}://item/{idx}"
+            ).strip()
             title = str(rec.get("title") or "").strip()
-            content = str(rec.get("content") or rec.get("summary") or rec.get("text") or "").strip()
+            content = str(
+                rec.get("content") or rec.get("summary") or rec.get("text") or ""
+            ).strip()
 
             if not title and not content:
                 continue
@@ -91,7 +95,19 @@ class SignalScraper:
             extra_meta = {
                 k: v
                 for k, v in rec.items()
-                if k not in {"source", "uri", "url", "title", "content", "summary", "text", "published_at", "collected_at", "metadata"}
+                if k
+                not in {
+                    "source",
+                    "uri",
+                    "url",
+                    "title",
+                    "content",
+                    "summary",
+                    "text",
+                    "published_at",
+                    "collected_at",
+                    "metadata",
+                }
             }
             if isinstance(rec.get("metadata"), dict):
                 extra_meta.update(rec["metadata"])
@@ -106,7 +122,8 @@ class SignalScraper:
                     content=content,
                     published_at=rec.get("published_at"),
                     collected_at=str(
-                        rec.get("collected_at") or datetime.now(timezone.utc).isoformat()
+                        rec.get("collected_at")
+                        or datetime.now(timezone.utc).isoformat()
                     ),
                     metadata=extra_meta,
                 )
@@ -138,9 +155,7 @@ class SignalScraper:
         try:
             if path.suffix.lower() == ".jsonl":
                 records = [
-                    json.loads(line)
-                    for line in raw_text.splitlines()
-                    if line.strip()
+                    json.loads(line) for line in raw_text.splitlines() if line.strip()
                 ]
             else:
                 parsed = json.loads(raw_text)
@@ -162,11 +177,11 @@ class SignalScraper:
         )
 
     def collect_from_connectors(
-            self,
-            connectors: Iterable[Any],
-            query: Optional[str] = None,
-            max_items_per_connector: Optional[int] = None,
-            continue_on_error: bool = True,
+        self,
+        connectors: Iterable[Any],
+        query: Optional[str] = None,
+        max_items_per_connector: Optional[int] = None,
+        continue_on_error: bool = True,
     ) -> list[RawCollectedItem]:
         """Collect RawCollectedItem records across one or more source connectors."""
         collected: list[RawCollectedItem] = []

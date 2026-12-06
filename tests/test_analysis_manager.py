@@ -112,7 +112,11 @@ def _build_manager():
     signal_repo = FakeSignalRepo(
         by_param_set={
             "ps-ev": [
-                {"classification": "academic", "influence_weight": 0.6, "relevance_score": 0.85}
+                {
+                    "classification": "academic",
+                    "influence_weight": 0.6,
+                    "relevance_score": 0.85,
+                }
             ]
         }
     )
@@ -132,7 +136,13 @@ def _build_manager():
         individuals_by_exp={
             "exp-gen-200": [
                 {"id": "i0", "generation": 0, "parent_ids": [], "fitness": 0.6},
-                {"id": "i1", "generation": 1, "parent_ids": ["i0"], "fitness": 0.9, "is_candidate": True},
+                {
+                    "id": "i1",
+                    "generation": 1,
+                    "parent_ids": ["i0"],
+                    "fitness": 0.9,
+                    "is_candidate": True,
+                },
             ]
         },
     )
@@ -149,13 +159,21 @@ def test_manager_delegates_to_submodules():
     mgr = _build_manager()
 
     regimes = mgr.compare_regimes(seeds={200}, cold_only=True)
-    assert set(regimes["methods"].keys()) == {"speculative", "evidence_based", "genetic"}
+    assert set(regimes["methods"].keys()) == {
+        "speculative",
+        "evidence_based",
+        "genetic",
+    }
 
-    ev_records = mgr.load_evidence(seeds={200}, cold_only=True, methods={"evidence_based"})
+    ev_records = mgr.load_evidence(
+        seeds={200}, cold_only=True, methods={"evidence_based"}
+    )
     assert len(ev_records) == 1
     assert ev_records[0]["parameter_set_id"] == "ps-ev"
 
-    ablations = mgr.analyze_evidence_ablations(seed=200, cold_only=True, baseline_method="speculative")
+    ablations = mgr.analyze_evidence_ablations(
+        seed=200, cold_only=True, baseline_method="speculative"
+    )
     assert ablations["record_count"] == 3
     assert ablations["baseline"]["generation_method"] == "speculative"
     assert len(ablations["runs"]) == 2
@@ -172,14 +190,18 @@ def test_manager_delegates_to_submodules():
     assert nov["total_scored_records"] == 3
     assert nov["records"][0]["generation_method"] != "speculative"
 
-    cohorts = mgr.compare_cohorts(baseline_cohort="speculative", seeds={200}, cold_only=True)
+    cohorts = mgr.compare_cohorts(
+        baseline_cohort="speculative", seeds={200}, cold_only=True
+    )
     assert cohorts["baseline_cohort"] == "speculative"
     assert "evidence_based_vs_speculative" in cohorts["comparisons_vs_baseline"]
 
 
 def test_manager_run_full_report():
     mgr = _build_manager()
-    report = mgr.run_full_report(seeds=[200], cold_only=True, baseline_method="speculative")
+    report = mgr.run_full_report(
+        seeds=[200], cold_only=True, baseline_method="speculative"
+    )
 
     assert report["filters"] == {
         "seeds": [200],
@@ -191,5 +213,11 @@ def test_manager_run_full_report():
     assert "diversity" in report
     assert "novelty" in report
     assert "evolution" in report
-    assert report["cohorts"]["cohorts"]["evidence_based"]["provenance"]["total_signals"] == 1
-    assert report["cohorts"]["cohorts"]["evidence_based"]["scenarios"]["scenario_count"] == 1
+    assert (
+        report["cohorts"]["cohorts"]["evidence_based"]["provenance"]["total_signals"]
+        == 1
+    )
+    assert (
+        report["cohorts"]["cohorts"]["evidence_based"]["scenarios"]["scenario_count"]
+        == 1
+    )

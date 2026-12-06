@@ -15,7 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from signal_intelligence.connectors.credibility import count_corroboration_by_group, tag_signal_credibility
+from signal_intelligence.connectors.credibility import (
+    count_corroboration_by_group,
+    tag_signal_credibility,
+)
 from signal_intelligence.connectors.source_registry import SourceRegistry
 from signal_intelligence.signal_classifier import SignalClassifier
 
@@ -47,12 +50,14 @@ def backfill_signals(db_path: Path, *, apply: bool = False) -> dict[str, Any]:
         rec = dict(row)
         src = str(rec.get("source_name") or "unknown").lower()
         meta = json.loads(rec.get("metadata_json") or "{}")
-        cls_res = classifier.classify_signal({
-            "title": rec.get("title") or "",
-            "content": rec.get("content") or rec.get("description") or "",
-            "source": src,
-            "signal_type": rec.get("signal_type") or "",
-        })
+        cls_res = classifier.classify_signal(
+            {
+                "title": rec.get("title") or "",
+                "content": rec.get("content") or rec.get("description") or "",
+                "source": src,
+                "signal_type": rec.get("signal_type") or "",
+            }
+        )
         if cls_res.classification == classifier.FALLBACK_CATEGORY:
             unclassified_count += 1
 
@@ -91,7 +96,12 @@ def backfill_signals(db_path: Path, *, apply: bool = False) -> dict[str, Any]:
                 if has_review_col:
                     conn.execute(
                         "UPDATE signals SET classification = ?, metadata_json = ?, review_status_at_collection = ? WHERE id = ?",
-                        (cls_res.classification, new_meta_json, review_status, rec["id"]),
+                        (
+                            cls_res.classification,
+                            new_meta_json,
+                            review_status,
+                            rec["id"],
+                        ),
                     )
                 else:
                     conn.execute(
@@ -123,9 +133,16 @@ def backfill_signals(db_path: Path, *, apply: bool = False) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Backfill legacy signals with 15-category taxonomy and corroboration metadata.")
+    parser = argparse.ArgumentParser(
+        description="Backfill legacy signals with 15-category taxonomy and corroboration metadata."
+    )
     parser.add_argument("--db-path", default="data/oasios.db")
-    parser.add_argument("--apply", action="store_true", default=False, help="Apply changes (default is --dry-run).")
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        default=False,
+        help="Apply changes (default is --dry-run).",
+    )
     args = parser.parse_args()
     print(json.dumps(backfill_signals(Path(args.db_path), apply=args.apply), indent=2))
 

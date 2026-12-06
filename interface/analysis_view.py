@@ -8,7 +8,10 @@ from typing import Any, Optional
 from analysis.archetype_analysis import analyze_archetypes
 from analysis.evidence_sensitivity import run_evidence_sensitivity_study
 from interface import ServiceContext
-from parameter_engine.evidence_generator import _CLASSIFICATION_DELTAS, _UNIT_FLOAT_PATHS
+from parameter_engine.evidence_generator import (
+    _CLASSIFICATION_DELTAS,
+    _UNIT_FLOAT_PATHS,
+)
 
 
 def _unwrap_params(raw: Any) -> dict[str, Any]:
@@ -17,7 +20,11 @@ def _unwrap_params(raw: Any) -> dict[str, Any]:
             raw = json.loads(raw)
         except Exception:
             return {}
-    if isinstance(raw, dict) and isinstance(raw.get("parameters"), dict) and "ai_capability_progression" not in raw:
+    if (
+        isinstance(raw, dict)
+        and isinstance(raw.get("parameters"), dict)
+        and "ai_capability_progression" not in raw
+    ):
         return raw["parameters"]
     return raw if isinstance(raw, dict) else {}
 
@@ -99,7 +106,9 @@ def build_provenance_sankey_data(
             continue
 
         exp_name = (experiments.get(exp_id) or {}).get("name") or exp_id[:8]
-        ps_node = _get_node(f"ps:{ps_id}", f"PSet: {exp_name} ({ps_id[:6]})", "parameter_set")
+        ps_node = _get_node(
+            f"ps:{ps_id}", f"PSet: {exp_name} ({ps_id[:6]})", "parameter_set"
+        )
 
         total_weight = 0.0
         for raw_sig in linked_signals:
@@ -175,25 +184,41 @@ def build_sensitivity_tornado_data(
         baseline_label = f"Speculative mean (n={len(spec_rows)})"
     else:
         base_pair = next(
-            ((e, p, f) for e, p, f in ev_rows if str(e.get("name", "")).startswith("ablate_cold_base")),
+            (
+                (e, p, f)
+                for e, p, f in ev_rows
+                if str(e.get("name", "")).startswith("ablate_cold_base")
+            ),
             ev_rows[0],
         )
         baseline_flat = base_pair[2]
         baseline_label = str(base_pair[0].get("name") or base_pair[0].get("id"))
 
     available_exps = [
-        {"id": str(e.get("id")), "name": str(e.get("name") or e.get("id")), "seed": p.get("random_seed")}
+        {
+            "id": str(e.get("id")),
+            "name": str(e.get("name") or e.get("id")),
+            "seed": p.get("random_seed"),
+        }
         for e, p, _ in ev_rows
     ]
 
     selected_id = target_experiment_id or (
         next(
-            (str(e.get("id")) for e, _, _ in ev_rows if str(e.get("name", "")).startswith("ablate_cold_") and not str(e.get("name", "")).startswith("ablate_cold_base")),
+            (
+                str(e.get("id"))
+                for e, _, _ in ev_rows
+                if str(e.get("name", "")).startswith("ablate_cold_")
+                and not str(e.get("name", "")).startswith("ablate_cold_base")
+            ),
             str(ev_rows[-1][0].get("id")),
         )
     )
 
-    target_pair = next(((e, p, f) for e, p, f in ev_rows if str(e.get("id")) == selected_id), ev_rows[0])
+    target_pair = next(
+        ((e, p, f) for e, p, f in ev_rows if str(e.get("id")) == selected_id),
+        ev_rows[0],
+    )
     target_flat = target_pair[2]
 
     deltas: list[dict[str, Any]] = []
@@ -238,7 +263,11 @@ def build_signal_parameter_matrix_data(ctx: ServiceContext) -> dict[str, Any]:
 
         # Average observed influence_weight from parameter_set_signals if linked, else relevance*confidence
         psets = ctx.signals.get_parameter_sets(sig_id)
-        weights = [float(dict(p).get("influence_weight")) for p in psets if dict(p).get("influence_weight") is not None]
+        weights = [
+            float(dict(p).get("influence_weight"))
+            for p in psets
+            if dict(p).get("influence_weight") is not None
+        ]
         if weights:
             sig_weight = sum(weights) / len(weights)
         else:
@@ -276,11 +305,15 @@ def _render_signal_scenario_links(st: Any, ctx: ServiceContext) -> None:
         go = None
 
     st.subheader("Signal → Scenario Links")
-    st.caption("Traces how collected signals flow into parameter sets and scenarios, and checks whether signal filters shift parameters.")
+    st.caption(
+        "Traces how collected signals flow into parameter sets and scenarios, and checks whether signal filters shift parameters."
+    )
 
     # 1. Provenance Sankey
     st.markdown("**1. Provenance Sankey (Signals → Parameter Sets → Scenarios)**")
-    st.caption("Maps Signal → Parameter Set → Scenario links with widths scaled by influence_weight, making provenance narrowing (e.g., 4 → 2 → 1) visible.")
+    st.caption(
+        "Maps Signal → Parameter Set → Scenario links with widths scaled by influence_weight, making provenance narrowing (e.g., 4 → 2 → 1) visible."
+    )
     sankey = build_provenance_sankey_data(ctx)
     if sankey["links"]:
         if go is not None:
@@ -293,10 +326,10 @@ def _render_signal_scenario_links(st: Any, ctx: ServiceContext) -> None:
                             label=[n["label"] for n in sankey["nodes"]],
                         ),
                         link=dict(
-                            source=[l["source"] for l in sankey["links"]],
-                            target=[l["target"] for l in sankey["links"]],
-                            value=[l["value"] for l in sankey["links"]],
-                            label=[l["label"] for l in sankey["links"]],
+                            source=[link["source"] for link in sankey["links"]],
+                            target=[link["target"] for link in sankey["links"]],
+                            value=[link["value"] for link in sankey["links"]],
+                            label=[link["label"] for link in sankey["links"]],
                         ),
                     )
                 ]
@@ -310,7 +343,9 @@ def _render_signal_scenario_links(st: Any, ctx: ServiceContext) -> None:
 
     # 2. Sensitivity (Tornado) Chart
     st.markdown("**2. Parameter Sensitivity (Tornado) Chart**")
-    st.caption("Plots per-parameter shifts against a no-signal or baseline run; all-zero bars indicate signal filtering changed provenance without shifting parameters.")
+    st.caption(
+        "Plots per-parameter shifts against a no-signal or baseline run; all-zero bars indicate signal filtering changed provenance without shifting parameters."
+    )
     t_col1, t_col2 = st.columns(2)
     with t_col1:
         baseline_mode = st.selectbox(
@@ -326,7 +361,11 @@ def _render_signal_scenario_links(st: Any, ctx: ServiceContext) -> None:
                 "Target evidence_based run",
                 exp_ids,
                 format_func=lambda eid: next(
-                    (f"{e['name']} (seed={e['seed']})" for e in tornado_preview["experiments"] if e["id"] == eid),
+                    (
+                        f"{e['name']} (seed={e['seed']})"
+                        for e in tornado_preview["experiments"]
+                        if e["id"] == eid
+                    ),
                     eid,
                 ),
                 key="tornado_target_exp",
@@ -348,16 +387,22 @@ def _render_signal_scenario_links(st: Any, ctx: ServiceContext) -> None:
                     orientation="h",
                     hover_data=["baseline", "target"],
                 )
-                fig.update_layout(margin=dict(t=10, b=10), yaxis={"categoryorder": "total ascending"})
+                fig.update_layout(
+                    margin=dict(t=10, b=10), yaxis={"categoryorder": "total ascending"}
+                )
                 st.plotly_chart(fig, width="stretch")
             else:
                 st.bar_chart({d["parameter"]: d["delta"] for d in tornado["deltas"]})
     else:
-        st.info("No evidence_based parameter sets available for sensitivity comparison.")
+        st.info(
+            "No evidence_based parameter sets available for sensitivity comparison."
+        )
 
     # 3. Signal x Parameter Influence Matrix
     st.markdown("**3. Signal × Parameter Influence Matrix**")
-    st.caption("Heatmap of effective weight (influence_weight × classification delta) by signal and parameter field, highlighting dead signals with zero weight.")
+    st.caption(
+        "Heatmap of effective weight (influence_weight × classification delta) by signal and parameter field, highlighting dead signals with zero weight."
+    )
     mat = build_signal_parameter_matrix_data(ctx)
     if mat["signal_labels"]:
         if mat["dead_signals"]:
@@ -373,7 +418,9 @@ def _render_signal_scenario_links(st: Any, ctx: ServiceContext) -> None:
                 aspect="auto",
                 labels=dict(x="Parameter Field", y="Signal", color="Effective Weight"),
             )
-            fig.update_layout(margin=dict(t=10, b=10), height=max(320, 26 * len(mat["signal_labels"])))
+            fig.update_layout(
+                margin=dict(t=10, b=10), height=max(320, 26 * len(mat["signal_labels"]))
+            )
             st.plotly_chart(fig, width="stretch")
         else:
             st.dataframe(mat["matrix"], width="stretch")
@@ -391,7 +438,9 @@ def render(ctx: ServiceContext) -> None:
         px = None
 
     st.header("Comparative & Statistical Analysis")
-    st.caption("Read-only comparisons of parameter distributions, diversity, novelty, and signal-to-scenario provenance across cohorts.")
+    st.caption(
+        "Read-only comparisons of parameter distributions, diversity, novelty, and signal-to-scenario provenance across cohorts."
+    )
 
     baseline_method = st.selectbox(
         "Baseline cohort (reference for Cohort Summary & Parameter Deltas)",
@@ -410,12 +459,16 @@ def render(ctx: ServiceContext) -> None:
     m1, m2, m3 = st.columns(3)
     m1.metric("Analyzed Parameter Sets", diversity.get("total_record_count") or 0)
     m2.metric("Novelty Scored", novelty.get("total_scored_records") or 0)
-    m3.metric("Evolution Runs", (evolution.get("aggregate") or {}).get("run_count") or 0)
+    m3.metric(
+        "Evolution Runs", (evolution.get("aggregate") or {}).get("run_count") or 0
+    )
 
     cohort_map = cohorts.get("cohorts") or {}
     if cohort_map:
         st.subheader(f"Cohort Summary (Baseline: {baseline_method})")
-        st.caption("Aggregates experiment, parameter-set, and scenario counts for each generation method cohort relative to the selected baseline.")
+        st.caption(
+            "Aggregates experiment, parameter-set, and scenario counts for each generation method cohort relative to the selected baseline."
+        )
         summary_rows = [
             {
                 "cohort": cname,
@@ -431,10 +484,14 @@ def render(ctx: ServiceContext) -> None:
     comparisons = cohorts.get("comparisons_vs_baseline") or {}
     if comparisons:
         st.subheader(f"Numeric Parameter Deltas vs. {baseline_method}")
-        st.caption(f"Compares mean numeric parameter values of every other cohort against the `{baseline_method}` baseline.")
+        st.caption(
+            f"Compares mean numeric parameter values of every other cohort against the `{baseline_method}` baseline."
+        )
         chart_rows: list[dict[str, Any]] = []
         for comp_name, comp_data in comparisons.items():
-            num_deltas = ((comp_data.get("parameter_deltas") or {}).get("numeric_deltas") or {})
+            num_deltas = (comp_data.get("parameter_deltas") or {}).get(
+                "numeric_deltas"
+            ) or {}
             if not num_deltas:
                 continue
             for param_name, vals in sorted(num_deltas.items()):
@@ -457,11 +514,16 @@ def render(ctx: ServiceContext) -> None:
                 orientation="h",
                 hover_data=["baseline", "target"],
             )
-            fig.update_layout(margin=dict(t=10, b=10), height=max(360, 22 * len({r["parameter"] for r in chart_rows})))
+            fig.update_layout(
+                margin=dict(t=10, b=10),
+                height=max(360, 22 * len({r["parameter"] for r in chart_rows})),
+            )
             st.plotly_chart(fig, width="stretch")
 
         for comp_name, comp_data in comparisons.items():
-            num_deltas = ((comp_data.get("parameter_deltas") or {}).get("numeric_deltas") or {})
+            num_deltas = (comp_data.get("parameter_deltas") or {}).get(
+                "numeric_deltas"
+            ) or {}
             if not num_deltas:
                 continue
             with st.expander(comp_name, expanded=False):
@@ -482,9 +544,10 @@ def render(ctx: ServiceContext) -> None:
     top_novelty = novelty.get("top_novel") or []
     if top_novelty:
         st.subheader("Top Novel Parameter Configurations")
-        st.caption("Ranks parameter configurations with the highest pairwise distance from the rest of the corpus.")
+        st.caption(
+            "Ranks parameter configurations with the highest pairwise distance from the rest of the corpus."
+        )
         st.dataframe(top_novelty[:10], width="stretch")
-
 
     archetypes = data.get("archetypes") or {}
     st.subheader("Scenario Archetypes & Possibility-Space Coverage")
@@ -512,7 +575,10 @@ def render(ctx: ServiceContext) -> None:
     if archetypes.get("archetypes"):
         st.dataframe(archetypes["archetypes"], width="stretch")
     if cov.get("empty_regions"):
-        with st.expander(f"Underexplored / Empty Regions ({len(cov['empty_regions'])})", expanded=False):
+        with st.expander(
+            f"Underexplored / Empty Regions ({len(cov['empty_regions'])})",
+            expanded=False,
+        ):
             st.dataframe(cov["empty_regions"], width="stretch")
 
     sens = data.get("evidence_sensitivity") or {}
@@ -540,5 +606,21 @@ def render(ctx: ServiceContext) -> None:
             st.plotly_chart(fig_t, width="stretch")
         st.dataframe(top_tornado, width="stretch")
     if sens.get("dead_signals"):
-        with st.expander(f"Identified Dead Signals ({len(sens['dead_signals'])})", expanded=False):
+        with st.expander(
+            f"Identified Dead Signals ({len(sens['dead_signals'])})", expanded=False
+        ):
             st.dataframe(sens["dead_signals"], width="stretch")
+
+    st.subheader("Epistemic Claim Registry Audit")
+    try:
+        from analysis.claim_registry import evaluate_claim_registry
+
+        claim_rep = evaluate_claim_registry(db_path=ctx.db_path)
+        st.caption(
+            f"Pinned target scenarios: `{claim_rep['pinned_target_scenarios']}` | "
+            f"Unpinned latest: `{claim_rep['unpinned_latest_scenarios']}` | "
+            f"Reviewed signals: `{claim_rep['reviewed_signals']}`"
+        )
+        st.dataframe(claim_rep["claims"], width="stretch")
+    except Exception as exc:
+        st.info(f"Claim registry unavailable: {exc}")

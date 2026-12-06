@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Optional
 
-from signal_intelligence.connectors.credibility import tag_signal_credibility, to_raw_item
+from signal_intelligence.connectors.credibility import (
+    tag_signal_credibility,
+    to_raw_item,
+)
 from signal_intelligence.connectors.safe_base import SafeRegistryConnector
 from signal_intelligence.scraper import RawCollectedItem
 
@@ -26,17 +29,34 @@ class _JSONSearchConnector(SafeRegistryConnector):
         limit = max(1, min(50, int(max_items or self.max_items)))
         url = self._build_url(self.api_url, {self.query_param: q})
         payload = self.fetch_json(url)
-        rows = payload.get(self.results_key, []) if isinstance(payload, dict) else (payload if isinstance(payload, list) else [])
+        rows = (
+            payload.get(self.results_key, [])
+            if isinstance(payload, dict)
+            else (payload if isinstance(payload, list) else [])
+        )
 
         items: list[RawCollectedItem] = []
         for row in rows[:limit]:
             if not isinstance(row, dict):
                 continue
-            title = self.clean_text(str(row.get("title") or row.get("name") or row.get("id") or ""), max_length=300)
+            title = self.clean_text(
+                str(row.get("title") or row.get("name") or row.get("id") or ""),
+                max_length=300,
+            )
             if not title:
                 continue
-            summary = self.clean_text(str(row.get("summary") or row.get("abstract") or row.get("description") or title), max_length=1200)
-            doc_url = str(row.get("url") or row.get("html_url") or row.get("link") or self.api_url)
+            summary = self.clean_text(
+                str(
+                    row.get("summary")
+                    or row.get("abstract")
+                    or row.get("description")
+                    or title
+                ),
+                max_length=1200,
+            )
+            doc_url = str(
+                row.get("url") or row.get("html_url") or row.get("link") or self.api_url
+            )
             tagged = tag_signal_credibility(
                 {
                     "title": title,

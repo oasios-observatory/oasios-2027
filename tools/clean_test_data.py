@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import argparse
 import shutil
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-import sys
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
@@ -80,7 +80,14 @@ def clean_smoke_test_data(
             "db_path": str(db_path),
             "mode": "apply" if apply else "dry_run",
             "smoke_test_signals_found": len(smoke_ids),
-            "smoke_test_signals": [{"id": str(r["id"]), "title": str(r["title"] or ""), "source_name": str(r["source_name"] or "")} for r in smoke_rows],
+            "smoke_test_signals": [
+                {
+                    "id": str(r["id"]),
+                    "title": str(r["title"] or ""),
+                    "source_name": str(r["source_name"] or ""),
+                }
+                for r in smoke_rows
+            ],
             "parameter_sets_to_exclude": len(linked_pset_ids),
             "excluded_parameter_set_ids": sorted(linked_pset_ids),
             "scenarios_to_exclude": len(linked_scen_ids),
@@ -135,13 +142,23 @@ def clean_smoke_test_data(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Clean smoke_test signals and exclude linked artifacts.")
-    parser.add_argument("--db-path", default="data/oasios.db", help="Path to SQLite database.")
-    parser.add_argument("--apply", action="store_true", default=False, help="Apply mutations (default is --dry-run).")
+    parser = argparse.ArgumentParser(
+        description="Clean smoke_test signals and exclude linked artifacts."
+    )
+    parser.add_argument(
+        "--db-path", default="data/oasios.db", help="Path to SQLite database."
+    )
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        default=False,
+        help="Apply mutations (default is --dry-run).",
+    )
     args = parser.parse_args()
 
     res = clean_smoke_test_data(Path(args.db_path), apply=args.apply)
     import json
+
     print(json.dumps(res, indent=2))
     return 0
 

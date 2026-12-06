@@ -30,6 +30,7 @@ def load_scenarios_list(
         scenarios = ctx.scenarios.get_all()
 
     from parameter_engine.parameter_mapper import ParameterMapper
+
     _mapper = ParameterMapper()
     pset_cache = {str(p["id"]): p for p in ctx.parameters.get_all()}
 
@@ -37,7 +38,11 @@ def load_scenarios_list(
     for sc in scenarios:
         if sc.get("excluded"):
             continue
-        if method_filter and method_filter != "all" and sc.get("generation_method") != method_filter:
+        if (
+            method_filter
+            and method_filter != "all"
+            and sc.get("generation_method") != method_filter
+        ):
             continue
         sc_status = sc.get("status") or sc.get("validation_status") or "draft"
         if status_filter and status_filter != "all" and sc_status != status_filter:
@@ -45,27 +50,47 @@ def load_scenarios_list(
 
         assembled = (sc.get("assembled_data") or {}).get("scenario") or {}
         structured = sc.get("structured_data") or {}
-        pset_params = (pset_cache.get(str(sc.get("parameter_set_id") or "")) or {}).get("parameters") or {}
-        horizon = assembled.get("target_horizon_years") or structured.get("target_horizon_years")
-        emergence = assembled.get("emergence_profile") or structured.get("emergence_profile") or {}
+        pset_params = (pset_cache.get(str(sc.get("parameter_set_id") or "")) or {}).get(
+            "parameters"
+        ) or {}
+        horizon = assembled.get("target_horizon_years") or structured.get(
+            "target_horizon_years"
+        )
+        emergence = (
+            assembled.get("emergence_profile")
+            or structured.get("emergence_profile")
+            or {}
+        )
         takeoff_speed = emergence.get("takeoff_speed")
-        if (horizon is None or takeoff_speed is None) and isinstance(pset_params, dict) and pset_params:
+        if (
+            (horizon is None or takeoff_speed is None)
+            and isinstance(pset_params, dict)
+            and pset_params
+        ):
             try:
                 spec = _mapper.map_to_scenario_specification(parameters=pset_params)
                 if horizon is None:
                     horizon = spec.get("target_horizon_years")
                 if takeoff_speed is None:
-                    takeoff_speed = (spec.get("emergence_profile") or {}).get("takeoff_speed")
+                    takeoff_speed = (spec.get("emergence_profile") or {}).get(
+                        "takeoff_speed"
+                    )
             except Exception:
                 pass
         if horizon is None and isinstance(pset_params, dict):
-            horizon = (pset_params.get("ai_capability_progression") or {}).get("horizon_years")
+            horizon = (pset_params.get("ai_capability_progression") or {}).get(
+                "horizon_years"
+            )
         narrative_text = sc.get("narrative") or ""
         linked_signals = len(ctx.scenarios.get_signals(str(sc["id"])))
 
         if seed_filter is not None and sc.get("random_seed") != seed_filter:
             continue
-        if takeoff_filter and takeoff_filter != "all" and (takeoff_speed or "unknown") != takeoff_filter:
+        if (
+            takeoff_filter
+            and takeoff_filter != "all"
+            and (takeoff_speed or "unknown") != takeoff_filter
+        ):
             continue
         if min_horizon is not None and (horizon is None or int(horizon) < min_horizon):
             continue
@@ -109,7 +134,9 @@ def load_scenarios_list(
     return rows
 
 
-def load_scenario_detail(ctx: ServiceContext, scenario_id: str) -> Optional[dict[str, Any]]:
+def load_scenario_detail(
+    ctx: ServiceContext, scenario_id: str
+) -> Optional[dict[str, Any]]:
     """Load full scenario payload, linked signals, and validation history."""
     sc = ctx.scenarios.get_by_id(scenario_id)
     if sc is None:
@@ -174,7 +201,9 @@ def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
     c1, c2 = st.columns(2)
     with c1:
         st.subheader("1. Validation Status by Method")
-        st.caption("Shows how many scenarios passed, failed, or remain pending validation across each generation method.")
+        st.caption(
+            "Shows how many scenarios passed, failed, or remain pending validation across each generation method."
+        )
         status_rows = viz["status_by_method"]
         if status_rows:
             if px is not None:
@@ -198,7 +227,9 @@ def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
 
     with c2:
         st.subheader("2. Target Horizon (Years) by Method")
-        st.caption("Compares projected ASI emergence timelines (in years) across speculative, evidence-based, and genetic runs.")
+        st.caption(
+            "Compares projected ASI emergence timelines (in years) across speculative, evidence-based, and genetic runs."
+        )
         horizon_rows = viz["horizon_distribution"]
         if horizon_rows:
             if px is not None:
@@ -220,7 +251,9 @@ def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
             st.info("No target horizon metadata available.")
 
     st.subheader("3. Narrative Depth vs. Linked Signals")
-    st.caption("Plots narrative length against linked weak-signal count to check whether evidence grounding changes output detail.")
+    st.caption(
+        "Plots narrative length against linked weak-signal count to check whether evidence grounding changes output detail."
+    )
     depth_rows = viz["depth_vs_signals"]
     if depth_rows:
         if px is not None:
@@ -272,18 +305,56 @@ def render(ctx: ServiceContext) -> None:
     with st.expander("More Search Parameters", expanded=False):
         f1, f2, f3 = st.columns(3)
         with f1:
-            search_text = st.text_input("Keyword / Title / ID", value="", key="sc_search_text")
+            search_text = st.text_input(
+                "Keyword / Title / ID", value="", key="sc_search_text"
+            )
             takeoff_filter = st.selectbox(
                 "Takeoff speed",
-                ["all", "acute_days", "hard_months", "moderate_years", "soft_multi_decade", "unknown"],
+                [
+                    "all",
+                    "acute_days",
+                    "hard_months",
+                    "moderate_years",
+                    "soft_multi_decade",
+                    "unknown",
+                ],
                 key="sc_takeoff_filter",
             )
         with f2:
-            min_horizon = int(st.number_input("Min horizon (years)", min_value=0, max_value=50, value=0, step=1, key="sc_min_h"))
-            max_horizon = int(st.number_input("Max horizon (years)", min_value=1, max_value=50, value=50, step=1, key="sc_max_h"))
+            min_horizon = int(
+                st.number_input(
+                    "Min horizon (years)",
+                    min_value=0,
+                    max_value=50,
+                    value=0,
+                    step=1,
+                    key="sc_min_h",
+                )
+            )
+            max_horizon = int(
+                st.number_input(
+                    "Max horizon (years)",
+                    min_value=1,
+                    max_value=50,
+                    value=50,
+                    step=1,
+                    key="sc_max_h",
+                )
+            )
         with f3:
-            min_signals = int(st.number_input("Min linked signals", min_value=0, max_value=50, value=0, step=1, key="sc_min_sig"))
-            seed_raw = st.text_input("Random seed (optional)", value="", key="sc_seed_filter")
+            min_signals = int(
+                st.number_input(
+                    "Min linked signals",
+                    min_value=0,
+                    max_value=50,
+                    value=0,
+                    step=1,
+                    key="sc_min_sig",
+                )
+            )
+            seed_raw = st.text_input(
+                "Random seed (optional)", value="", key="sc_seed_filter"
+            )
             seed_filter = int(seed_raw.strip()) if seed_raw.strip().isdigit() else None
 
     rows = load_scenarios_list(
@@ -313,7 +384,11 @@ def render(ctx: ServiceContext) -> None:
         "Inspect scenario",
         [r["id"] for r in rows],
         format_func=lambda sid: next(
-            (f"{r['title']} ({r['validation_status']})" for r in rows if r["id"] == sid),
+            (
+                f"{r['title']} ({r['validation_status']})"
+                for r in rows
+                if r["id"] == sid
+            ),
             sid,
         ),
     )

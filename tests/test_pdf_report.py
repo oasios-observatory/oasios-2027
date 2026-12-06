@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
@@ -10,8 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from analysis.pdf_report import REPORT_SECTIONS, generate_pdf_report
 import main as oasios_main
+from analysis.pdf_report import REPORT_SECTIONS, generate_pdf_report
 
 
 def test_generate_single_section_and_full_pdf_reports(tmp_path):
@@ -21,7 +20,9 @@ def test_generate_single_section_and_full_pdf_reports(tmp_path):
     # 1. Single-page PDFs for each section
     for sec in ("scenarios", "signals"):
         out_pdf = tmp_path / f"{sec}.pdf"
-        res = generate_pdf_report(out_pdf, db_path=fixture_db, sections=[sec], allow_dirty=True)
+        res = generate_pdf_report(
+            out_pdf, db_path=fixture_db, sections=[sec], allow_dirty=True
+        )
         assert res.exists()
         raw = res.read_bytes()
         assert raw.startswith(b"%PDF-")
@@ -29,16 +30,18 @@ def test_generate_single_section_and_full_pdf_reports(tmp_path):
 
     # 2. Full Observatory PDF via main.py CLI
     full_pdf = tmp_path / "full_report.pdf"
-    rc = oasios_main.main([
-        "report",
-        "--section",
-        "full",
-        "--output",
-        str(full_pdf),
-        "--db-path",
-        str(fixture_db),
-        "--allow-dirty",
-    ])
+    rc = oasios_main.main(
+        [
+            "report",
+            "--section",
+            "full",
+            "--output",
+            str(full_pdf),
+            "--db-path",
+            str(fixture_db),
+            "--allow-dirty",
+        ]
+    )
     assert rc == 0
     assert full_pdf.exists()
     raw_full = full_pdf.read_bytes()
@@ -51,8 +54,6 @@ def test_generate_filtered_scenarios_10_and_signals_100_reports(tmp_path):
     from analysis.pdf_report import (
         filter_scenarios_for_report,
         filter_signals_for_report,
-        generate_scenarios_report,
-        generate_signals_report,
     )
     from core.config_manager import ConfigManager
     from interface import open_services
@@ -61,8 +62,12 @@ def test_generate_filtered_scenarios_10_and_signals_100_reports(tmp_path):
     db_path = tmp_path / "detail_reports.db"
     ctx = open_services(db_path=db_path, with_ollama=False)
     try:
-        gen = SpeculativeParameterGenerator(config=ConfigManager(load_environment=False))
-        exp = ctx.experiment_manager.create_experiment(name="Detail Report Exp", generation_method="speculative", random_seed=1)
+        gen = SpeculativeParameterGenerator(
+            config=ConfigManager(load_environment=False)
+        )
+        exp = ctx.experiment_manager.create_experiment(
+            name="Detail Report Exp", generation_method="speculative", random_seed=1
+        )
         sig_link = ctx.signals.create(
             title="Linked Evidence Signal",
             source_name="arxiv",
@@ -74,7 +79,12 @@ def test_generate_filtered_scenarios_10_and_signals_100_reports(tmp_path):
         for i in range(15):
             params = gen.generate_parameters(10 + i)
             params["ai_capability_progression"]["horizon_years"] = 5 + i
-            pset = ctx.parameters.create(experiment_id=exp["id"], generation_method="speculative", parameters=params, random_seed=10 + i)
+            pset = ctx.parameters.create(
+                experiment_id=exp["id"],
+                generation_method="speculative",
+                parameters=params,
+                random_seed=10 + i,
+            )
             sc_row = ctx.scenarios.create(
                 experiment_id=exp["id"],
                 parameter_set_id=pset["id"],
@@ -94,13 +104,19 @@ def test_generate_filtered_scenarios_10_and_signals_100_reports(tmp_path):
                 random_seed=10 + i,
             )
             if i in (0, 14):
-                ctx.scenarios.add_signal(sc_row["id"], sig_link["id"], relationship_description="Drives catalyst")
+                ctx.scenarios.add_signal(
+                    sc_row["id"],
+                    sig_link["id"],
+                    relationship_description="Drives catalyst",
+                )
 
         for i in range(120):
             ctx.signals.create(
                 title=f"Signal #{i} capability",
                 source_name="arxiv" if i % 2 == 0 else "openalex",
-                classification="capability_scaling" if i % 3 == 0 else "governance_and_policy",
+                classification=(
+                    "capability_scaling" if i % 3 == 0 else "governance_and_policy"
+                ),
                 relevance_score=0.9 if i < 105 else 0.2,
                 classification_confidence=0.85,
                 collection_date="2026-12-05",
@@ -115,7 +131,9 @@ def test_generate_filtered_scenarios_10_and_signals_100_reports(tmp_path):
         assert sc_default[0]["created_at"]
         assert sc_default[0]["model_name"] == "Gemma3:4b"
         assert any(len(s["linked_signals"]) == 1 for s in sc_default)
-        sc_filtered = filter_scenarios_for_report(ctx, limit=10, min_horizon=15, max_horizon=19)
+        sc_filtered = filter_scenarios_for_report(
+            ctx, limit=10, min_horizon=15, max_horizon=19
+        )
         assert len(sc_filtered) == 5
 
         sig_default = filter_signals_for_report(ctx, limit=100)
@@ -128,21 +146,47 @@ def test_generate_filtered_scenarios_10_and_signals_100_reports(tmp_path):
             min_relevance=0.5,
         )
         assert len(sig_filtered) > 0
-        assert all(s["classification"] == "capability_scaling" and s["source_name"] == "arxiv" for s in sig_filtered)
+        assert all(
+            s["classification"] == "capability_scaling" and s["source_name"] == "arxiv"
+            for s in sig_filtered
+        )
     finally:
         ctx.close()
 
     sc_pdf = tmp_path / "scenarios_10.pdf"
-    rc1 = oasios_main.main([
-        "report", "--section", "scenarios_detail", "--db-path", str(db_path),
-        "--min-horizon", "8", "--max-horizon", "18", "--output", str(sc_pdf), "--allow-dirty",
-    ])
+    rc1 = oasios_main.main(
+        [
+            "report",
+            "--section",
+            "scenarios_detail",
+            "--db-path",
+            str(db_path),
+            "--min-horizon",
+            "8",
+            "--max-horizon",
+            "18",
+            "--output",
+            str(sc_pdf),
+            "--allow-dirty",
+        ]
+    )
     assert rc1 == 0 and sc_pdf.exists() and sc_pdf.read_bytes().startswith(b"%PDF-")
 
     sig_pdf = tmp_path / "signals_100.pdf"
-    rc2 = oasios_main.main([
-        "report", "--section", "signals_detail", "--db-path", str(db_path),
-        "--classification", "capability_scaling", "--min-relevance", "0.5",
-        "--output", str(sig_pdf), "--allow-dirty",
-    ])
+    rc2 = oasios_main.main(
+        [
+            "report",
+            "--section",
+            "signals_detail",
+            "--db-path",
+            str(db_path),
+            "--classification",
+            "capability_scaling",
+            "--min-relevance",
+            "0.5",
+            "--output",
+            str(sig_pdf),
+            "--allow-dirty",
+        ]
+    )
     assert rc2 == 0 and sig_pdf.exists() and sig_pdf.read_bytes().startswith(b"%PDF-")

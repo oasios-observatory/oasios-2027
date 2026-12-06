@@ -57,12 +57,10 @@ def write_ai_context(
         "",
         f"- Python modules: {stats.get('python_file_count', 0)}",
         f"- Classes: {stats.get('class_count', 0)}",
-        f"- Functions and methods: "
-        f"{stats.get('total_function_definitions', 0)}",
+        f"- Functions and methods: " f"{stats.get('total_function_definitions', 0)}",
         f"- Stub functions: {stats.get('stub_function_count', 0)}",
         f"- Internal dependencies: {stats.get('dependency_count', 0)}",
-        f"- Circular dependencies: "
-        f"{stats.get('circular_dependency_count', 0)}",
+        f"- Circular dependencies: " f"{stats.get('circular_dependency_count', 0)}",
         "",
         "## Implementation Overview",
         "",
@@ -88,34 +86,32 @@ def write_ai_context(
 
             statuses: dict[str, int] = defaultdict(int)
             for module in component_modules:
-                statuses[module.get(
-                    "implementation_status", "UNKNOWN"
-                )] += 1
+                statuses[module.get("implementation_status", "UNKNOWN")] += 1
 
-            lines.extend([
-                f"### `{component}/`",
-                "",
-                f"- Python modules: {len(component_modules)}",
-                "- Status distribution: "
-                + ", ".join(
-                    f"{status}: {count}"
-                    for status, count in sorted(statuses.items())
-                ),
-            ])
+            lines.extend(
+                [
+                    f"### `{component}/`",
+                    "",
+                    f"- Python modules: {len(component_modules)}",
+                    "- Status distribution: "
+                    + ", ".join(
+                        f"{status}: {count}"
+                        for status, count in sorted(statuses.items())
+                    ),
+                ]
+            )
 
             # Show a few representative module summaries.
             representatives = [
-                module for module in component_modules
-                if module.get("implementation_status")
-                in {"IMPLEMENTED", "PARTIAL"}
+                module
+                for module in component_modules
+                if module.get("implementation_status") in {"IMPLEMENTED", "PARTIAL"}
             ]
 
             for module in representatives[:3]:
                 summary = module.get("summary", "").strip()
                 if summary:
-                    lines.append(
-                        f"- `{module.get('path')}`: {summary}"
-                    )
+                    lines.append(f"- `{module.get('path')}`: {summary}")
 
             lines.append("")
 
@@ -123,10 +119,12 @@ def write_ai_context(
         lines.append("No Python components detected.")
         lines.append("")
 
-    lines.extend([
-        "## Architectural Warnings",
-        "",
-    ])
+    lines.extend(
+        [
+            "## Architectural Warnings",
+            "",
+        ]
+    )
 
     if cycles:
         lines.append(
@@ -137,43 +135,39 @@ def write_ai_context(
         lines.append("- No circular dependencies detected.")
 
     if impl.get("partial_files", 0):
-        lines.append(
-            f"- {impl['partial_files']} partially implemented module(s)."
-        )
+        lines.append(f"- {impl['partial_files']} partially implemented module(s).")
 
     if impl.get("documented_files", 0):
-        lines.append(
-            f"- {impl['documented_files']} documented-only module(s)."
-        )
+        lines.append(f"- {impl['documented_files']} documented-only module(s).")
 
     if impl.get("invalid_files", 0):
-        lines.append(
-            f"- {impl['invalid_files']} module(s) contain syntax errors."
-        )
+        lines.append(f"- {impl['invalid_files']} module(s) contain syntax errors.")
 
-    lines.extend([
-        "",
-        "## Additional Project Information",
-        "",
-        "- `PROJECT_STATUS.md`: implementation status, incomplete "
-        "components, dependencies and recent changes.",
-        "- `PROJECT_STATE.json`: compact machine-readable state "
-        "used for change detection.",
-        "- `PROJECT_INVENTORY.json`: optional complete technical "
-        "inventory, generated with `--full`.",
-        "",
-        "## Guidelines for AI Assistants",
-        "",
-        "- Read the actual source code before proposing modifications.",
-        "- Treat SCAFFOLD and EMPTY modules as unfinished.",
-        "- Check PARTIAL modules for placeholder methods.",
-        "- Do not assume DOCUMENTED modules contain executable code.",
-        "- Preserve existing architectural boundaries.",
-        "- Check PROJECT_STATUS.md for known implementation gaps "
-        "and dependency risks.",
-        "- Run relevant tests after making changes.",
-        "",
-    ])
+    lines.extend(
+        [
+            "",
+            "## Additional Project Information",
+            "",
+            "- `PROJECT_STATUS.md`: implementation status, incomplete "
+            "components, dependencies and recent changes.",
+            "- `PROJECT_STATE.json`: compact machine-readable state "
+            "used for change detection.",
+            "- `PROJECT_INVENTORY.json`: optional complete technical "
+            "inventory, generated with `--full`.",
+            "",
+            "## Guidelines for AI Assistants",
+            "",
+            "- Read the actual source code before proposing modifications.",
+            "- Treat SCAFFOLD and EMPTY modules as unfinished.",
+            "- Check PARTIAL modules for placeholder methods.",
+            "- Do not assume DOCUMENTED modules contain executable code.",
+            "- Preserve existing architectural boundaries.",
+            "- Check PROJECT_STATUS.md for known implementation gaps "
+            "and dependency risks.",
+            "- Run relevant tests after making changes.",
+            "",
+        ]
+    )
 
     path = output_dir / filename
     write_text(path, "\n".join(lines))

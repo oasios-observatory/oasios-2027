@@ -47,7 +47,6 @@ from database.repositories.signal_repository import (
     SignalRepository,
 )
 
-
 # ============================================================
 # FIXTURES
 # ============================================================
@@ -56,10 +55,7 @@ from database.repositories.signal_repository import (
 @pytest.fixture
 def schema_path() -> Path:
     """Resolve the authoritative project schema.sql path."""
-    path = (
-        Path(database_module.__file__).resolve().parent
-        / "schema.sql"
-    )
+    path = Path(database_module.__file__).resolve().parent / "schema.sql"
     if not path.exists():
         pytest.fail(f"Database schema not found: {path}")
     return path
@@ -278,10 +274,13 @@ class TestScenarioAndValidationIntegration:
         assert parameters.delete(parameter_set["id"]) is True
         assert scenarios.get_by_id(scenario["id"]) is None
         assert scenarios.get_validation_result(validation["id"]) is None
-        assert database.fetchone(
-            "SELECT 1 FROM validation_results WHERE id = ?",
-            (validation["id"],),
-        ) is None
+        assert (
+            database.fetchone(
+                "SELECT 1 FROM validation_results WHERE id = ?",
+                (validation["id"],),
+            )
+            is None
+        )
 
 
 # ============================================================
@@ -332,18 +331,24 @@ class TestSignalCrossRepositoryIntegration:
         )
 
         # Link signal to parameter set and scenario
-        assert params_repo.add_signal(
-            parameter_set_id=parameter_set["id"],
-            signal_id=signal["id"],
-            influence_description="Shifts compute distribution parameter.",
-            influence_weight=0.8,
-        ) is True
+        assert (
+            params_repo.add_signal(
+                parameter_set_id=parameter_set["id"],
+                signal_id=signal["id"],
+                influence_description="Shifts compute distribution parameter.",
+                influence_weight=0.8,
+            )
+            is True
+        )
 
-        assert scenarios_repo.add_signal(
-            scenario_id=scenario["id"],
-            signal_id=signal["id"],
-            relationship_description="Primary technological catalyst.",
-        ) is True
+        assert (
+            scenarios_repo.add_signal(
+                scenario_id=scenario["id"],
+                signal_id=signal["id"],
+                relationship_description="Primary technological catalyst.",
+            )
+            is True
+        )
 
         # Query from ParameterRepository and ScenarioRepository
         param_signals = params_repo.get_signals(parameter_set["id"])
@@ -472,10 +477,13 @@ class TestEvolutionaryCrossRepositoryIntegration:
             parameter_set_id=p0_b["id"],
             fitness={"novelty": 0.85, "consistency": 0.85, "total": 0.85},
         )
-        assert evo_repo.assign_ranks(
-            gen0["id"],
-            {ind0_b["id"]: 1, ind0_a["id"]: 2},
-        ) is True
+        assert (
+            evo_repo.assign_ranks(
+                gen0["id"],
+                {ind0_b["id"]: 1, ind0_a["id"]: 2},
+            )
+            is True
+        )
 
         best_gen0 = evo_repo.get_best_individuals(gen0["id"], limit=1)
         assert len(best_gen0) == 1
@@ -534,10 +542,10 @@ class TestEvolutionaryCrossRepositoryIntegration:
         assert preserved_child["parent_2_id"] == ind0_b["id"]
 
     def test_evolution_rejects_cross_experiment_parameter_set_and_parents(
-            self,
-            repositories: dict,
-            experiment: dict,
-            parameter_set: dict,
+        self,
+        repositories: dict,
+        experiment: dict,
+        parameter_set: dict,
     ) -> None:
         """EvolutionRepository must reject parameter sets or parents from another experiment."""
         exp_repo: ExperimentRepository = repositories["experiments"]
@@ -585,6 +593,7 @@ class TestEvolutionaryCrossRepositoryIntegration:
                 parent_1_id=other_ind["id"],
             )
         assert isinstance(exc_info.value.__cause__, ValueError)
+
 
 # ============================================================
 # 4. TRANSACTIONS & CONNECTION DURABILITY

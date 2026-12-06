@@ -5,7 +5,7 @@ ASI parameter configurations.
 """
 
 from genetic_algorithm.crossover import CrossoverError, ParameterCrossover
-from genetic_algorithm.evolution_manager import EvolutionManager, EvolutionError
+from genetic_algorithm.evolution_manager import EvolutionError, EvolutionManager
 from genetic_algorithm.fitness import FitnessEvaluator, FitnessWeights
 from genetic_algorithm.mutation import MutationError, ParameterMutation
 from genetic_algorithm.population import PopulationError, PopulationManager

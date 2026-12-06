@@ -79,7 +79,9 @@ def compute_numeric_spread(values: list[float]) -> dict[str, Any]:
     finite_vals = [
         float(v)
         for v in values
-        if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
+        if isinstance(v, (int, float))
+        and not isinstance(v, bool)
+        and math.isfinite(float(v))
     ]
     if not finite_vals:
         return {"count": 0, "range": None, "stdev": None, "cv": None}
@@ -164,7 +166,9 @@ def compute_regime_diversity(
             }
             entropies.append(ent)
 
-        coverage = (len(cohort_keys) / total_union_keys) if total_union_keys > 0 else 0.0
+        coverage = (
+            (len(cohort_keys) / total_union_keys) if total_union_keys > 0 else 0.0
+        )
 
         cohorts[label] = {
             "record_count": len(param_list),
@@ -174,7 +178,9 @@ def compute_regime_diversity(
                 "coverage_ratio": round(coverage, 6),
             },
             "mean_numeric_cv": round(statistics.mean(cvs), 6) if cvs else None,
-            "mean_categorical_entropy": round(statistics.mean(entropies), 6) if entropies else None,
+            "mean_categorical_entropy": (
+                round(statistics.mean(entropies), 6) if entropies else None
+            ),
             "numeric_spread": num_spread,
             "categorical_diversity": cat_entropy,
         }

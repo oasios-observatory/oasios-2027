@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional, Sequence
 
-
 _DEFAULT_NUMERIC_BOUNDS: dict[tuple[str, str], tuple[float, float]] = {
     ("ai_capability_progression", "recursive_self_improvement_rate"): (0.0, 1.0),
     ("ai_capability_progression", "horizon_years"): (1.0, 50.0),
@@ -171,7 +170,10 @@ class FitnessEvaluator:
                 score -= 0.35
 
         if isinstance(cap, dict) and isinstance(emerg, dict):
-            if emerg.get("takeoff_speed") == "soft_multi_decade" and int(cap.get("horizon_years", 10)) < 10:
+            if (
+                emerg.get("takeoff_speed") == "soft_multi_decade"
+                and int(cap.get("horizon_years", 10)) < 10
+            ):
                 score -= 0.15
 
         return round(min(1.0, max(0.0, score)), 6)
@@ -183,9 +185,21 @@ class FitnessEvaluator:
         align = individual.get("alignment_and_control", {})
         gov = individual.get("governance_regime", {})
 
-        growth = float(cap.get("recursive_self_improvement_rate", 0.5)) if isinstance(cap, dict) else 0.5
-        maturity = float(align.get("alignment_maturity", 0.5)) if isinstance(align, dict) else 0.5
-        enforcement = float(gov.get("enforcement_capacity", 0.5)) if isinstance(gov, dict) else 0.5
+        growth = (
+            float(cap.get("recursive_self_improvement_rate", 0.5))
+            if isinstance(cap, dict)
+            else 0.5
+        )
+        maturity = (
+            float(align.get("alignment_maturity", 0.5))
+            if isinstance(align, dict)
+            else 0.5
+        )
+        enforcement = (
+            float(gov.get("enforcement_capacity", 0.5))
+            if isinstance(gov, dict)
+            else 0.5
+        )
 
         balance = 1.0 - abs(growth - 0.5 * (maturity + enforcement))
         return round(min(1.0, max(0.0, balance)), 6)
@@ -197,8 +211,16 @@ class FitnessEvaluator:
         econ = individual.get("economic_transformation", {})
         geo = individual.get("geopolitical_competition", {})
 
-        decisiveness = float(emerg.get("strategic_decisiveness", 0.5)) if isinstance(emerg, dict) else 0.5
-        displacement = float(econ.get("automation_displacement", 0.5)) if isinstance(econ, dict) else 0.5
+        decisiveness = (
+            float(emerg.get("strategic_decisiveness", 0.5))
+            if isinstance(emerg, dict)
+            else 0.5
+        )
+        displacement = (
+            float(econ.get("automation_displacement", 0.5))
+            if isinstance(econ, dict)
+            else 0.5
+        )
         race = float(geo.get("race_intensity", 0.5)) if isinstance(geo, dict) else 0.5
 
         combined = (decisiveness + displacement + race) / 3.0
@@ -211,8 +233,12 @@ class FitnessEvaluator:
     ) -> dict[str, float]:
         """Compute individual fitness sub-scores and weighted total fitness."""
         w_nov, w_div, w_con, w_pla, w_str = self.weights.normalized()
-        novelty = self.score_novelty(individual, reference_population=reference_population)
-        diversity = self.score_diversity(individual, reference_population=reference_population)
+        novelty = self.score_novelty(
+            individual, reference_population=reference_population
+        )
+        diversity = self.score_diversity(
+            individual, reference_population=reference_population
+        )
         consistency = self.score_consistency(individual)
         plausibility = self.score_plausibility(individual)
         strategic = self.score_strategic_significance(individual)
@@ -228,7 +254,9 @@ class FitnessEvaluator:
             from analysis.archetype_analysis import underexplored_region_bonus
 
             bonus = underexplored_region_bonus(individual, self.empty_regions)
-            total = (1.0 - self.exploration_weight) * total + self.exploration_weight * bonus
+            total = (
+                1.0 - self.exploration_weight
+            ) * total + self.exploration_weight * bonus
         return {
             "novelty": novelty,
             "diversity": diversity,
@@ -244,8 +272,7 @@ class FitnessEvaluator:
         archive_population: Optional[Sequence[dict[str, Any]]] = None,
     ) -> list[dict[str, float]]:
         """Evaluate every individual against the population and optional historical archive."""
-        ref_pop = list(population) + (list(archive_population) if archive_population else [])
-        return [
-            self.evaluate(ind, reference_population=ref_pop)
-            for ind in population
-        ]
+        ref_pop = list(population) + (
+            list(archive_population) if archive_population else []
+        )
+        return [self.evaluate(ind, reference_population=ref_pop) for ind in population]

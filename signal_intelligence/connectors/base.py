@@ -8,10 +8,10 @@ standard-library helpers for external weak-signal collection.
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from datetime import datetime, timezone
 import json
 import time
+from abc import ABC, abstractmethod
+from datetime import datetime, timezone
 from typing import Any, Optional
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse

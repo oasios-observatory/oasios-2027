@@ -89,8 +89,14 @@ class OllamaProvider(LLMProvider):
         logger_manager: Optional[LoggingManager] = None,
     ) -> None:
         self.config = config if config is not None else ConfigManager()
-        self.logger_manager = logger_manager if logger_manager is not None else logging_manager
-        self.client = client if client is not None else OllamaClient(config=self.config, logger_manager=self.logger_manager)
+        self.logger_manager = (
+            logger_manager if logger_manager is not None else logging_manager
+        )
+        self.client = (
+            client
+            if client is not None
+            else OllamaClient(config=self.config, logger_manager=self.logger_manager)
+        )
         self.provider_name = "ollama"
         self.model = self.client.model
 
@@ -176,7 +182,9 @@ class OpenAICompatibleProvider(LLMProvider):
         self.timeout = float(timeout)
         self.max_tokens_budget = int(max_tokens_budget)
         self._tokens_used = 0
-        self.logger_manager = logger_manager if logger_manager is not None else logging_manager
+        self.logger_manager = (
+            logger_manager if logger_manager is not None else logging_manager
+        )
         self.logger = self.logger_manager.get_logger("application")
         self._session = requests.Session()
 
@@ -241,7 +249,9 @@ class OpenAICompatibleProvider(LLMProvider):
             resp.raise_for_status()
             data = resp.json()
         except Exception as exc:
-            raise LLMProviderError(f"{self.provider_name} request failed: {exc}") from exc
+            raise LLMProviderError(
+                f"{self.provider_name} request failed: {exc}"
+            ) from exc
 
         latency = round(time.monotonic() - started, 4)
         usage = data.get("usage") or {}
@@ -300,7 +310,9 @@ class OpenAICompatibleProvider(LLMProvider):
                 raise ValueError("Expected JSON object response.")
             return parsed
         except Exception as exc:
-            raise LLMProviderError(f"Invalid JSON from {self.provider_name}: {exc}") from exc
+            raise LLMProviderError(
+                f"Invalid JSON from {self.provider_name}: {exc}"
+            ) from exc
 
     def close(self) -> None:
         self._session.close()
@@ -313,18 +325,33 @@ def create_llm_provider(
 ) -> LLMProvider:
     """Instantiate the configured LLM provider (ollama, vllm, or openai_api)."""
     cfg = config if config is not None else ConfigManager()
-    provider_type = str(overrides.get("provider") or cfg.get("llm.provider", "ollama")).strip().lower()
+    provider_type = (
+        str(overrides.get("provider") or cfg.get("llm.provider", "ollama"))
+        .strip()
+        .lower()
+    )
     timeout = float(overrides.get("timeout") or cfg.get("llm.timeout_seconds", 120.0))
-    budget = int(overrides.get("max_tokens_budget") or cfg.get("llm.max_tokens_budget", 0))
+    budget = int(
+        overrides.get("max_tokens_budget") or cfg.get("llm.max_tokens_budget", 0)
+    )
 
     if provider_type == "ollama":
         return OllamaProvider(config=cfg, logger_manager=logger_manager)
 
     if provider_type in ("vllm", "openai_api", "openai"):
         section = "vllm" if provider_type == "vllm" else "openai_api"
-        default_url = "http://localhost:8000/v1" if provider_type == "vllm" else "https://api.openai.com/v1"
-        base_url = str(overrides.get("base_url") or cfg.get(f"llm.{section}.base_url", default_url))
-        model = str(overrides.get("model") or cfg.get(f"llm.{section}.model", cfg.get("ollama.model", "Gemma3:4b")))
+        default_url = (
+            "http://localhost:8000/v1"
+            if provider_type == "vllm"
+            else "https://api.openai.com/v1"
+        )
+        base_url = str(
+            overrides.get("base_url") or cfg.get(f"llm.{section}.base_url", default_url)
+        )
+        model = str(
+            overrides.get("model")
+            or cfg.get(f"llm.{section}.model", cfg.get("ollama.model", "Gemma3:4b"))
+        )
         api_key_env = str(cfg.get(f"llm.{section}.api_key_env", "OPENAI_API_KEY"))
         api_key = overrides.get("api_key") or os.environ.get(api_key_env)
         return OpenAICompatibleProvider(

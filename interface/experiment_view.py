@@ -19,9 +19,17 @@ def load_experiments_overview(
     experiments = ctx.experiments.get_all()
     rows: list[dict[str, Any]] = []
     for exp in experiments:
-        if method_filter and method_filter != "all" and exp.get("generation_method") != method_filter:
+        if (
+            method_filter
+            and method_filter != "all"
+            and exp.get("generation_method") != method_filter
+        ):
             continue
-        if status_filter and status_filter != "all" and exp.get("status") != status_filter:
+        if (
+            status_filter
+            and status_filter != "all"
+            and exp.get("status") != status_filter
+        ):
             continue
 
         exp_id = str(exp["id"])
@@ -189,7 +197,9 @@ def render(ctx: ServiceContext) -> None:
         with c2:
             seed = st.number_input("Base random seed", min_value=0, value=200, step=1)
         with c3:
-            count = st.number_input("Scenario count", min_value=1, max_value=20, value=1, step=1)
+            count = st.number_input(
+                "Scenario count", min_value=1, max_value=20, value=1, step=1
+            )
 
         installed_models = list_installed_ollama_models(ctx)
         m1, m2 = st.columns(2)
@@ -212,12 +222,20 @@ def render(ctx: ServiceContext) -> None:
         sig_class = None
 
         if method == "genetic":
-            pop_size = int(st.number_input("Population size", min_value=2, max_value=50, value=6))
-            gens = int(st.number_input("Generations", min_value=1, max_value=20, value=2))
+            pop_size = int(
+                st.number_input("Population size", min_value=2, max_value=50, value=6)
+            )
+            gens = int(
+                st.number_input("Generations", min_value=1, max_value=20, value=2)
+            )
         elif method == "evidence_based":
             min_rel = float(st.slider("Min signal relevance", 0.0, 1.0, 0.0, 0.05))
-            max_sig = int(st.number_input("Max signals", min_value=1, max_value=50, value=5))
-            sig_class_raw = st.text_input("Signal classification filter (optional)", value="")
+            max_sig = int(
+                st.number_input("Max signals", min_value=1, max_value=50, value=5)
+            )
+            sig_class_raw = st.text_input(
+                "Signal classification filter (optional)", value=""
+            )
             sig_class = sig_class_raw.strip() or None
 
         if st.button("Run Experiment"):

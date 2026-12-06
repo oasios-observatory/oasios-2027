@@ -41,16 +41,56 @@ from validation import (
 )
 
 PARAMETERS = {
-    "ai_capability_progression": {"pace": "rapid", "recursive_self_improvement_rate": 0.6, "horizon_years": 12},
-    "technological_development": {"compute_scaling": "exponential", "algorithmic_efficiency_gain": 0.5, "hardware_bottleneck": "energy"},
-    "ai_architecture": {"paradigm": "scaled_transformers", "agentic_autonomy": 0.5, "interpretability_level": 0.4},
-    "economic_transformation": {"automation_displacement": 0.5, "productivity_multiplier": 3.0, "distribution_model": "market_concentrated"},
-    "governance_regime": {"regulatory_model": "national_licensing", "enforcement_capacity": 0.5, "international_coordination": "bilateral"},
-    "alignment_and_control": {"alignment_maturity": 0.5, "corrigibility": "conditionally_stable", "deception_risk": 0.4},
-    "geopolitical_competition": {"race_intensity": 0.8, "polarity": "bipolar", "espionage_and_proliferation": "moderate_leakage"},
-    "human_ai_relationship": {"integration_mode": "tool_assistance", "human_agency_preservation": 0.6, "societal_trust": 0.5},
-    "technological_concentration": {"market_structure": "oligopoly", "open_source_viability": 0.4, "frontier_actor_count": 5},
-    "asi_emergence": {"emergence_mode": "single_system_breakout", "takeoff_speed": "hard_months", "strategic_decisiveness": 0.7},
+    "ai_capability_progression": {
+        "pace": "rapid",
+        "recursive_self_improvement_rate": 0.6,
+        "horizon_years": 12,
+    },
+    "technological_development": {
+        "compute_scaling": "exponential",
+        "algorithmic_efficiency_gain": 0.5,
+        "hardware_bottleneck": "energy",
+    },
+    "ai_architecture": {
+        "paradigm": "scaled_transformers",
+        "agentic_autonomy": 0.5,
+        "interpretability_level": 0.4,
+    },
+    "economic_transformation": {
+        "automation_displacement": 0.5,
+        "productivity_multiplier": 3.0,
+        "distribution_model": "market_concentrated",
+    },
+    "governance_regime": {
+        "regulatory_model": "national_licensing",
+        "enforcement_capacity": 0.5,
+        "international_coordination": "bilateral",
+    },
+    "alignment_and_control": {
+        "alignment_maturity": 0.5,
+        "corrigibility": "conditionally_stable",
+        "deception_risk": 0.4,
+    },
+    "geopolitical_competition": {
+        "race_intensity": 0.8,
+        "polarity": "bipolar",
+        "espionage_and_proliferation": "moderate_leakage",
+    },
+    "human_ai_relationship": {
+        "integration_mode": "tool_assistance",
+        "human_agency_preservation": 0.6,
+        "societal_trust": 0.5,
+    },
+    "technological_concentration": {
+        "market_structure": "oligopoly",
+        "open_source_viability": 0.4,
+        "frontier_actor_count": 5,
+    },
+    "asi_emergence": {
+        "emergence_mode": "single_system_breakout",
+        "takeoff_speed": "hard_months",
+        "strategic_decisiveness": 0.7,
+    },
 }
 
 
@@ -317,12 +357,24 @@ class TestSemanticValidator:
             ("Lorem ipsum dolor sit amet consectetur.", "PLACEHOLDER_TEXT"),
             ("This part is still TBD for the final draft.", "PLACEHOLDER_TEXT"),
             ("[insert catalyst description here please]", "PLACEHOLDER_TEXT"),
-            ("As an AI language model I will describe the catalyst.", "MODEL_META_TEXT"),
+            (
+                "As an AI language model I will describe the catalyst.",
+                "MODEL_META_TEXT",
+            ),
             ("I cannot provide a scenario about this topic today.", "MODEL_META_TEXT"),
-            ("```json the catalyst was a breakthrough in proofs```", "FORMATTING_ARTIFACT"),
+            (
+                "```json the catalyst was a breakthrough in proofs```",
+                "FORMATTING_ARTIFACT",
+            ),
             ('"catalyst": "a breakthrough in automated proofs"', "FORMATTING_ARTIFACT"),
-            ("The the the the system accelerated rapidly across labs.", "REPETITION_LOOP"),
-            ("The catalyst was 这是一个关于未来的场景描述 in labs.", "UNEXPECTED_SCRIPT"),
+            (
+                "The the the the system accelerated rapidly across labs.",
+                "REPETITION_LOOP",
+            ),
+            (
+                "The catalyst was 这是一个关于未来的场景描述 in labs.",
+                "UNEXPECTED_SCRIPT",
+            ),
         ],
     )
     def test_text_defects(self, validator, payload, text, code):
@@ -398,9 +450,9 @@ class TestSemanticValidator:
         }
         result = validator.validate(echoed)
         flagged = {i.path for i in result.errors}
-        assert flagged >= {
-            f"narrative_arcs.{k}" for k in echoed["narrative_arcs"]
-        } | {f"implications.{k}" for k in echoed["implications"]}
+        assert flagged >= {f"narrative_arcs.{k}" for k in echoed["narrative_arcs"]} | {
+            f"implications.{k}" for k in echoed["implications"]
+        }
 
     def test_real_wildcard_with_spaced_count_is_not_a_leak(self, validator, payload):
         """Verbatim wildcard from a real run (seed 1): prose, not a leak."""
@@ -488,7 +540,9 @@ class TestSemanticValidator:
         bad = copy.deepcopy(payload)
         bad["wildcards"] = ["Quantum break", "quantum break "]
         result = validator.validate(bad)
-        assert any(i.code == "DUPLICATE_ITEM" and i.path == "wildcards" for i in result.errors)
+        assert any(
+            i.code == "DUPLICATE_ITEM" and i.path == "wildcards" for i in result.errors
+        )
 
     def test_tag_format_is_warning_only(self, validator, payload):
         bad = copy.deepcopy(payload)
@@ -499,7 +553,9 @@ class TestSemanticValidator:
 
     def test_repeated_sentence_is_warning_only(self, validator, payload):
         sentence = "The labs scaled their clusters across three continents."
-        bad = with_text(payload, "narrative_arcs.acceleration", f"{sentence} {sentence}")
+        bad = with_text(
+            payload, "narrative_arcs.acceleration", f"{sentence} {sentence}"
+        )
         result = validator.validate(bad)
         assert result.passed
         assert "REPEATED_SENTENCE" in warning_codes(result)
@@ -701,7 +757,9 @@ class TestValidationManager:
     def test_llm_correction_fixes_semantic_error(
         self, manager, corrector, payload, metadata
     ):
-        bad = with_text(payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         corrector.correct_scenario.return_value = copy.deepcopy(payload)
 
         outcome = manager.run(bad, PARAMETERS, metadata, experiment_id="exp-1")
@@ -719,7 +777,9 @@ class TestValidationManager:
     def test_post_llm_repair_of_drifted_fields(
         self, manager, corrector, payload, metadata
     ):
-        bad = with_text(payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         drifted = copy.deepcopy(payload)
         drifted["target_horizon_years"] = 5
         corrector.correct_scenario.return_value = drifted
@@ -734,7 +794,9 @@ class TestValidationManager:
     def test_correction_attempt_limit_enforced(
         self, manager, corrector, payload, metadata
     ):
-        bad = with_text(payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         corrector.correct_scenario.return_value = copy.deepcopy(bad)
 
         outcome = manager.run(bad, PARAMETERS, metadata)
@@ -747,7 +809,9 @@ class TestValidationManager:
         assert [r.iteration for r in outcome.reports] == [0, 1, 2]
 
     def test_attempt_limit_override_zero(self, manager, corrector, payload, metadata):
-        bad = with_text(payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         outcome = manager.run(bad, PARAMETERS, metadata, max_correction_attempts=0)
         assert not outcome.passed
         assert outcome.termination_reason == "max_correction_attempts_reached"
@@ -763,7 +827,9 @@ class TestValidationManager:
             corrector=corrector,
             consistency_validator=consistency,
         )
-        bad = with_text(payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         corrector.correct_scenario.return_value = copy.deepcopy(bad)
         mgr.run(bad, PARAMETERS, metadata)
         assert corrector.correct_scenario.call_count == 1
@@ -771,7 +837,9 @@ class TestValidationManager:
     def test_each_correction_attempt_gets_its_own_deterministic_seed(
         self, manager, corrector, payload, metadata
     ):
-        bad = with_text(payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         corrector.correct_scenario.return_value = copy.deepcopy(bad)
 
         manager.run(bad, PARAMETERS, metadata)  # metadata["random_seed"] == 42
@@ -783,7 +851,9 @@ class TestValidationManager:
         self, manager, corrector, payload, metadata
     ):
         metadata["random_seed"] = None
-        bad = with_text(payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         corrector.correct_scenario.return_value = copy.deepcopy(payload)
 
         manager.run(bad, PARAMETERS, metadata)
@@ -798,7 +868,9 @@ class TestValidationManager:
     def test_corrector_exception_stops_loop(
         self, manager, corrector, payload, metadata
     ):
-        bad = with_text(payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         corrector.correct_scenario.side_effect = RuntimeError("ollama down")
 
         outcome = manager.run(bad, PARAMETERS, metadata)
@@ -813,9 +885,13 @@ class TestValidationManager:
         self, config, logger_manager, consistency, payload, metadata
     ):
         mgr = ValidationManager(
-            config=config, logger_manager=logger_manager, consistency_validator=consistency
+            config=config,
+            logger_manager=logger_manager,
+            consistency_validator=consistency,
         )
-        bad = with_text(payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         outcome = mgr.run(bad, PARAMETERS, metadata)
         assert outcome.termination_reason == "no_corrector"
 
@@ -865,7 +941,9 @@ class TestValidationManager:
         corrector.correct_scenario.assert_not_called()
 
     def test_result_records_shape(self, manager, corrector, payload, metadata):
-        bad = with_text(payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         corrector.correct_scenario.return_value = copy.deepcopy(payload)
         outcome = manager.run(bad, PARAMETERS, metadata)
 
@@ -894,7 +972,9 @@ class TestValidationManager:
 
 
 class TestPersistence:
-    def test_finalize_validated(self, manager, repository, scenario_row, payload, metadata):
+    def test_finalize_validated(
+        self, manager, repository, scenario_row, payload, metadata
+    ):
         outcome = manager.run(payload, PARAMETERS, metadata)
 
         record = manager.finalize(scenario_row["id"], outcome)
@@ -913,12 +993,17 @@ class TestPersistence:
 
         latest = repository.get_latest_validation_result(scenario_row["id"])
         assert latest["validation_stage"] == "final"
-        assert repository.get_validation_results(scenario_row["id"])[0]["validation_stage"] == "final"
+        assert (
+            repository.get_validation_results(scenario_row["id"])[0]["validation_stage"]
+            == "final"
+        )
 
     def test_finalize_rejected_persists_failures(
         self, manager, corrector, repository, scenario_row, payload, metadata
     ):
-        bad = with_text(payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            payload, "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         corrector.correct_scenario.return_value = copy.deepcopy(bad)
         outcome = manager.run(bad, PARAMETERS, metadata)
 
@@ -929,7 +1014,10 @@ class TestPersistence:
         latest = repository.get_latest_validation_result(scenario_row["id"])
         assert latest["passed"] is False
         assert latest["errors"][0]["code"] == "PLACEHOLDER_TEXT"
-        assert latest["execution_metadata"]["termination_reason"] == "max_correction_attempts_reached"
+        assert (
+            latest["execution_metadata"]["termination_reason"]
+            == "max_correction_attempts_reached"
+        )
         assert len(latest["execution_metadata"]["corrections"]) == 2
 
     def test_correction_history_round_trips(
@@ -961,20 +1049,36 @@ class TestPersistence:
 
     def test_earlier_failures_do_not_block_validated(self, repository, scenario_row):
         history = [
-            {"validation_stage": "semantic", "validator_name": "S", "passed": False, "correction_iteration": 0},
-            {"validation_stage": "semantic", "validator_name": "S", "passed": True, "correction_iteration": 1},
+            {
+                "validation_stage": "semantic",
+                "validator_name": "S",
+                "passed": False,
+                "correction_iteration": 0,
+            },
+            {
+                "validation_stage": "semantic",
+                "validator_name": "S",
+                "passed": True,
+                "correction_iteration": 1,
+            },
         ]
-        record = repository.finalize_validation(scenario_row["id"], history, "validated")
+        record = repository.finalize_validation(
+            scenario_row["id"], history, "validated"
+        )
         assert record["status"] == "validated"
 
-    def test_unknown_scenario_returns_none_and_writes_nothing(self, repository, database):
+    def test_unknown_scenario_returns_none_and_writes_nothing(
+        self, repository, database
+    ):
         result = repository.finalize_validation(
             "missing",
             [{"validation_stage": "final", "validator_name": "V", "passed": True}],
             "validated",
         )
         assert result is None
-        assert database.fetchone("SELECT COUNT(*) AS n FROM validation_results")["n"] == 0
+        assert (
+            database.fetchone("SELECT COUNT(*) AS n FROM validation_results")["n"] == 0
+        )
 
     def test_invalid_item_writes_nothing(self, repository, scenario_row):
         items = [
@@ -1004,7 +1108,12 @@ class TestPersistence:
         monkeypatch.setattr(repository, "update_status", boom)
         items = [
             {"validation_stage": "final", "validator_name": "V", "passed": True},
-            {"validation_stage": "final", "validator_name": "V", "passed": True, "correction_iteration": 0},
+            {
+                "validation_stage": "final",
+                "validator_name": "V",
+                "passed": True,
+                "correction_iteration": 0,
+            },
         ]
         with pytest.raises(DatabaseError):
             repository.finalize_validation(scenario_row["id"], items, "validated")
@@ -1015,7 +1124,9 @@ class TestPersistence:
     def test_joins_callers_transaction(self, database, repository, scenario_row):
         item = [{"validation_stage": "final", "validator_name": "V", "passed": True}]
         with database.transaction():
-            record = repository.finalize_validation(scenario_row["id"], item, "validated")
+            record = repository.finalize_validation(
+                scenario_row["id"], item, "validated"
+            )
         assert record["status"] == "validated"
         assert len(repository.get_validation_results(scenario_row["id"])) == 1
 
@@ -1023,7 +1134,9 @@ class TestPersistence:
         self, config, logger_manager, consistency, payload, metadata
     ):
         mgr = ValidationManager(
-            config=config, logger_manager=logger_manager, consistency_validator=consistency
+            config=config,
+            logger_manager=logger_manager,
+            consistency_validator=consistency,
         )
         outcome = mgr.run(payload, PARAMETERS, metadata)
         with pytest.raises(ValidationConfigurationError):
@@ -1078,9 +1191,7 @@ def mock_ollama() -> MagicMock:
 
 
 @pytest.fixture
-def generator_env(
-    database, config, logger_manager, mock_ollama, generated_parameters
-):
+def generator_env(database, config, logger_manager, mock_ollama, generated_parameters):
     experiment_id, parameter_set_id = insert_experiment_and_parameters(
         database, generated_parameters
     )
@@ -1119,7 +1230,9 @@ def run_generator(env, **kwargs):
 class TestGeneratorIntegration:
     def test_valid_scenario_is_validated_and_history_stored(self, generator_env):
         env = generator_env
-        env["generator"].narrative_generator.generate_narrative.return_value = env["good"]
+        env["generator"].narrative_generator.generate_narrative.return_value = env[
+            "good"
+        ]
 
         record = run_generator(env)
 
@@ -1150,11 +1263,16 @@ class TestGeneratorIntegration:
         env["ollama"].generate_json.assert_not_called()
         latest = env["repository"].get_latest_validation_result(record["id"])
         assert latest["execution_metadata"]["repairs_applied"] == 1
-        assert latest["execution_metadata"]["corrections"][0]["type"] == "deterministic_repair"
+        assert (
+            latest["execution_metadata"]["corrections"][0]["type"]
+            == "deterministic_repair"
+        )
 
     def test_llm_correction_path(self, generator_env):
         env = generator_env
-        bad = with_text(env["good"], "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            env["good"], "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         env["generator"].narrative_generator.generate_narrative.return_value = bad
         env["ollama"].generate_json.return_value = copy.deepcopy(env["good"])
 
@@ -1167,7 +1285,9 @@ class TestGeneratorIntegration:
 
     def test_failed_scenario_is_persisted_as_rejected_then_raises(self, generator_env):
         env = generator_env
-        bad = with_text(env["good"], "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            env["good"], "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         env["generator"].narrative_generator.generate_narrative.return_value = bad
         env["ollama"].generate_json.return_value = copy.deepcopy(bad)
 
@@ -1215,12 +1335,16 @@ class TestGeneratorIntegration:
         self, generator_env
     ):
         env = generator_env
-        env["generator"].narrative_generator.generate_narrative.return_value = env["good"]
+        env["generator"].narrative_generator.generate_narrative.return_value = env[
+            "good"
+        ]
         assert run_generator(env)["prompt_version"] == "v1.0"
 
     def test_per_call_attempt_override(self, generator_env):
         env = generator_env
-        bad = with_text(env["good"], "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet.")
+        bad = with_text(
+            env["good"], "narrative_arcs.catalyst", "Lorem ipsum dolor sit amet."
+        )
         env["generator"].narrative_generator.generate_narrative.return_value = bad
 
         with pytest.raises(ScenarioGenerationError):

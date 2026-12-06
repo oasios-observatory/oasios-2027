@@ -6,8 +6,11 @@ from typing import Any, Optional
 
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager
+from signal_intelligence.connectors.credibility import (
+    tag_signal_credibility,
+    to_raw_item,
+)
 from signal_intelligence.connectors.safe_base import SafeRegistryConnector
-from signal_intelligence.connectors.credibility import tag_signal_credibility, to_raw_item
 from signal_intelligence.scraper import RawCollectedItem
 
 
@@ -53,16 +56,24 @@ class ForecastingConnector(SafeRegistryConnector):
                 if not title:
                     continue
                 prob = (row.get("community_prediction") or {}).get("full", {}).get("q2")
-                summary = f"Metaculus forecast question: {title} (median prediction={prob})."
+                summary = (
+                    f"Metaculus forecast question: {title} (median prediction={prob})."
+                )
                 tagged = tag_signal_credibility(
                     {
                         "title": title,
                         "summary": summary,
-                        "url": str(row.get("page_url") or f"https://www.metaculus.com/questions/{row.get('id', '')}/"),
+                        "url": str(
+                            row.get("page_url")
+                            or f"https://www.metaculus.com/questions/{row.get('id', '')}/"
+                        ),
                         "source": "metaculus",
                         "signal_type": "forecast",
                         "published_at": row.get("created_time"),
-                        "metadata": {"question_id": row.get("id"), "community_median": prob},
+                        "metadata": {
+                            "question_id": row.get("id"),
+                            "community_median": prob,
+                        },
                     },
                     source_name="metaculus",
                     registry_entry=self.registry_entry,

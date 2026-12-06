@@ -54,13 +54,11 @@ import os
 import re
 import sys
 import tokenize
-
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any, TypedDict
-
 
 VERSION = "0.8.1"
 
@@ -75,15 +73,34 @@ PROJECT_DOCUMENTS = (
 )
 
 SOURCE_EXTENSIONS = {
-    ".py", ".json", ".sql", ".md", ".txt",
-    ".toml", ".yaml", ".yml", ".ini", ".cfg",
+    ".py",
+    ".json",
+    ".sql",
+    ".md",
+    ".txt",
+    ".toml",
+    ".yaml",
+    ".yml",
+    ".ini",
+    ".cfg",
 }
 
 EXCLUDED_DIRECTORIES = {
-    ".git", ".idea", ".vscode", "__pycache__",
-    ".pytest_cache", ".mypy_cache", ".ruff_cache",
-    ".venv", "venv", "env", "node_modules",
-    "site-packages", "build", "dist", "backups",
+    ".git",
+    ".idea",
+    ".vscode",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".venv",
+    "venv",
+    "env",
+    "node_modules",
+    "site-packages",
+    "build",
+    "dist",
+    "backups",
 }
 
 EXCLUDED_FILES = {
@@ -92,14 +109,11 @@ EXCLUDED_FILES = {
 }
 
 PLACEHOLDER_PATTERN = re.compile(
-    r"\b(TODO|FIXME|XXX|HACK|IMPLEMENT|NOT IMPLEMENTED|"
-    r"PLACEHOLDER|COMING SOON)\b",
+    r"\b(TODO|FIXME|XXX|HACK|IMPLEMENT|NOT IMPLEMENTED|" r"PLACEHOLDER|COMING SOON)\b",
     re.IGNORECASE,
 )
 
-TEST_FILE_PATTERN = re.compile(
-    r"(^test_.*\.py$|.*_test\.py$)"
-)
+TEST_FILE_PATTERN = re.compile(r"(^test_.*\.py$|.*_test\.py$)")
 
 
 class ImportRecord(TypedDict, total=False):
@@ -123,6 +137,7 @@ TomlParser = Callable[[str], Any]
 # =============================================================
 # AST HELPERS
 # =============================================================
+
 
 def expression_name(node: ast.AST) -> str:
     """Return a readable AST expression."""
@@ -155,6 +170,7 @@ def definition_nodes(node: ast.AST) -> bool:
 # =============================================================
 # COMPLEXITY ANALYSIS
 # =============================================================
+
 
 class ComplexityVisitor(ast.NodeVisitor):
     """
@@ -212,7 +228,8 @@ class ComplexityVisitor(ast.NodeVisitor):
 
     def visit_Match(self, node: ast.Match) -> None:
         self.complexity += sum(
-            1 for case in node.cases
+            1
+            for case in node.cases
             if not isinstance(case.pattern, ast.MatchAs)
             or case.pattern.pattern is not None
         )
@@ -232,6 +249,7 @@ def calculate_complexity(node: ast.AST) -> int:
 # =============================================================
 # STUB DETECTION
 # =============================================================
+
 
 def is_stub_function(
     node: ast.FunctionDef | ast.AsyncFunctionDef,
@@ -281,6 +299,7 @@ def is_stub_function(
 # =============================================================
 # FUNCTION INVENTORY
 # =============================================================
+
 
 class FunctionInventoryVisitor(ast.NodeVisitor):
 
@@ -342,6 +361,7 @@ class FunctionInventoryVisitor(ast.NodeVisitor):
 # CLASS INVENTORY
 # =============================================================
 
+
 class ClassInventoryVisitor(ast.NodeVisitor):
 
     def __init__(self) -> None:
@@ -390,6 +410,7 @@ class ClassInventoryVisitor(ast.NodeVisitor):
 # IMPORT EXTRACTION
 # =============================================================
 
+
 class ImportVisitor(ast.NodeVisitor):
     """Extract imports and preserve lexical scope."""
 
@@ -400,25 +421,29 @@ class ImportVisitor(ast.NodeVisitor):
     def visit_Import(self, node: ast.Import) -> None:
 
         for alias in node.names:
-            self.imports.append({
-                "module": alias.name,
-                "type": "import",
-                "line": node.lineno,
-                "level": 0,
-                "names": [alias.name],
-                "scope": ".".join(self.scope),
-            })
+            self.imports.append(
+                {
+                    "module": alias.name,
+                    "type": "import",
+                    "line": node.lineno,
+                    "level": 0,
+                    "names": [alias.name],
+                    "scope": ".".join(self.scope),
+                }
+            )
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
 
-        self.imports.append({
-            "module": node.module or "",
-            "type": "from_import",
-            "line": node.lineno,
-            "level": node.level,
-            "names": [alias.name for alias in node.names],
-            "scope": ".".join(self.scope),
-        })
+        self.imports.append(
+            {
+                "module": node.module or "",
+                "type": "from_import",
+                "line": node.lineno,
+                "level": node.level,
+                "names": [alias.name for alias in node.names],
+                "scope": ".".join(self.scope),
+            }
+        )
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
 
@@ -486,9 +511,7 @@ class ImportVisitor(ast.NodeVisitor):
                     self.visit(default)
 
             for annotation in (
-                list(args.posonlyargs)
-                + list(args.args)
-                + list(args.kwonlyargs)
+                list(args.posonlyargs) + list(args.args) + list(args.kwonlyargs)
             ):
 
                 if annotation.annotation is not None:
@@ -508,6 +531,7 @@ class ImportVisitor(ast.NodeVisitor):
 # NESTED DEFINITIONS
 # =============================================================
 
+
 class DefinitionVisitor(ast.NodeVisitor):
 
     def __init__(self) -> None:
@@ -523,11 +547,13 @@ class DefinitionVisitor(ast.NodeVisitor):
         qualified = ".".join(self.scope + [node.name])
 
         if self.scope:
-            self.nested_classes.append({
-                "name": node.name,
-                "qualified_name": qualified,
-                "line": node.lineno,
-            })
+            self.nested_classes.append(
+                {
+                    "name": node.name,
+                    "qualified_name": qualified,
+                    "line": node.lineno,
+                }
+            )
 
         self.scope.append(node.name)
         self.class_depth += 1
@@ -555,20 +581,24 @@ class DefinitionVisitor(ast.NodeVisitor):
         qualified = ".".join(self.scope + [node.name])
 
         if self.function_depth:
-            self.nested_functions.append({
-                "name": node.name,
-                "qualified_name": qualified,
-                "line": node.lineno,
-                "async": isinstance(node, ast.AsyncFunctionDef),
-            })
+            self.nested_functions.append(
+                {
+                    "name": node.name,
+                    "qualified_name": qualified,
+                    "line": node.lineno,
+                    "async": isinstance(node, ast.AsyncFunctionDef),
+                }
+            )
 
         elif self.class_depth:
-            self.nested_methods.append({
-                "name": node.name,
-                "qualified_name": qualified,
-                "line": node.lineno,
-                "async": isinstance(node, ast.AsyncFunctionDef),
-            })
+            self.nested_methods.append(
+                {
+                    "name": node.name,
+                    "qualified_name": qualified,
+                    "line": node.lineno,
+                    "async": isinstance(node, ast.AsyncFunctionDef),
+                }
+            )
 
         self.scope.append(node.name)
         self.function_depth += 1
@@ -584,6 +614,7 @@ class DefinitionVisitor(ast.NodeVisitor):
 # PROJECT INSPECTOR
 # =============================================================
 
+
 class ProjectInspector:
 
     def __init__(
@@ -598,22 +629,14 @@ class ProjectInspector:
         if not self.root.is_dir():
             raise ValueError("Project root must be a directory.")
 
-        self.output = (
-            output.resolve()
-            if output is not None
-            else self.root / "reports"
-        )
+        self.output = output.resolve() if output is not None else self.root / "reports"
 
         if self.output == self.root:
-            raise ValueError(
-                "Output directory cannot equal project root."
-            )
+            raise ValueError("Output directory cannot equal project root.")
 
         self.include_hidden = include_hidden
 
-        self.previous_inventory_path = (
-            self.output / "PROJECT_INVENTORY.json"
-        )
+        self.previous_inventory_path = self.output / "PROJECT_INVENTORY.json"
 
         self.previous_inventory = self.load_previous_inventory()
 
@@ -653,11 +676,7 @@ class ProjectInspector:
             if not self.previous_inventory_path.is_file():
                 return {}
 
-            data = json.loads(
-                self.previous_inventory_path.read_text(
-                    encoding="utf-8"
-                )
-            )
+            data = json.loads(self.previous_inventory_path.read_text(encoding="utf-8"))
 
             if not isinstance(data, dict):
                 return {}
@@ -686,11 +705,13 @@ class ProjectInspector:
         message: str,
     ) -> None:
 
-        self.inventory["issues"].append({
-            "category": category,
-            "path": path,
-            "message": message,
-        })
+        self.inventory["issues"].append(
+            {
+                "category": category,
+                "path": path,
+                "message": message,
+            }
+        )
 
     # =====================================================
     # FILESYSTEM
@@ -701,10 +722,7 @@ class ProjectInspector:
         if name in EXCLUDED_DIRECTORIES:
             return True
 
-        return (
-            not self.include_hidden
-            and name.startswith(".")
-        )
+        return not self.include_hidden and name.startswith(".")
 
     def is_inside_output(self, path: Path) -> bool:
 
@@ -772,23 +790,16 @@ class ProjectInspector:
 
             directories[:] = filtered
 
-            relative_directory = current_path.relative_to(
-                self.root
-            )
+            relative_directory = current_path.relative_to(self.root)
 
-            self.inventory["directories"].append(
-                relative_directory.as_posix()
-            )
+            self.inventory["directories"].append(relative_directory.as_posix())
 
             for filename in sorted(filenames):
 
                 if filename in EXCLUDED_FILES:
                     continue
 
-                if (
-                    not self.include_hidden
-                    and filename.startswith(".")
-                ):
+                if not self.include_hidden and filename.startswith("."):
                     continue
 
                 file_path = current_path / filename
@@ -796,9 +807,7 @@ class ProjectInspector:
                 if file_path.suffix.lower() not in SOURCE_EXTENSIONS:
                     continue
 
-                relative_path = file_path.relative_to(
-                    self.root
-                ).as_posix()
+                relative_path = file_path.relative_to(self.root).as_posix()
 
                 try:
 
@@ -818,9 +827,9 @@ class ProjectInspector:
                         "name": filename,
                         "extension": file_path.suffix.lower(),
                         "size_bytes": stat.st_size,
-                        "modified": datetime.fromtimestamp(
-                            stat.st_mtime
-                        ).astimezone().isoformat(),
+                        "modified": datetime.fromtimestamp(stat.st_mtime)
+                        .astimezone()
+                        .isoformat(),
                         "lines": None,
                         "sha256": None,
                         "hash_status": "PENDING",
@@ -833,13 +842,15 @@ class ProjectInspector:
 
                     if stat.st_size == 0:
 
-                        record.update({
-                            "implementation_status": "EMPTY",
-                            "classification_reason": "File contains zero bytes.",
-                            "confidence": "HIGH",
-                            "is_placeholder": True,
-                            "hash_status": "EMPTY",
-                        })
+                        record.update(
+                            {
+                                "implementation_status": "EMPTY",
+                                "classification_reason": "File contains zero bytes.",
+                                "confidence": "HIGH",
+                                "is_placeholder": True,
+                                "hash_status": "EMPTY",
+                            }
+                        )
 
                     else:
 
@@ -847,13 +858,9 @@ class ProjectInspector:
 
                             try:
 
-                                content = file_path.read_text(
-                                    encoding="utf-8"
-                                )
+                                content = file_path.read_text(encoding="utf-8")
 
-                                record["lines"] = len(
-                                    content.splitlines()
-                                )
+                                record["lines"] = len(content.splitlines())
 
                                 record["is_placeholder"] = bool(
                                     PLACEHOLDER_PATTERN.search(content)
@@ -869,9 +876,7 @@ class ProjectInspector:
 
                         if stat.st_size <= MAX_HASH_SIZE:
 
-                            record["sha256"] = self.calculate_hash(
-                                file_path
-                            )
+                            record["sha256"] = self.calculate_hash(file_path)
 
                             record["hash_status"] = "COMPLETED"
 
@@ -895,9 +900,7 @@ class ProjectInspector:
                         str(exc),
                     )
 
-        self.inventory["files"].sort(
-            key=lambda item: item["path"]
-        )
+        self.inventory["files"].sort(key=lambda item: item["path"])
 
         self.inventory["directories"].sort()
 
@@ -935,9 +938,7 @@ class ProjectInspector:
                 item["classification_reason"] = reason
                 item["confidence"] = confidence
                 item["is_empty"] = status == "EMPTY"
-                item["is_placeholder"] = status in {
-                    "EMPTY", "SCAFFOLD"
-                }
+                item["is_placeholder"] = status in {"EMPTY", "SCAFFOLD"}
 
                 return
 
@@ -957,9 +958,7 @@ class ProjectInspector:
 
         for file_path in python_files:
 
-            relative = file_path.relative_to(
-                self.root
-            ).as_posix()
+            relative = file_path.relative_to(self.root).as_posix()
 
             module_name = self.path_to_module(relative)
 
@@ -967,9 +966,7 @@ class ProjectInspector:
 
         for file_path in python_files:
 
-            relative = file_path.relative_to(
-                self.root
-            ).as_posix()
+            relative = file_path.relative_to(self.root).as_posix()
 
             try:
 
@@ -1022,10 +1019,7 @@ class ProjectInspector:
 
             except SyntaxError as exc:
 
-                reason = (
-                    f"Python syntax error at line "
-                    f"{exc.lineno}: {exc.msg}"
-                )
+                reason = f"Python syntax error at line " f"{exc.lineno}: {exc.msg}"
 
                 self.add_issue(
                     "syntax_error",
@@ -1055,9 +1049,7 @@ class ProjectInspector:
                     "NONE",
                 )
 
-        self.inventory["python_modules"].sort(
-            key=lambda item: item["path"]
-        )
+        self.inventory["python_modules"].sort(key=lambda item: item["path"])
 
     # =====================================================
     # EMPTY MODULE
@@ -1135,8 +1127,7 @@ class ProjectInspector:
         markers = self.find_markers(source)
 
         test_functions = [
-            function for function in functions
-            if function["name"].startswith("test_")
+            function for function in functions if function["name"].startswith("test_")
         ]
 
         constants = self.extract_constants(tree)
@@ -1236,7 +1227,8 @@ class ProjectInspector:
         docstring = ast.get_docstring(tree)
 
         meaningful_nodes = [
-            node for node in tree.body
+            node
+            for node in tree.body
             if not is_docstring_statement(node)
             and not isinstance(node, (ast.Import, ast.ImportFrom))
         ]
@@ -1257,8 +1249,7 @@ class ProjectInspector:
             )
 
         executable_nodes = [
-            node for node in meaningful_nodes
-            if not definition_nodes(node)
+            node for node in meaningful_nodes if not definition_nodes(node)
         ]
 
         if visitor.total > 0 and visitor.total == visitor.stubs:
@@ -1340,20 +1331,12 @@ class ProjectInspector:
             "name": node.name,
             "line": node.lineno,
             "docstring": ast.get_docstring(node),
-            "bases": [
-                expression_name(base)
-                for base in node.bases
-            ],
-            "decorators": [
-                expression_name(item)
-                for item in node.decorator_list
-            ],
+            "bases": [expression_name(base) for base in node.bases],
+            "decorators": [expression_name(item) for item in node.decorator_list],
             "attributes": sorted(set(attributes)),
             "methods": methods,
             "method_count": len(methods),
-            "stub_method_count": sum(
-                method["is_stub"] for method in methods
-            ),
+            "stub_method_count": sum(method["is_stub"] for method in methods),
             "complexity": calculate_complexity(node),
         }
 
@@ -1378,10 +1361,7 @@ class ProjectInspector:
             "signature": f"({signature})",
             "async": isinstance(node, ast.AsyncFunctionDef),
             "docstring": ast.get_docstring(node),
-            "decorators": [
-                expression_name(item)
-                for item in node.decorator_list
-            ],
+            "decorators": [expression_name(item) for item in node.decorator_list],
             "complexity": calculate_complexity(node),
             "is_stub": is_stub_function(node),
         }
@@ -1404,10 +1384,7 @@ class ProjectInspector:
 
         elif classes or functions:
 
-            names = [
-                item["name"]
-                for item in classes + functions
-            ]
+            names = [item["name"] for item in classes + functions]
 
             summary = "Defines: " + ", ".join(names[:6])
 
@@ -1441,11 +1418,13 @@ class ProjectInspector:
 
             for match in PLACEHOLDER_PATTERN.finditer(line):
 
-                markers.append({
-                    "type": match.group(1).upper(),
-                    "line": number,
-                    "text": line.strip()[:200],
-                })
+                markers.append(
+                    {
+                        "type": match.group(1).upper(),
+                        "line": number,
+                        "text": line.strip()[:200],
+                    }
+                )
 
         return markers
 
@@ -1460,57 +1439,49 @@ class ProjectInspector:
         packages = []
 
         directories = ["."] + [
-            directory
-            for directory in self.inventory["directories"]
-            if directory != "."
+            directory for directory in self.inventory["directories"] if directory != "."
         ]
 
         for directory in directories:
 
-            directory_path = (
-                self.root if directory == "."
-                else self.root / directory
-            )
+            directory_path = self.root if directory == "." else self.root / directory
 
             init_path = directory_path / "__init__.py"
 
             if init_path.is_file():
 
-                packages.append({
-                    "path": directory,
-                    "type": "regular_package",
-                    "initialized": init_path.stat().st_size > 0,
-                    "implementation_status": (
-                        "IMPLEMENTED"
-                        if init_path.stat().st_size > 0
-                        else "EMPTY"
-                    ),
-                })
+                packages.append(
+                    {
+                        "path": directory,
+                        "type": "regular_package",
+                        "initialized": init_path.stat().st_size > 0,
+                        "implementation_status": (
+                            "IMPLEMENTED" if init_path.stat().st_size > 0 else "EMPTY"
+                        ),
+                    }
+                )
 
                 if directory != ".":
-                    self.package_names.add(
-                        directory.replace("/", ".")
-                    )
+                    self.package_names.add(directory.replace("/", "."))
 
             else:
 
                 has_python = any(
                     item["extension"] == ".py"
-                    and (
-                        directory == "."
-                        or item["path"].startswith(directory + "/")
-                    )
+                    and (directory == "." or item["path"].startswith(directory + "/"))
                     for item in self.inventory["files"]
                 )
 
                 if has_python and directory != ".":
 
-                    packages.append({
-                        "path": directory,
-                        "type": "namespace_or_directory",
-                        "initialized": False,
-                        "implementation_status": "UNKNOWN",
-                    })
+                    packages.append(
+                        {
+                            "path": directory,
+                            "type": "namespace_or_directory",
+                            "initialized": False,
+                            "implementation_status": "UNKNOWN",
+                        }
+                    )
 
         self.inventory["packages"] = packages
 
@@ -1529,10 +1500,7 @@ class ProjectInspector:
             path = module["path"]
             filename = Path(path).name
 
-            if not (
-                path.startswith("tests/")
-                or TEST_FILE_PATTERN.match(filename)
-            ):
+            if not (path.startswith("tests/") or TEST_FILE_PATTERN.match(filename)):
                 continue
 
             classes = []
@@ -1540,31 +1508,31 @@ class ProjectInspector:
             for cls in module["classes"]:
 
                 methods = [
-                    method for method in cls["methods"]
+                    method
+                    for method in cls["methods"]
                     if method["name"].startswith("test_")
                 ]
 
                 if methods:
-                    classes.append({
-                        "name": cls["name"],
-                        "methods": methods,
-                    })
-
-            tests.append({
-                "path": path,
-                "implementation_status": module[
-                    "implementation_status"
-                ],
-                "functions": module["test_functions"],
-                "classes": classes,
-                "test_function_count": (
-                    len(module["test_functions"])
-                    + sum(
-                        len(cls["methods"])
-                        for cls in classes
+                    classes.append(
+                        {
+                            "name": cls["name"],
+                            "methods": methods,
+                        }
                     )
-                ),
-            })
+
+            tests.append(
+                {
+                    "path": path,
+                    "implementation_status": module["implementation_status"],
+                    "functions": module["test_functions"],
+                    "classes": classes,
+                    "test_function_count": (
+                        len(module["test_functions"])
+                        + sum(len(cls["methods"]) for cls in classes)
+                    ),
+                }
+            )
 
         self.inventory["tests"] = tests
 
@@ -1660,14 +1628,10 @@ class ProjectInspector:
                             continue
 
                         candidate = (
-                            imported_name + "." + name
-                            if imported_name
-                            else name
+                            imported_name + "." + name if imported_name else name
                         )
 
-                        targets.update(
-                            self.find_internal_targets(candidate)
-                        )
+                        targets.update(self.find_internal_targets(candidate))
 
                 for target_module in targets:
 
@@ -1676,12 +1640,14 @@ class ProjectInspector:
                     if target_path == module["path"]:
                         continue
 
-                    dependencies.add((
-                        module["path"],
-                        target_path,
-                        target_module,
-                        imported["line"],
-                    ))
+                    dependencies.add(
+                        (
+                            module["path"],
+                            target_path,
+                            target_module,
+                            imported["line"],
+                        )
+                    )
 
         self.inventory["dependencies"] = [
             {
@@ -1727,9 +1693,7 @@ class ProjectInspector:
 
             visited.add(start)
 
-            stack = [
-                (start, iter(sorted(graph[start])))
-            ]
+            stack = [(start, iter(sorted(graph[start])))]
 
             while stack:
 
@@ -1742,10 +1706,12 @@ class ProjectInspector:
 
                         visited.add(neighbor)
 
-                        stack.append((
-                            neighbor,
-                            iter(sorted(graph[neighbor])),
-                        ))
+                        stack.append(
+                            (
+                                neighbor,
+                                iter(sorted(graph[neighbor])),
+                            )
+                        )
 
                 except StopIteration:
 
@@ -1785,11 +1751,13 @@ class ProjectInspector:
 
             if len(component) > 1:
 
-                cycles.append({
-                    "modules": component,
-                    "size": len(component),
-                    "type": "circular_dependency",
-                })
+                cycles.append(
+                    {
+                        "modules": component,
+                        "size": len(component),
+                        "type": "circular_dependency",
+                    }
+                )
 
             elif component:
 
@@ -1797,11 +1765,13 @@ class ProjectInspector:
 
                 if node in graph[node]:
 
-                    cycles.append({
-                        "modules": component,
-                        "size": 1,
-                        "type": "self_reference",
-                    })
+                    cycles.append(
+                        {
+                            "modules": component,
+                            "size": 1,
+                            "type": "self_reference",
+                        }
+                    )
 
         self.inventory["circular_dependencies"] = cycles
 
@@ -1814,12 +1784,14 @@ class ProjectInspector:
 
         try:
             from tomllib import loads
+
             return loads
         except ImportError:
             pass
 
         try:
             from tomli import loads
+
             return loads
         except ImportError:
             return None
@@ -1849,9 +1821,7 @@ class ProjectInspector:
 
             try:
 
-                content = (
-                    self.root / path
-                ).read_text(encoding="utf-8")
+                content = (self.root / path).read_text(encoding="utf-8")
 
                 if extension == ".json":
                     json.loads(content, parse_constant=self.reject_json_constant)
@@ -1899,9 +1869,7 @@ class ProjectInspector:
             "missing_references": [],
         }
 
-        actual_paths = {
-            item["path"] for item in self.inventory["files"]
-        }
+        actual_paths = {item["path"] for item in self.inventory["files"]}
 
         actual_paths.update(self.inventory["directories"])
 
@@ -1936,10 +1904,7 @@ class ProjectInspector:
 
                 reference = reference.strip()
 
-                if (
-                    not reference
-                    or reference.startswith(("http://", "https://"))
-                ):
+                if not reference or reference.startswith(("http://", "https://")):
                     continue
 
                 if "/" not in reference and "\\" not in reference:
@@ -1953,17 +1918,21 @@ class ProjectInspector:
                 if ".." in Path(normalized).parts:
                     continue
 
-                audit["referenced_paths"].append({
-                    "document": name,
-                    "path": normalized,
-                })
+                audit["referenced_paths"].append(
+                    {
+                        "document": name,
+                        "path": normalized,
+                    }
+                )
 
                 if normalized not in actual_paths:
 
-                    audit["missing_references"].append({
-                        "document": name,
-                        "path": normalized,
-                    })
+                    audit["missing_references"].append(
+                        {
+                            "document": name,
+                            "path": normalized,
+                        }
+                    )
 
         return audit
 
@@ -1978,16 +1947,10 @@ class ProjectInspector:
         previous_files = {
             item["path"]: item
             for item in self.previous_inventory.get("files", [])
-            if (
-                isinstance(item, dict)
-                and isinstance(item.get("path"), str)
-            )
+            if (isinstance(item, dict) and isinstance(item.get("path"), str))
         }
 
-        current_files = {
-            item["path"]: item
-            for item in self.inventory["files"]
-        }
+        current_files = {item["path"]: item for item in self.inventory["files"]}
 
         added = []
         modified = []
@@ -2001,10 +1964,7 @@ class ProjectInspector:
             if previous is None:
                 added.append(path)
 
-            elif (
-                current["sha256"] is None
-                or previous.get("sha256") is None
-            ):
+            elif current["sha256"] is None or previous.get("sha256") is None:
                 unverified.append(path)
 
             elif previous.get("sha256") != current["sha256"]:
@@ -2013,9 +1973,7 @@ class ProjectInspector:
             else:
                 unchanged.append(path)
 
-        removed = sorted(
-            set(previous_files) - set(current_files)
-        )
+        removed = sorted(set(previous_files) - set(current_files))
 
         self.inventory["changes"] = {
             "added": sorted(added),
@@ -2036,31 +1994,20 @@ class ProjectInspector:
     def analyze_implementation(self) -> None:
 
         python_files = [
-            item for item in self.inventory["files"]
-            if item["extension"] == ".py"
+            item for item in self.inventory["files"] if item["extension"] == ".py"
         ]
 
         all_statuses = Counter(
-            item["implementation_status"]
-            for item in self.inventory["files"]
+            item["implementation_status"] for item in self.inventory["files"]
         )
 
-        statuses = Counter(
-            item["implementation_status"]
-            for item in python_files
-        )
+        statuses = Counter(item["implementation_status"] for item in python_files)
 
         python_total = len(python_files)
 
-        implemented = (
-            statuses["IMPLEMENTED"]
-            + statuses["PARTIAL"]
-        )
+        implemented = statuses["IMPLEMENTED"] + statuses["PARTIAL"]
 
-        ratio = (
-            round(implemented / python_total * 100, 2)
-            if python_total else 0.0
-        )
+        ratio = round(implemented / python_total * 100, 2) if python_total else 0.0
 
         unknown_files = [
             {
@@ -2104,9 +2051,7 @@ class ProjectInspector:
 
         modules = self.inventory["python_modules"]
 
-        total_complexity = sum(
-            module["complexity"] for module in modules
-        )
+        total_complexity = sum(module["complexity"] for module in modules)
 
         self.inventory["statistics"] = {
             "file_count": len(self.inventory["files"]),
@@ -2114,64 +2059,36 @@ class ProjectInspector:
             "python_file_count": len(modules),
             "package_count": len(self.inventory["packages"]),
             "empty_file_count": sum(
-                item["is_empty"]
-                for item in self.inventory["files"]
+                item["is_empty"] for item in self.inventory["files"]
             ),
-            "class_count": sum(
-                module["total_class_definitions"]
-                for module in modules
-            ),
-            "top_level_class_count": sum(
-                module["class_count"]
-                for module in modules
-            ),
+            "class_count": sum(module["total_class_definitions"] for module in modules),
+            "top_level_class_count": sum(module["class_count"] for module in modules),
             "nested_class_count": sum(
-                module["nested_class_count"]
-                for module in modules
+                module["nested_class_count"] for module in modules
             ),
-            "function_count": sum(
-                module["function_count"]
-                for module in modules
-            ),
-            "method_count": sum(
-                module["method_count"]
-                for module in modules
-            ),
+            "function_count": sum(module["function_count"] for module in modules),
+            "method_count": sum(module["method_count"] for module in modules),
             "nested_function_count": sum(
-                module["nested_function_count"]
-                for module in modules
+                module["nested_function_count"] for module in modules
             ),
             "stub_function_count": sum(
-                module["stub_function_count"]
-                for module in modules
+                module["stub_function_count"] for module in modules
             ),
             "total_function_definitions": sum(
-                module["total_function_definitions"]
-                for module in modules
+                module["total_function_definitions"] for module in modules
             ),
             "test_file_count": len(self.inventory["tests"]),
             "test_function_count": sum(
-                test["test_function_count"]
-                for test in self.inventory["tests"]
+                test["test_function_count"] for test in self.inventory["tests"]
             ),
-            "dependency_count": len(
-                self.inventory["dependencies"]
+            "dependency_count": len(self.inventory["dependencies"]),
+            "circular_dependency_count": len(self.inventory["circular_dependencies"]),
+            "todo_marker_count": sum(len(module["todo_markers"]) for module in modules),
+            "average_module_complexity": (
+                round(total_complexity / len(modules), 2) if modules else 0.0
             ),
-            "circular_dependency_count": len(
-                self.inventory["circular_dependencies"]
-            ),
-            "todo_marker_count": sum(
-                len(module["todo_markers"])
-                for module in modules
-            ),
-            "average_module_complexity": round(
-                total_complexity / len(modules), 2
-            ) if modules else 0.0,
             "file_types": dict(
-                Counter(
-                    item["extension"]
-                    for item in self.inventory["files"]
-                )
+                Counter(item["extension"] for item in self.inventory["files"])
             ),
         }
 
@@ -2191,29 +2108,29 @@ class ProjectInspector:
                 if dependency["source"] == module["path"]
             ]
 
-            components.append({
-                "type": "module",
-                "name": module["module"],
-                "path": module["path"],
-                "status": module["implementation_status"],
-                "classification_reason": module["classification_reason"],
-                "confidence": module["confidence"],
-                "summary": module["summary"],
-                "classes": module["classes"],
-                "functions": module["functions"],
-                "constants": module["constants"],
-                "nested_functions": module["nested_functions"],
-                "nested_methods": module["nested_methods"],
-                "nested_classes": module["nested_classes"],
-                "function_count": module["function_count"],
-                "method_count": module["method_count"],
-                "nested_function_count": module["nested_function_count"],
-                "total_function_definitions": module[
-                    "total_function_definitions"
-                ],
-                "stub_function_count": module["stub_function_count"],
-                "dependencies": sorted(set(dependencies)),
-            })
+            components.append(
+                {
+                    "type": "module",
+                    "name": module["module"],
+                    "path": module["path"],
+                    "status": module["implementation_status"],
+                    "classification_reason": module["classification_reason"],
+                    "confidence": module["confidence"],
+                    "summary": module["summary"],
+                    "classes": module["classes"],
+                    "functions": module["functions"],
+                    "constants": module["constants"],
+                    "nested_functions": module["nested_functions"],
+                    "nested_methods": module["nested_methods"],
+                    "nested_classes": module["nested_classes"],
+                    "function_count": module["function_count"],
+                    "method_count": module["method_count"],
+                    "nested_function_count": module["nested_function_count"],
+                    "total_function_definitions": module["total_function_definitions"],
+                    "stub_function_count": module["stub_function_count"],
+                    "dependencies": sorted(set(dependencies)),
+                }
+            )
 
         return {
             "metadata": {
@@ -2234,9 +2151,7 @@ class ProjectInspector:
 
         # Reports must never overwrite project source files.
         if self.is_inside_root(path) and not self.is_inside_output(path):
-            raise ValueError(
-                f"Report path overlaps project source: {path}"
-            )
+            raise ValueError(f"Report path overlaps project source: {path}")
 
         path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -2282,17 +2197,17 @@ class ProjectInspector:
         ]
 
         for key, value in self.inventory["statistics"].items():
-            lines.append(
-                f"- **{key.replace('_', ' ').title()}:** {value}"
-            )
+            lines.append(f"- **{key.replace('_', ' ').title()}:** {value}")
 
-        lines.extend([
-            "",
-            "## Files",
-            "",
-            "| File | Type | Size | Status | Confidence |",
-            "|---|---|---:|---|---|",
-        ])
+        lines.extend(
+            [
+                "",
+                "## Files",
+                "",
+                "| File | Type | Size | Status | Confidence |",
+                "|---|---|---:|---|---|",
+            ]
+        )
 
         for item in self.inventory["files"]:
 
@@ -2308,23 +2223,25 @@ class ProjectInspector:
 
         for module in self.inventory["python_modules"]:
 
-            lines.extend([
-                f"### `{module['path']}`",
-                "",
-                f"- Status: {module['implementation_status']}",
-                f"- Reason: {module['classification_reason']}",
-                f"- Confidence: {module['confidence']}",
-                f"- Summary: {module['summary']}",
-                f"- Classes: {module['class_count']}",
-                f"- Nested classes: {module['nested_class_count']}",
-                f"- Functions: {module['function_count']}",
-                f"- Methods: {module['method_count']}",
-                f"- Nested functions: {module['nested_function_count']}",
-                f"- Total definitions: {module['total_function_definitions']}",
-                f"- Stub functions: {module['stub_function_count']}",
-                f"- Complexity: {module['complexity']}",
-                "",
-            ])
+            lines.extend(
+                [
+                    f"### `{module['path']}`",
+                    "",
+                    f"- Status: {module['implementation_status']}",
+                    f"- Reason: {module['classification_reason']}",
+                    f"- Confidence: {module['confidence']}",
+                    f"- Summary: {module['summary']}",
+                    f"- Classes: {module['class_count']}",
+                    f"- Nested classes: {module['nested_class_count']}",
+                    f"- Functions: {module['function_count']}",
+                    f"- Methods: {module['method_count']}",
+                    f"- Nested functions: {module['nested_function_count']}",
+                    f"- Total definitions: {module['total_function_definitions']}",
+                    f"- Stub functions: {module['stub_function_count']}",
+                    f"- Complexity: {module['complexity']}",
+                    "",
+                ]
+            )
 
             for cls in module["classes"]:
 
@@ -2334,9 +2251,7 @@ class ProjectInspector:
 
                     marker = " [STUB]" if method["is_stub"] else ""
 
-                    lines.append(
-                        f"  - `{method['name']}{method['signature']}`{marker}"
-                    )
+                    lines.append(f"  - `{method['name']}{method['signature']}`{marker}")
 
             for function in module["functions"]:
 
@@ -2389,10 +2304,7 @@ class ProjectInspector:
         if cycles:
 
             for cycle in cycles:
-                lines.append(
-                    f"- {cycle['type']}: "
-                    + " → ".join(cycle["modules"])
-                )
+                lines.append(f"- {cycle['type']}: " + " → ".join(cycle["modules"]))
 
         else:
             lines.append("No circular dependencies detected.")
@@ -2466,9 +2378,7 @@ class ProjectInspector:
             if key == "unknown_file_details":
                 continue
 
-            lines.append(
-                f"- **{key.replace('_', ' ').title()}:** {value}"
-            )
+            lines.append(f"- **{key.replace('_', ' ').title()}:** {value}")
 
         statuses = defaultdict(list)
 
@@ -2481,25 +2391,26 @@ class ProjectInspector:
 
             for item in items:
                 lines.append(
-                    f"- `{item['path']}` — "
-                    f"{item['classification_reason']}"
+                    f"- `{item['path']}` — " f"{item['classification_reason']}"
                 )
 
-        lines.extend([
-            "",
-            "## Classification Notes",
-            "",
-            "- EMPTY: Zero-byte files.",
-            "- SCAFFOLD: Structural declarations without meaningful implementation.",
-            "- DOCUMENTED: Documentation-only Python module.",
-            "- PARTIAL: Implementation with incomplete markers or stubs.",
-            "- IMPLEMENTED: Executable implementation structures detected.",
-            "- INVALID: Python syntax errors.",
-            "- UNKNOWN: Not successfully classified.",
-            "",
-            "Confidence indicates classification certainty, not code quality.",
-            "Classification is heuristic, not proof of functionality.",
-        ])
+        lines.extend(
+            [
+                "",
+                "## Classification Notes",
+                "",
+                "- EMPTY: Zero-byte files.",
+                "- SCAFFOLD: Structural declarations without meaningful implementation.",
+                "- DOCUMENTED: Documentation-only Python module.",
+                "- PARTIAL: Implementation with incomplete markers or stubs.",
+                "- IMPLEMENTED: Executable implementation structures detected.",
+                "- INVALID: Python syntax errors.",
+                "- UNKNOWN: Not successfully classified.",
+                "",
+                "Confidence indicates classification certainty, not code quality.",
+                "Classification is heuristic, not proof of functionality.",
+            ]
+        )
 
         self.write_text(
             "PROJECT_IMPLEMENTATION_STATUS.md",
@@ -2525,9 +2436,7 @@ class ProjectInspector:
             "",
         ]
 
-        for status, count in diagnostics[
-            "classification_distribution"
-        ].items():
+        for status, count in diagnostics["classification_distribution"].items():
             lines.append(f"- {status}: {count}")
 
         lines.extend(["", "## UNKNOWN Files", ""])
@@ -2536,26 +2445,30 @@ class ProjectInspector:
 
             for item in diagnostics["unknown_files"]:
 
-                lines.extend([
-                    f"### `{item['path']}`",
-                    "",
-                    f"- Reason: {item['reason']}",
-                    "",
-                ])
+                lines.extend(
+                    [
+                        f"### `{item['path']}`",
+                        "",
+                        f"- Reason: {item['reason']}",
+                        "",
+                    ]
+                )
 
         else:
             lines.append("No UNKNOWN Python files detected.")
 
-        lines.extend([
-            "",
-            "## Interpretation",
-            "",
-            "- UNKNOWN does not mean unimplemented.",
-            "- INVALID means Python parsing failed.",
-            "- SCAFFOLD means only structural declarations were detected.",
-            "- Confidence measures classification certainty.",
-            "- Classification does not establish functional completeness.",
-        ])
+        lines.extend(
+            [
+                "",
+                "## Interpretation",
+                "",
+                "- UNKNOWN does not mean unimplemented.",
+                "- INVALID means Python parsing failed.",
+                "- SCAFFOLD means only structural declarations were detected.",
+                "- Confidence measures classification certainty.",
+                "- Classification does not establish functional completeness.",
+            ]
+        )
 
         self.write_text(
             "CLASSIFICATION_DIAGNOSTICS.md",
@@ -2581,16 +2494,13 @@ class ProjectInspector:
         lines.extend(["", "## Packages", ""])
 
         for package in self.inventory["packages"]:
-            lines.append(
-                f"- `{package['path']}` ({package['type']})"
-            )
+            lines.append(f"- `{package['path']}` ({package['type']})")
 
         lines.extend(["", "## Python Modules", ""])
 
         for module in self.inventory["python_modules"]:
             lines.append(
-                f"- `{module['module']}` — "
-                f"{module['implementation_status']}"
+                f"- `{module['module']}` — " f"{module['implementation_status']}"
             )
 
         self.write_text(
@@ -2638,9 +2548,7 @@ class ProjectInspector:
         ]
 
         for key, value in stats.items():
-            lines.append(
-                f"- {key.replace('_', ' ').title()}: {value}"
-            )
+            lines.append(f"- {key.replace('_', ' ').title()}: {value}")
 
         lines.extend(["", "## Implementation Overview", ""])
 
@@ -2649,9 +2557,7 @@ class ProjectInspector:
             if key == "unknown_file_details":
                 continue
 
-            lines.append(
-                f"- {key.replace('_', ' ').title()}: {value}"
-            )
+            lines.append(f"- {key.replace('_', ' ').title()}: {value}")
 
         lines.extend(["", "## Architectural Structure", ""])
 
@@ -2666,37 +2572,35 @@ class ProjectInspector:
 
         for module in modules[:MAX_CONTEXT_MODULES]:
 
-            lines.extend([
-                f"### `{module['path']}`",
-                "",
-                f"- Status: {module['implementation_status']}",
-                f"- Reason: {module['classification_reason']}",
-                f"- Confidence: {module['confidence']}",
-                f"- Summary: {module['summary']}",
-                f"- Classes: {', '.join(cls['name'] for cls in module['classes']) or 'None'}",
-                f"- Functions: {', '.join(fn['name'] for fn in module['functions']) or 'None'}",
-                f"- Constants: {', '.join(module['constants']) or 'None'}",
-                f"- Methods: {module['method_count']}",
-                f"- Nested functions: {module['nested_function_count']}",
-                f"- Nested classes: {module['nested_class_count']}",
-                f"- Stub functions: {module['stub_function_count']}",
-                f"- Complexity: {module['complexity']}",
-                "",
-            ])
+            lines.extend(
+                [
+                    f"### `{module['path']}`",
+                    "",
+                    f"- Status: {module['implementation_status']}",
+                    f"- Reason: {module['classification_reason']}",
+                    f"- Confidence: {module['confidence']}",
+                    f"- Summary: {module['summary']}",
+                    f"- Classes: {', '.join(cls['name'] for cls in module['classes']) or 'None'}",
+                    f"- Functions: {', '.join(fn['name'] for fn in module['functions']) or 'None'}",
+                    f"- Constants: {', '.join(module['constants']) or 'None'}",
+                    f"- Methods: {module['method_count']}",
+                    f"- Nested functions: {module['nested_function_count']}",
+                    f"- Nested classes: {module['nested_class_count']}",
+                    f"- Stub functions: {module['stub_function_count']}",
+                    f"- Complexity: {module['complexity']}",
+                    "",
+                ]
+            )
 
         if len(modules) > MAX_CONTEXT_MODULES:
             lines.append(
-                f"Additional modules omitted: "
-                f"{len(modules) - MAX_CONTEXT_MODULES}"
+                f"Additional modules omitted: " f"{len(modules) - MAX_CONTEXT_MODULES}"
             )
 
         lines.extend(["", "## Internal Dependencies", ""])
 
         for dependency in self.inventory["dependencies"]:
-            lines.append(
-                f"- `{dependency['source']}` → "
-                f"`{dependency['target']}`"
-            )
+            lines.append(f"- `{dependency['source']}` → " f"`{dependency['target']}`")
 
         if not self.inventory["dependencies"]:
             lines.append("No internal dependencies detected.")
@@ -2713,37 +2617,39 @@ class ProjectInspector:
         else:
             lines.append("None detected.")
 
-        lines.extend([
-            "",
-            "## Recent Changes",
-            "",
-            f"- Added: {changes['added_count']}",
-            f"- Modified: {changes['modified_count']}",
-            f"- Removed: {changes['removed_count']}",
-            f"- Unverified: {changes['unverified_count']}",
-            "",
-            "## Development Guidelines",
-            "",
-            "- Empty files may be intentional architectural placeholders.",
-            "- Do not interpret file existence as implementation completeness.",
-            "- Inspect relevant source before modifying a component.",
-            "- Check internal dependencies before changing interfaces.",
-            "- Check associated tests when modifying behavior.",
-            "- Detected imports do not establish successful integration.",
-            "- Implementation percentages are structural indicators only.",
-            "- Classification confidence is not a measure of code quality.",
-            "- No project source code was executed during inspection.",
-            "",
-            "## Recommended Development Workflow",
-            "",
-            "1. Read this document.",
-            "2. Identify the relevant subsystem.",
-            "3. Read its subsystem context document.",
-            "4. Inspect the relevant source modules.",
-            "5. Review dependencies and tests.",
-            "6. Implement and verify changes.",
-            "7. Run the inspector again.",
-        ])
+        lines.extend(
+            [
+                "",
+                "## Recent Changes",
+                "",
+                f"- Added: {changes['added_count']}",
+                f"- Modified: {changes['modified_count']}",
+                f"- Removed: {changes['removed_count']}",
+                f"- Unverified: {changes['unverified_count']}",
+                "",
+                "## Development Guidelines",
+                "",
+                "- Empty files may be intentional architectural placeholders.",
+                "- Do not interpret file existence as implementation completeness.",
+                "- Inspect relevant source before modifying a component.",
+                "- Check internal dependencies before changing interfaces.",
+                "- Check associated tests when modifying behavior.",
+                "- Detected imports do not establish successful integration.",
+                "- Implementation percentages are structural indicators only.",
+                "- Classification confidence is not a measure of code quality.",
+                "- No project source code was executed during inspection.",
+                "",
+                "## Recommended Development Workflow",
+                "",
+                "1. Read this document.",
+                "2. Identify the relevant subsystem.",
+                "3. Read its subsystem context document.",
+                "4. Inspect the relevant source modules.",
+                "5. Review dependencies and tests.",
+                "6. Implement and verify changes.",
+                "7. Run the inspector again.",
+            ]
+        )
 
         self.write_text(
             "AI_CONTEXT.md",
@@ -2770,9 +2676,7 @@ class ProjectInspector:
 
             parts = Path(module["path"]).parts
 
-            subsystem = (
-                parts[0] if len(parts) > 1 else "root"
-            )
+            subsystem = parts[0] if len(parts) > 1 else "root"
 
             groups[subsystem].append(module)
 
@@ -2791,42 +2695,37 @@ class ProjectInspector:
                 "",
             ]
 
-            module_paths = {
-                module["path"] for module in modules
-            }
+            module_paths = {module["path"] for module in modules}
 
             for module in modules:
 
-                lines.extend([
-                    f"### `{module['path']}`",
-                    "",
-                    f"- Status: {module['implementation_status']}",
-                    f"- Reason: {module['classification_reason']}",
-                    f"- Confidence: {module['confidence']}",
-                    f"- Summary: {module['summary']}",
-                    f"- Classes: {', '.join(cls['name'] for cls in module['classes']) or 'None'}",
-                    f"- Functions: {', '.join(fn['name'] for fn in module['functions']) or 'None'}",
-                    f"- Constants: {', '.join(module['constants']) or 'None'}",
-                    f"- Methods: {module['method_count']}",
-                    f"- Nested functions: {module['nested_function_count']}",
-                    f"- Nested classes: {module['nested_class_count']}",
-                    f"- Stub functions: {module['stub_function_count']}",
-                    f"- Complexity: {module['complexity']}",
-                    "",
-                ])
+                lines.extend(
+                    [
+                        f"### `{module['path']}`",
+                        "",
+                        f"- Status: {module['implementation_status']}",
+                        f"- Reason: {module['classification_reason']}",
+                        f"- Confidence: {module['confidence']}",
+                        f"- Summary: {module['summary']}",
+                        f"- Classes: {', '.join(cls['name'] for cls in module['classes']) or 'None'}",
+                        f"- Functions: {', '.join(fn['name'] for fn in module['functions']) or 'None'}",
+                        f"- Constants: {', '.join(module['constants']) or 'None'}",
+                        f"- Methods: {module['method_count']}",
+                        f"- Nested functions: {module['nested_function_count']}",
+                        f"- Nested classes: {module['nested_class_count']}",
+                        f"- Stub functions: {module['stub_function_count']}",
+                        f"- Complexity: {module['complexity']}",
+                        "",
+                    ]
+                )
 
                 for cls in module["classes"]:
 
-                    lines.append(
-                        f"#### Class: `{cls['name']}`"
-                    )
+                    lines.append(f"#### Class: `{cls['name']}`")
 
                     for method in cls["methods"]:
 
-                        marker = (
-                            " [STUB]"
-                            if method["is_stub"] else ""
-                        )
+                        marker = " [STUB]" if method["is_stub"] else ""
 
                         lines.append(
                             f"- `{method['name']}{method['signature']}`{marker}"
@@ -2834,11 +2733,13 @@ class ProjectInspector:
 
                     lines.append("")
 
-            lines.extend([
-                "",
-                "## Internal Dependencies",
-                "",
-            ])
+            lines.extend(
+                [
+                    "",
+                    "## Internal Dependencies",
+                    "",
+                ]
+            )
 
             relevant = [
                 dependency
@@ -2853,8 +2754,7 @@ class ProjectInspector:
 
                 for dependency in relevant:
                     lines.append(
-                        f"- `{dependency['source']}` → "
-                        f"`{dependency['target']}`"
+                        f"- `{dependency['source']}` → " f"`{dependency['target']}`"
                     )
 
             else:
@@ -2876,9 +2776,7 @@ class ProjectInspector:
             )
 
         # Record generated files for future stale-file diagnostics.
-        self.inventory["generated_subsystem_files"] = sorted(
-            generated_files
-        )
+        self.inventory["generated_subsystem_files"] = sorted(generated_files)
 
     # =====================================================
     # DEVELOPMENT SNAPSHOT
@@ -2949,8 +2847,7 @@ class ProjectInspector:
 
             for issue in self.inventory["issues"]:
                 lines.append(
-                    f"- [{issue['category']}] "
-                    f"`{issue['path']}`: {issue['message']}"
+                    f"- [{issue['category']}] " f"`{issue['path']}`: {issue['message']}"
                 )
 
         else:
@@ -2985,22 +2882,25 @@ class ProjectInspector:
         for document in audit["missing_documents"]:
             lines.append(f"- `{document}`")
 
-        lines.extend([
-            "",
-            "## References Requiring Verification",
-            "",
-        ])
+        lines.extend(
+            [
+                "",
+                "## References Requiring Verification",
+                "",
+            ]
+        )
 
         for reference in audit["missing_references"]:
             lines.append(
-                f"- `{reference['path']}` "
-                f"(referenced in {reference['document']})"
+                f"- `{reference['path']}` " f"(referenced in {reference['document']})"
             )
 
-        lines.extend([
-            "",
-            "> References may describe planned or illustrative components.",
-        ])
+        lines.extend(
+            [
+                "",
+                "> References may describe planned or illustrative components.",
+            ]
+        )
 
         self.write_text(
             "DOCUMENTATION_AUDIT.md",
@@ -3143,12 +3043,11 @@ class ProjectInspector:
 # COMMAND LINE INTERFACE
 # =============================================================
 
+
 def main() -> int:
 
     parser = argparse.ArgumentParser(
-        description=(
-            "Inspect the OASIOS project and generate AI context."
-        )
+        description=("Inspect the OASIOS project and generate AI context.")
     )
 
     parser.add_argument(

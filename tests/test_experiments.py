@@ -1,4 +1,5 @@
 """Experiment execution tests."""
+
 """
 OASIOS Experiment Manager Tests.
 
@@ -35,7 +36,6 @@ from core.ollama_client import (
 )
 from database.database import Database
 
-
 # ============================================================
 # FIXTURES
 # ============================================================
@@ -44,9 +44,7 @@ from database.database import Database
 @pytest.fixture
 def database(tmp_path: Path):
     """Create an isolated SQLite database initialized with schema.sql."""
-    schema_path = (
-        Path(database_module.__file__).resolve().parent / "schema.sql"
-    )
+    schema_path = Path(database_module.__file__).resolve().parent / "schema.sql"
     db = Database(
         database_path=str(tmp_path / "test_experiments.db"),
         schema_path=str(schema_path),
@@ -398,9 +396,7 @@ class TestRuntimeSummaryAndDeletion:
             mgr.verify_runtime()
 
         mock_ollama.require_connection.side_effect = None
-        mock_ollama.require_model.side_effect = OllamaModelError(
-            "Model missing"
-        )
+        mock_ollama.require_model.side_effect = OllamaModelError("Model missing")
         with pytest.raises(OllamaModelError):
             mgr.verify_runtime()
 

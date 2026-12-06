@@ -11,9 +11,7 @@ from database.repositories.parameter_repository import ParameterRepository
 def database(tmp_path):
     """Create an initialized temporary database."""
 
-    db = Database(
-        database_path=str(tmp_path / "test.db")
-    )
+    db = Database(database_path=str(tmp_path / "test.db"))
 
     db.initialize()
 
@@ -99,6 +97,7 @@ def parameter_set(repository, experiment_id):
 # INITIALIZATION
 # ============================================================
 
+
 class TestInitialization:
 
     def test_valid_database(self, database):
@@ -115,6 +114,7 @@ class TestInitialization:
 # ============================================================
 # CREATION
 # ============================================================
+
 
 class TestCreation:
 
@@ -202,6 +202,7 @@ class TestCreation:
 # VALIDATION
 # ============================================================
 
+
 class TestValidation:
 
     def test_invalid_generation_method(
@@ -252,6 +253,7 @@ class TestValidation:
 # RETRIEVAL
 # ============================================================
 
+
 class TestRetrieval:
 
     def test_get_by_id(
@@ -260,18 +262,14 @@ class TestRetrieval:
         parameter_set,
     ):
 
-        result = repository.get_by_id(
-            parameter_set["id"]
-        )
+        result = repository.get_by_id(parameter_set["id"])
 
         assert result is not None
         assert result["id"] == parameter_set["id"]
 
     def test_get_missing_id(self, repository):
 
-        result = repository.get_by_id(
-            str(uuid.uuid4())
-        )
+        result = repository.get_by_id(str(uuid.uuid4()))
 
         assert result is None
 
@@ -282,9 +280,7 @@ class TestRetrieval:
         parameter_set,
     ):
 
-        results = repository.get_by_experiment(
-            experiment_id
-        )
+        results = repository.get_by_experiment(experiment_id)
 
         assert len(results) == 1
         assert results[0]["experiment_id"] == experiment_id
@@ -307,6 +303,7 @@ class TestRetrieval:
 # ============================================================
 # PAGINATION
 # ============================================================
+
 
 class TestPagination:
 
@@ -381,6 +378,7 @@ class TestPagination:
 # ============================================================
 # UPDATES
 # ============================================================
+
 
 class TestUpdates:
 
@@ -468,9 +466,7 @@ class TestUpdates:
         parameter_set,
     ):
 
-        result = repository.update(
-            parameter_set["id"]
-        )
+        result = repository.update(parameter_set["id"])
 
         assert result is not None
 
@@ -478,6 +474,7 @@ class TestUpdates:
 # ============================================================
 # DELETION
 # ============================================================
+
 
 class TestDeletion:
 
@@ -487,21 +484,15 @@ class TestDeletion:
         parameter_set,
     ):
 
-        result = repository.delete(
-            parameter_set["id"]
-        )
+        result = repository.delete(parameter_set["id"])
 
         assert result is True
 
-        assert repository.get_by_id(
-            parameter_set["id"]
-        ) is None
+        assert repository.get_by_id(parameter_set["id"]) is None
 
     def test_delete_missing(self, repository):
 
-        result = repository.delete(
-            str(uuid.uuid4())
-        )
+        result = repository.delete(str(uuid.uuid4()))
 
         assert result is False
 
@@ -509,6 +500,7 @@ class TestDeletion:
 # ============================================================
 # COUNTING
 # ============================================================
+
 
 class TestCounting:
 
@@ -540,9 +532,7 @@ class TestCounting:
             parameters={},
         )
 
-        assert repository.count(
-            experiment_id=experiment_id
-        ) == 1
+        assert repository.count(experiment_id=experiment_id) == 1
 
     def test_count_empty(self, repository):
 
@@ -553,6 +543,7 @@ class TestCounting:
 # EXISTENCE
 # ============================================================
 
+
 class TestExistence:
 
     def test_exists(
@@ -561,20 +552,17 @@ class TestExistence:
         parameter_set,
     ):
 
-        assert repository.exists(
-            parameter_set["id"]
-        ) is True
+        assert repository.exists(parameter_set["id"]) is True
 
     def test_not_exists(self, repository):
 
-        assert repository.exists(
-            str(uuid.uuid4())
-        ) is False
+        assert repository.exists(str(uuid.uuid4())) is False
 
 
 # ============================================================
 # SIGNAL RELATIONSHIPS
 # ============================================================
+
 
 class TestSignalRelationships:
 
@@ -604,9 +592,7 @@ class TestSignalRelationships:
             signal_id,
         )
 
-        results = repository.get_signals(
-            parameter_set["id"]
-        )
+        results = repository.get_signals(parameter_set["id"])
 
         assert len(results) == 1
 
@@ -631,14 +617,13 @@ class TestSignalRelationships:
 
         assert result is True
 
-        assert repository.get_signals(
-            parameter_set["id"]
-        ) == []
+        assert repository.get_signals(parameter_set["id"]) == []
 
 
 # ============================================================
 # FOREIGN KEY INTEGRITY
 # ============================================================
+
 
 class TestForeignKeyIntegrity:
 
@@ -683,9 +668,7 @@ class TestForeignKeyIntegrity:
             signal_id,
         )
 
-        repository.delete(
-            parameter_set["id"]
-        )
+        repository.delete(parameter_set["id"])
 
         result = repository.database.fetchone(
             """
@@ -702,6 +685,7 @@ class TestForeignKeyIntegrity:
 # ============================================================
 # JSON SERIALIZATION
 # ============================================================
+
 
 class TestJSONSerialization:
 
@@ -720,9 +704,7 @@ class TestJSONSerialization:
             (parameter_set["id"],),
         )
 
-        result = json.loads(
-            row["parameters_json"]
-        )
+        result = json.loads(row["parameters_json"])
 
         assert result == parameter_set["parameters"]
 
@@ -741,9 +723,7 @@ class TestJSONSerialization:
             (parameter_set["id"],),
         )
 
-        result = json.loads(
-            row["generation_metadata_json"]
-        )
+        result = json.loads(row["generation_metadata_json"])
 
         assert result == parameter_set["generation_metadata"]
 

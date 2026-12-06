@@ -1,4 +1,5 @@
 """Parameter generation and validation tests."""
+
 """
 OASIOS Parameter Engine Tests.
 
@@ -31,7 +32,6 @@ from parameter_engine import (
 )
 from parameter_engine.evidence_generator import EvidenceParameterGenerator
 
-
 # ============================================================
 # FIXTURES
 # ============================================================
@@ -40,9 +40,7 @@ from parameter_engine.evidence_generator import EvidenceParameterGenerator
 @pytest.fixture
 def database(tmp_path: Path):
     """Create an isolated SQLite database."""
-    schema_path = (
-        Path(database_module.__file__).resolve().parent / "schema.sql"
-    )
+    schema_path = Path(database_module.__file__).resolve().parent / "schema.sql"
     db = Database(
         database_path=str(tmp_path / "test_parameters.db"),
         schema_path=str(schema_path),
@@ -373,16 +371,31 @@ class TestEvidenceParameterGenerator:
         linked_ids = {row["id"] for row in linked}
         assert linked_ids == {sig1["id"]}
         assert sig2["id"] not in linked_ids
-        assert persisted["generation_metadata"]["influencing_signal_ids"] == [sig1["id"]]
+        assert persisted["generation_metadata"]["influencing_signal_ids"] == [
+            sig1["id"]
+        ]
+
     @pytest.mark.parametrize(
         "classification,section,field_name",
         [
             ("alignment_and_safety", "alignment_and_control", "alignment_maturity"),
-            ("compute_and_hardware", "ai_capability_progression", "recursive_self_improvement_rate"),
+            (
+                "compute_and_hardware",
+                "ai_capability_progression",
+                "recursive_self_improvement_rate",
+            ),
             ("governance_and_policy", "governance_regime", "enforcement_capacity"),
             ("geopolitics_and_security", "geopolitical_competition", "race_intensity"),
-            ("economic_and_labor", "economic_transformation", "automation_displacement"),
-            ("ai_capability", "ai_capability_progression", "recursive_self_improvement_rate"),
+            (
+                "economic_and_labor",
+                "economic_transformation",
+                "automation_displacement",
+            ),
+            (
+                "ai_capability",
+                "ai_capability_progression",
+                "recursive_self_improvement_rate",
+            ),
         ],
     )
     def test_signal_classifier_labels_shift_parameters(

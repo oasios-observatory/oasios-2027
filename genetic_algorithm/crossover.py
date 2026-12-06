@@ -46,7 +46,9 @@ class ParameterCrossover:
                 if key not in sec_b:
                     continue
                 if active_rng.random() < 0.5:
-                    sec_a[key], sec_b[key] = copy.deepcopy(sec_b[key]), copy.deepcopy(sec_a[key])
+                    sec_a[key], sec_b[key] = copy.deepcopy(sec_b[key]), copy.deepcopy(
+                        sec_a[key]
+                    )
 
         return child_a, child_b
 
@@ -85,7 +87,9 @@ class ParameterCrossover:
                     and not isinstance(val_a, bool)
                     and not isinstance(val_b, bool)
                 ):
-                    blended = blend_weight * float(val_a) + (1.0 - blend_weight) * float(val_b)
+                    blended = blend_weight * float(val_a) + (
+                        1.0 - blend_weight
+                    ) * float(val_b)
                     if isinstance(val_a, int) and isinstance(val_b, int):
                         sec_child[key] = int(round(blended))
                     else:

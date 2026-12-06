@@ -16,7 +16,6 @@ from core.logging_manager import LoggingManager
 from signal_intelligence.connectors.base import BaseConnector, ConnectorError
 from signal_intelligence.scraper import RawCollectedItem
 
-
 _WS_RE = re.compile(r"\s+")
 
 
@@ -94,7 +93,9 @@ class GitHubConnector(BaseConnector):
             if not full_name and not content:
                 continue
 
-            updated = rec.get("updated_at") or rec.get("pushed_at") or rec.get("created_at")
+            updated = (
+                rec.get("updated_at") or rec.get("pushed_at") or rec.get("created_at")
+            )
             items.append(
                 RawCollectedItem(
                     source=self.source_name,
@@ -139,6 +140,8 @@ class GitHubConnector(BaseConnector):
             headers=headers,
         )
         if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
-            raise ConnectorError("[github] Unexpected repository search response payload.")
+            raise ConnectorError(
+                "[github] Unexpected repository search response payload."
+            )
 
         return self.from_records(payload["items"], max_items=limit)

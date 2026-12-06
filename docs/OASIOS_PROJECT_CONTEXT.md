@@ -4,7 +4,7 @@
 **Project:** Open Artificial Superintelligence Ontologies and Scenarios Observatory  
 **Version:** 0.2.0  
 **Project Type:** Experimental Research Platform  
-**Last Updated:** 4 December 2026
+**Last Updated:** 6 December 2026
 
 ---
 
@@ -768,6 +768,8 @@ The following rules establish documentation authority:
 
 **OASIOS — Exploring the possibility space of Artificial Superintelligence.**
 
-**Current Development Priority (2026-12-05):** Pin `Gemma3:4b` model digests in Ollama to reach >=30 well-formed scenarios per condition for confirmatory Step 19 sensitivity analysis, review `CONDITIONAL` connector terms (`github`, `huggingface`, RSS feeds), and maintain reproducible committed-tree PDF reporting (`--reviewed-only` default).
+**Current Development Priority (2026-12-06):** Execute approved Step 19 digest-pinned `Gemma3:4b` runs (`tools/run_pinned_step19.py` per `docs/STEP19_PROTOCOL.md`), audit claims via `analysis/claim_registry.py`, and complete human source reviews in `interface/governance_view.py`.
+
+**Previous Priority (2026-12-05):** Pin `Gemma3:4b` model digests in Ollama to reach >=30 well-formed scenarios per condition for confirmatory Step 19 sensitivity analysis, review `CONDITIONAL` connector terms (`github`, `huggingface`, RSS feeds), and maintain reproducible committed-tree PDF reporting (`--reviewed-only` default).
 
 **Next Functional Milestone:** Parameter-level sensitivity analysis of `evidence_based` scenarios, automated test coverage for end-to-end signal provenance and orchestrator workflows, and integrated Genetic Algorithm verification.

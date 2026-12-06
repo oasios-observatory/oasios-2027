@@ -30,9 +30,6 @@ from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager, logging_manager
 from core.ollama_client import (
     OllamaClient,
-    OllamaClientError,
-    OllamaConnectionError,
-    OllamaModelError,
 )
 from database.database import Database
 from database.repositories.evolution_repository import EvolutionRepository
@@ -40,7 +37,6 @@ from database.repositories.experiment_repository import ExperimentRepository
 from database.repositories.parameter_repository import ParameterRepository
 from database.repositories.scenario_repository import ScenarioRepository
 from database.repositories.signal_repository import SignalRepository
-
 
 # ============================================================
 # EXCEPTIONS
@@ -96,18 +92,12 @@ class ExperimentManager:
         evolution_repository: Optional[EvolutionRepository] = None,
     ) -> None:
         if not isinstance(database, Database):
-            raise TypeError(
-                "database must be an instance of Database."
-            )
+            raise TypeError("database must be an instance of Database.")
 
         self.database = database
-        self.config = (
-            config if config is not None else ConfigManager()
-        )
+        self.config = config if config is not None else ConfigManager()
         self.logger_manager = (
-            logger_manager
-            if logger_manager is not None
-            else logging_manager
+            logger_manager if logger_manager is not None else logging_manager
         )
         self.ollama_client = ollama_client
 
@@ -149,15 +139,11 @@ class ExperimentManager:
     ) -> dict[str, Any]:
         """Retrieve an experiment or raise ExperimentNotFoundError."""
         if not isinstance(experiment_id, str) or not experiment_id.strip():
-            raise ValueError(
-                "experiment_id must be a non-empty string."
-            )
+            raise ValueError("experiment_id must be a non-empty string.")
 
         experiment = self.experiments.get_by_id(experiment_id)
         if experiment is None:
-            raise ExperimentNotFoundError(
-                f"Experiment not found: {experiment_id}"
-            )
+            raise ExperimentNotFoundError(f"Experiment not found: {experiment_id}")
 
         return experiment
 
@@ -171,9 +157,7 @@ class ExperimentManager:
         method-specific defaults and explicit caller overrides.
         """
         if configuration is not None and not isinstance(configuration, dict):
-            raise TypeError(
-                "configuration must be a dictionary or None."
-            )
+            raise TypeError("configuration must be a dictionary or None.")
 
         merged: dict[str, Any] = {}
 
@@ -183,9 +167,7 @@ class ExperimentManager:
             merged.update(deepcopy(global_defaults))
 
         # 2. Method-specific defaults (e.g., experiments.speculative)
-        method_defaults = self.config.get(
-            f"experiments.{generation_method}", {}
-        )
+        method_defaults = self.config.get(f"experiments.{generation_method}", {})
         if isinstance(method_defaults, dict):
             merged.update(deepcopy(method_defaults))
 
@@ -202,15 +184,11 @@ class ExperimentManager:
         """Resolve explicit seed or fall back to configured default seed."""
         if random_seed is not None:
             if isinstance(random_seed, bool) or not isinstance(random_seed, int):
-                raise TypeError(
-                    "random_seed must be an integer or None."
-                )
+                raise TypeError("random_seed must be an integer or None.")
             return random_seed
 
         configured_seed = self.config.get("experiments.default_seed")
-        if isinstance(configured_seed, int) and not isinstance(
-            configured_seed, bool
-        ):
+        if isinstance(configured_seed, int) and not isinstance(configured_seed, bool):
             return configured_seed
 
         return None
@@ -299,9 +277,7 @@ class ExperimentManager:
         )
 
         if updated is None:
-            raise ExperimentNotFoundError(
-                f"Experiment not found: {experiment_id}"
-            )
+            raise ExperimentNotFoundError(f"Experiment not found: {experiment_id}")
 
         self.logger_manager.log_experiment(
             experiment_id=experiment_id,
@@ -358,9 +334,7 @@ class ExperimentManager:
 
         started = self.experiments.start(experiment_id)
         if started is None:
-            raise ExperimentNotFoundError(
-                f"Experiment not found: {experiment_id}"
-            )
+            raise ExperimentNotFoundError(f"Experiment not found: {experiment_id}")
 
         self.logger_manager.log_experiment(
             experiment_id=experiment_id,
@@ -380,9 +354,7 @@ class ExperimentManager:
 
         completed = self.experiments.complete(experiment_id)
         if completed is None:
-            raise ExperimentNotFoundError(
-                f"Experiment not found: {experiment_id}"
-            )
+            raise ExperimentNotFoundError(f"Experiment not found: {experiment_id}")
 
         self.logger_manager.log_experiment(
             experiment_id=experiment_id,
@@ -403,9 +375,7 @@ class ExperimentManager:
 
         failed = self.experiments.fail(experiment_id)
         if failed is None:
-            raise ExperimentNotFoundError(
-                f"Experiment not found: {experiment_id}"
-            )
+            raise ExperimentNotFoundError(f"Experiment not found: {experiment_id}")
 
         self.logger_manager.log_experiment(
             experiment_id=experiment_id,
@@ -429,9 +399,7 @@ class ExperimentManager:
             "cancelled",
         )
         if cancelled is None:
-            raise ExperimentNotFoundError(
-                f"Experiment not found: {experiment_id}"
-            )
+            raise ExperimentNotFoundError(f"Experiment not found: {experiment_id}")
 
         self.logger_manager.log_experiment(
             experiment_id=experiment_id,
@@ -454,9 +422,7 @@ class ExperimentManager:
             "pending",
         )
         if reset is None:
-            raise ExperimentNotFoundError(
-                f"Experiment not found: {experiment_id}"
-            )
+            raise ExperimentNotFoundError(f"Experiment not found: {experiment_id}")
 
         self.logger_manager.log_experiment(
             experiment_id=experiment_id,
@@ -556,12 +522,8 @@ class ExperimentManager:
         """
         experiment = self._require_experiment(experiment_id)
 
-        parameter_count = self.parameters.count(
-            experiment_id=experiment_id
-        )
-        total_scenarios = self.scenarios.count(
-            experiment_id=experiment_id
-        )
+        parameter_count = self.parameters.count(experiment_id=experiment_id)
+        total_scenarios = self.scenarios.count(experiment_id=experiment_id)
         validated_scenarios = self.scenarios.count(
             experiment_id=experiment_id,
             status="validated",
@@ -574,9 +536,7 @@ class ExperimentManager:
             experiment_id=experiment_id,
             status="rejected",
         )
-        generation_count = self.evolution.count_generations(
-            experiment_id=experiment_id
-        )
+        generation_count = self.evolution.count_generations(experiment_id=experiment_id)
         latest_generation = self.evolution.get_latest_generation(
             experiment_id=experiment_id
         )

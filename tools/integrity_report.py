@@ -69,12 +69,14 @@ def collect_integrity_summary(
         ]
         ts = max(ts_candidates) if ts_candidates else None
         if ts is not None and ts < cutoff:
-            stale_running.append({
-                "id": str(r["id"]),
-                "name": str(r["name"] or ""),
-                "generation_method": str(r["generation_method"] or ""),
-                "started_at": r["started_at"] or r["created_at"],
-            })
+            stale_running.append(
+                {
+                    "id": str(r["id"]),
+                    "name": str(r["name"] or ""),
+                    "generation_method": str(r["generation_method"] or ""),
+                    "started_at": r["started_at"] or r["created_at"],
+                }
+            )
 
     pending_cancelled_rows = db.fetchall(
         """
@@ -187,7 +189,11 @@ def run_integrity_cleanup(
         if apply and need_mutate:
             bak = _backup_database(db_path)
             summary["backup_path"] = str(bak)
-            now_iso = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+            now_iso = (
+                datetime.now(timezone.utc)
+                .isoformat(timespec="milliseconds")
+                .replace("+00:00", "Z")
+            )
             with db.transaction():
                 if stale_ids:
                     ph = ",".join("?" for _ in stale_ids)
@@ -217,11 +223,34 @@ def run_integrity_cleanup(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Audit database integrity and mark stale running / pending experiments.")
-    parser.add_argument("--db-path", "--db", dest="db_path", default="data/oasios.db", help="Path to SQLite database.")
-    parser.add_argument("--stale-hours", type=float, default=12.0, help="Hours after which running experiments are stale.")
-    parser.add_argument("--cancel-pending", action="store_true", default=False, help="Mark pending experiments as cancelled when --apply is set.")
-    parser.add_argument("--apply", action="store_true", default=False, help="Apply status updates (creates .bak-<timestamp> backup first).")
+    parser = argparse.ArgumentParser(
+        description="Audit database integrity and mark stale running / pending experiments."
+    )
+    parser.add_argument(
+        "--db-path",
+        "--db",
+        dest="db_path",
+        default="data/oasios.db",
+        help="Path to SQLite database.",
+    )
+    parser.add_argument(
+        "--stale-hours",
+        type=float,
+        default=12.0,
+        help="Hours after which running experiments are stale.",
+    )
+    parser.add_argument(
+        "--cancel-pending",
+        action="store_true",
+        default=False,
+        help="Mark pending experiments as cancelled when --apply is set.",
+    )
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        default=False,
+        help="Apply status updates (creates .bak-<timestamp> backup first).",
+    )
     args = parser.parse_args()
 
     res = run_integrity_cleanup(

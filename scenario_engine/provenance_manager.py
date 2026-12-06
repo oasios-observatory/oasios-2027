@@ -23,8 +23,10 @@ class ProvenanceManager:
         *args: Any,
         **kwargs: Any,
     ) -> None:
-        self.signal_repository = signal_repository if signal_repository is not None else kwargs.get(
-            "signal_repository", args[0] if len(args) >= 1 else None
+        self.signal_repository = (
+            signal_repository
+            if signal_repository is not None
+            else kwargs.get("signal_repository", args[0] if len(args) >= 1 else None)
         )
         self.parameter_repository = (
             parameter_repository
@@ -89,13 +91,19 @@ class ProvenanceManager:
     ) -> dict[str, Any]:
         """Instance wrapper around build_metadata using optional instance defaults."""
         return self.build_metadata(
-            generator_class=generator_class or self.default_generator_class or "ScenarioGenerator",
+            generator_class=generator_class
+            or self.default_generator_class
+            or "ScenarioGenerator",
             generator_version=generator_version or self.default_generator_version,
-            random_seed=random_seed if random_seed is not None else self.default_random_seed,
+            random_seed=(
+                random_seed if random_seed is not None else self.default_random_seed
+            ),
             extra=extra,
         )
 
-    def _get_parameter_signal_links(self, parameter_set_id: str) -> list[dict[str, Any]]:
+    def _get_parameter_signal_links(
+        self, parameter_set_id: str
+    ) -> list[dict[str, Any]]:
         """Retrieve linked signal records for a parameter set if repository supports it."""
         param_repo = self.parameter_repository
         if param_repo is not None:
@@ -106,7 +114,9 @@ class ProvenanceManager:
                     if isinstance(rows, list):
                         return [r if isinstance(r, dict) else dict(r) for r in rows]
 
-            db = getattr(param_repo, "db", None) or getattr(param_repo, "database", None)
+            db = getattr(param_repo, "db", None) or getattr(
+                param_repo, "database", None
+            )
             if db is not None and hasattr(db, "fetchall"):
                 rows = db.fetchall(
                     """

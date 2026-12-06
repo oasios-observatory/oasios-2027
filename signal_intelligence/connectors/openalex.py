@@ -6,8 +6,11 @@ from typing import Any, Optional
 
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager
+from signal_intelligence.connectors.credibility import (
+    tag_signal_credibility,
+    to_raw_item,
+)
 from signal_intelligence.connectors.safe_base import SafeRegistryConnector
-from signal_intelligence.connectors.credibility import tag_signal_credibility, to_raw_item
 from signal_intelligence.scraper import RawCollectedItem
 
 
@@ -47,7 +50,10 @@ class OpenAlexConnector(SafeRegistryConnector):
     ) -> list[RawCollectedItem]:
         q = (query or self.default_query).strip()
         limit = max(1, min(50, int(max_items or self.max_items)))
-        url = self._build_url(self.API_URL, {"search": q, "per-page": limit, "sort": "publication_date:desc"})
+        url = self._build_url(
+            self.API_URL,
+            {"search": q, "per-page": limit, "sort": "publication_date:desc"},
+        )
         payload = self.fetch_json(url)
         results = payload.get("results") or [] if isinstance(payload, dict) else []
 

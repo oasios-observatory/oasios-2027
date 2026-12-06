@@ -1,4 +1,5 @@
 """Parameter storage and retrieval."""
+
 """
 OASIOS Parameter Repository.
 
@@ -14,7 +15,6 @@ Responsibilities:
 
 import json
 import uuid
-
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -47,9 +47,7 @@ class ParameterRepository:
     def __init__(self, database: Database) -> None:
 
         if not isinstance(database, Database):
-            raise TypeError(
-                "database must be an instance of Database."
-            )
+            raise TypeError("database must be an instance of Database.")
 
         self.database = database
 
@@ -78,9 +76,7 @@ class ParameterRepository:
             data = {}
 
         if not isinstance(data, dict):
-            raise TypeError(
-                f"{field_name} must be a dictionary."
-            )
+            raise TypeError(f"{field_name} must be a dictionary.")
 
         try:
             return json.dumps(
@@ -90,9 +86,7 @@ class ParameterRepository:
             )
 
         except (TypeError, ValueError) as exc:
-            raise ValueError(
-                f"Invalid {field_name}: {exc}"
-            ) from exc
+            raise ValueError(f"Invalid {field_name}: {exc}") from exc
 
     @staticmethod
     def _deserialize_parameter_set(
@@ -115,9 +109,7 @@ class ParameterRepository:
             )
 
         except (json.JSONDecodeError, TypeError) as exc:
-            raise ValueError(
-                "Invalid JSON data in parameter set."
-            ) from exc
+            raise ValueError("Invalid JSON data in parameter set.") from exc
 
         return parameter_set
 
@@ -131,9 +123,7 @@ class ParameterRepository:
             not isinstance(generation_method, str)
             or generation_method not in self.VALID_GENERATION_METHODS
         ):
-            raise ValueError(
-                f"Invalid generation method: {generation_method}"
-            )
+            raise ValueError(f"Invalid generation method: {generation_method}")
 
     # --------------------------------------------------------
     # CREATE
@@ -155,13 +145,9 @@ class ParameterRepository:
         """
 
         if not isinstance(experiment_id, str) or not experiment_id.strip():
-            raise ValueError(
-                "experiment_id must be a non-empty string."
-            )
+            raise ValueError("experiment_id must be a non-empty string.")
 
-        self._validate_generation_method(
-            generation_method
-        )
+        self._validate_generation_method(generation_method)
 
         parameters_json = self._serialize_json(
             parameters,
@@ -174,12 +160,9 @@ class ParameterRepository:
         )
 
         if random_seed is not None and (
-            isinstance(random_seed, bool)
-            or not isinstance(random_seed, int)
+            isinstance(random_seed, bool) or not isinstance(random_seed, int)
         ):
-            raise TypeError(
-                "random_seed must be an integer or None."
-            )
+            raise TypeError("random_seed must be an integer or None.")
 
         parameter_set_id = str(uuid.uuid4())
 
@@ -244,10 +227,7 @@ class ParameterRepository:
             (experiment_id,),
         )
 
-        return [
-            self._deserialize_parameter_set(row)
-            for row in rows
-        ]
+        return [self._deserialize_parameter_set(row) for row in rows]
 
     def get_all(
         self,
@@ -292,10 +272,7 @@ class ParameterRepository:
             parameters,
         )
 
-        return [
-            self._deserialize_parameter_set(row)
-            for row in rows
-        ]
+        return [self._deserialize_parameter_set(row) for row in rows]
 
     # --------------------------------------------------------
     # UPDATE
@@ -319,20 +296,13 @@ class ParameterRepository:
         if not updates:
             return self.get_by_id(parameter_set_id)
 
-        invalid_fields = (
-            set(updates) - self.ALLOWED_UPDATE_FIELDS
-        )
+        invalid_fields = set(updates) - self.ALLOWED_UPDATE_FIELDS
 
         if invalid_fields:
-            raise ValueError(
-                f"Unsupported update fields: "
-                f"{sorted(invalid_fields)}"
-            )
+            raise ValueError(f"Unsupported update fields: " f"{sorted(invalid_fields)}")
 
         if "generation_method" in updates:
-            self._validate_generation_method(
-                updates["generation_method"]
-            )
+            self._validate_generation_method(updates["generation_method"])
 
         if "parameters" in updates:
             updates["parameters"] = self._serialize_json(
@@ -341,23 +311,18 @@ class ParameterRepository:
             )
 
         if "generation_metadata" in updates:
-            updates["generation_metadata"] = (
-                self._serialize_json(
-                    updates["generation_metadata"],
-                    "generation_metadata",
-                )
+            updates["generation_metadata"] = self._serialize_json(
+                updates["generation_metadata"],
+                "generation_metadata",
             )
 
         if "random_seed" in updates:
             random_seed = updates["random_seed"]
 
             if random_seed is not None and (
-                isinstance(random_seed, bool)
-                or not isinstance(random_seed, int)
+                isinstance(random_seed, bool) or not isinstance(random_seed, int)
             ):
-                raise TypeError(
-                    "random_seed must be an integer or None."
-                )
+                raise TypeError("random_seed must be an integer or None.")
 
         column_mapping = {
             "parameters": "parameters_json",
@@ -414,18 +379,13 @@ class ParameterRepository:
 
         if influence_weight is not None:
 
-            if (
-                isinstance(influence_weight, bool)
-                or not isinstance(influence_weight, (int, float))
+            if isinstance(influence_weight, bool) or not isinstance(
+                influence_weight, (int, float)
             ):
-                raise TypeError(
-                    "influence_weight must be numeric or None."
-                )
+                raise TypeError("influence_weight must be numeric or None.")
 
             if not float("-inf") < influence_weight < float("inf"):
-                raise ValueError(
-                    "influence_weight must be finite."
-                )
+                raise ValueError("influence_weight must be finite.")
 
         self.database.execute(
             """

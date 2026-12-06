@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
 
 from .models import ImportRecord
 
@@ -80,21 +79,21 @@ def analyze_dependencies(
                 for name in imp.get("names", []):
                     if name == "*":
                         continue
-                    candidate = (
-                        f"{resolved}.{name}" if resolved else name
-                    )
+                    candidate = f"{resolved}.{name}" if resolved else name
                     targets.update(find_targets(candidate, module_paths))
 
             for target_mod in targets:
                 target_path = module_paths[target_mod]
                 if target_path == mod["path"]:
                     continue
-                edges.add((
-                    mod["path"],
-                    target_path,
-                    target_mod,
-                    imp["line"],
-                ))
+                edges.add(
+                    (
+                        mod["path"],
+                        target_path,
+                        target_mod,
+                        imp["line"],
+                    )
+                )
 
     return [
         {
@@ -160,17 +159,21 @@ def detect_cycles(dependencies: list[dict], all_paths: list[str]) -> list[dict]:
     cycles = []
     for comp in components:
         if len(comp) > 1:
-            cycles.append({
-                "modules": comp,
-                "size": len(comp),
-                "type": "circular_dependency",
-            })
+            cycles.append(
+                {
+                    "modules": comp,
+                    "size": len(comp),
+                    "type": "circular_dependency",
+                }
+            )
         elif comp:
             node = comp[0]
             if node in graph[node]:
-                cycles.append({
-                    "modules": comp,
-                    "size": 1,
-                    "type": "self_reference",
-                })
+                cycles.append(
+                    {
+                        "modules": comp,
+                        "size": 1,
+                        "type": "self_reference",
+                    }
+                )
     return cycles

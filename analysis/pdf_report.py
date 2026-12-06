@@ -11,10 +11,10 @@ from pathlib import Path
 from typing import Any, Optional, Sequence
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
-
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -34,12 +34,14 @@ from analysis.model_filter import summarize_model_cohorts
 from interface import (
     ServiceContext,
     analysis_view,
-    dashboard as dashboard_view,
     evolution_view,
     experiment_view,
     open_services,
     scenario_view,
     signal_view,
+)
+from interface import (
+    dashboard as dashboard_view,
 )
 from signal_intelligence.connectors.credibility import (
     ASI_TAXONOMY_CATEGORIES,
@@ -74,7 +76,9 @@ def _get_git_provenance(repo_root: Optional[Path] = None) -> dict[str, Any]:
         ).strip()
         dirty = bool(dirty_out)
         return {
-            "commit": f"{commit}{'-dirty' if dirty else ''}" if commit else "unavailable",
+            "commit": (
+                f"{commit}{'-dirty' if dirty else ''}" if commit else "unavailable"
+            ),
             "dirty": dirty,
         }
     except Exception:
@@ -111,7 +115,9 @@ def _fig_to_image(fig: Any, width_in: float = 6.3, height_in: float = 2.8) -> Im
     return Image(buf, width=width_in * inch, height=height_in * inch)
 
 
-def _styled_table(rows: list[list[Any]], col_widths: Optional[list[float]] = None) -> Table:
+def _styled_table(
+    rows: list[list[Any]], col_widths: Optional[list[float]] = None
+) -> Table:
     tbl = Table(rows, colWidths=col_widths, repeatRows=1)
     tbl.setStyle(
         TableStyle(
@@ -120,7 +126,12 @@ def _styled_table(rows: list[list[Any]], col_widths: Optional[list[float]] = Non
                 ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                 ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                 ("FONTSIZE", (0, 0), (-1, -1), 8),
-                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f4f6f9")]),
+                (
+                    "ROWBACKGROUNDS",
+                    (0, 1),
+                    (-1, -1),
+                    [colors.white, colors.HexColor("#f4f6f9")],
+                ),
                 ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("LEFTPADDING", (0, 0), (-1, -1), 5),
@@ -172,7 +183,11 @@ def _build_provenance_header(
         ],
         [
             "Report Scope",
-            "reviewed_only (default)" if reviewed_only else "full_corpus (--allow-unreviewed)",
+            (
+                "reviewed_only (default)"
+                if reviewed_only
+                else "full_corpus (--allow-unreviewed)"
+            ),
             "Influence Model",
             f"v{inf_ver}",
         ],
@@ -193,7 +208,11 @@ def _build_provenance_header(
             datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         ],
     ]
-    story.append(_styled_table(prov_rows, col_widths=[1.25 * inch, 1.9 * inch, 1.25 * inch, 1.9 * inch]))
+    story.append(
+        _styled_table(
+            prov_rows, col_widths=[1.25 * inch, 1.9 * inch, 1.25 * inch, 1.9 * inch]
+        )
+    )
     story.append(Spacer(1, 0.15 * inch))
 
 
@@ -222,12 +241,36 @@ def _build_dashboard_section(
     )
     kpi_rows = [
         ["Metric", "Value", "Metric", "Value"],
-        ["Experiments (n)", counts["experiments"], "Well-formed Scenarios (n)", counts["scenarios_validated"]],
-        ["Active Parameter Sets (n)", counts["parameter_sets"], "Rejected Scenarios (n)", counts["scenarios_rejected"]],
-        ["Signals in Scope (n)", sig_count, "Evolution Generations (n)", counts["evolution_generations"]],
-        ["Default Model", ov["model"], "Process RSS (MB)", f"{telem.get('process_rss_mb', 0.0):.1f}"],
+        [
+            "Experiments (n)",
+            counts["experiments"],
+            "Well-formed Scenarios (n)",
+            counts["scenarios_validated"],
+        ],
+        [
+            "Active Parameter Sets (n)",
+            counts["parameter_sets"],
+            "Rejected Scenarios (n)",
+            counts["scenarios_rejected"],
+        ],
+        [
+            "Signals in Scope (n)",
+            sig_count,
+            "Evolution Generations (n)",
+            counts["evolution_generations"],
+        ],
+        [
+            "Default Model",
+            ov["model"],
+            "Process RSS (MB)",
+            f"{telem.get('process_rss_mb', 0.0):.1f}",
+        ],
     ]
-    story.append(_styled_table(kpi_rows, col_widths=[1.6 * inch, 1.5 * inch, 1.7 * inch, 1.5 * inch]))
+    story.append(
+        _styled_table(
+            kpi_rows, col_widths=[1.6 * inch, 1.5 * inch, 1.7 * inch, 1.5 * inch]
+        )
+    )
     story.append(Spacer(1, 0.12 * inch))
 
     exp_status = integrity.get("experiments_by_status") or {}
@@ -246,19 +289,38 @@ def _build_dashboard_section(
     if recent:
         total_exps = counts["experiments"]
         shown = min(8, len(recent))
-        story.append(Paragraph(f"Recent Experiments (showing {shown} of n={total_exps})", styles["SubHeading"]))
+        story.append(
+            Paragraph(
+                f"Recent Experiments (showing {shown} of n={total_exps})",
+                styles["SubHeading"],
+            )
+        )
         t_rows = [["Run ID", "Experiment", "Method", "Status", "Seed", "Created"]]
         for r in recent[:8]:
             lbl = f"{r.get('name') or 'Experiment'} [{r.get('generation_method') or ''}, seed={r.get('random_seed')}]"
-            t_rows.append([
-                str(r.get("id") or "")[:8],
-                Paragraph(lbl, styles["Cell"]),
-                str(r.get("generation_method") or ""),
-                str(r.get("status") or ""),
-                str(r.get("random_seed") or ""),
-                str(r.get("created_at") or "")[:19],
-            ])
-        story.append(_styled_table(t_rows, col_widths=[0.65 * inch, 2.0 * inch, 0.9 * inch, 0.75 * inch, 0.55 * inch, 1.45 * inch]))
+            t_rows.append(
+                [
+                    str(r.get("id") or "")[:8],
+                    Paragraph(lbl, styles["Cell"]),
+                    str(r.get("generation_method") or ""),
+                    str(r.get("status") or ""),
+                    str(r.get("random_seed") or ""),
+                    str(r.get("created_at") or "")[:19],
+                ]
+            )
+        story.append(
+            _styled_table(
+                t_rows,
+                col_widths=[
+                    0.65 * inch,
+                    2.0 * inch,
+                    0.9 * inch,
+                    0.75 * inch,
+                    0.55 * inch,
+                    1.45 * inch,
+                ],
+            )
+        )
 
 
 def _build_experiments_section(
@@ -298,19 +360,44 @@ def _build_experiments_section(
             fig=fig,
         )
 
-        t_rows = [["Run ID", "Experiment", "Method", "Status", "Seed", "Well-formed", "Rejected"]]
+        t_rows = [
+            [
+                "Run ID",
+                "Experiment",
+                "Method",
+                "Status",
+                "Seed",
+                "Well-formed",
+                "Rejected",
+            ]
+        ]
         for r in rows[:14]:
             lbl = f"{r.get('name') or 'Experiment'} [{r.get('generation_method') or ''}, seed={r.get('random_seed')}]"
-            t_rows.append([
-                str(r.get("id") or "")[:8],
-                Paragraph(lbl, styles["Cell"]),
-                str(r.get("generation_method") or ""),
-                str(r.get("status") or ""),
-                str(r.get("random_seed") or ""),
-                str(r.get("scenarios_validated") or 0),
-                str(r.get("scenarios_rejected") or 0),
-            ])
-        story.append(_styled_table(t_rows, col_widths=[0.65 * inch, 1.9 * inch, 0.95 * inch, 0.75 * inch, 0.55 * inch, 0.8 * inch, 0.7 * inch]))
+            t_rows.append(
+                [
+                    str(r.get("id") or "")[:8],
+                    Paragraph(lbl, styles["Cell"]),
+                    str(r.get("generation_method") or ""),
+                    str(r.get("status") or ""),
+                    str(r.get("random_seed") or ""),
+                    str(r.get("scenarios_validated") or 0),
+                    str(r.get("scenarios_rejected") or 0),
+                ]
+            )
+        story.append(
+            _styled_table(
+                t_rows,
+                col_widths=[
+                    0.65 * inch,
+                    1.9 * inch,
+                    0.95 * inch,
+                    0.75 * inch,
+                    0.55 * inch,
+                    0.8 * inch,
+                    0.7 * inch,
+                ],
+            )
+        )
     else:
         story.append(Paragraph("No experiments recorded yet.", styles["Body"]))
 
@@ -323,11 +410,16 @@ def _build_scenarios_section(
     reviewed_only: bool = True,
 ) -> None:
     rows = scenario_view.load_scenarios_list(ctx)
-    rows.sort(key=lambda r: (str(r.get("created_at") or ""), str(r.get("id") or "")), reverse=True)
+    rows.sort(
+        key=lambda r: (str(r.get("created_at") or ""), str(r.get("id") or "")),
+        reverse=True,
+    )
     viz = scenario_view.build_scenario_visualizations(rows)
     cohorts = summarize_model_cohorts(rows)
 
-    story.append(Paragraph("3. Scenarios & Trajectory Distributions", styles["SectionHeading"]))
+    story.append(
+        Paragraph("3. Scenarios & Trajectory Distributions", styles["SectionHeading"])
+    )
     story.append(
         Paragraph(
             f"Summarizes n={len(rows)} active scenarios (model cohorts with pinned = digest/tag != 'latest': "
@@ -360,7 +452,12 @@ def _build_scenarios_section(
     h_vals = [float(r["target_horizon_years"]) for r in h_rows]
     if h_vals:
         fig, ax = plt.subplots(figsize=(6.4, 2.7))
-        ax.hist(h_vals, bins=min(10, max(3, len(set(h_vals)))), color="#0284c7", edgecolor="white")
+        ax.hist(
+            h_vals,
+            bins=min(10, max(3, len(set(h_vals)))),
+            color="#0284c7",
+            edgecolor="white",
+        )
         ax.set_xlabel("Horizon Years")
         ax.set_ylabel("Count")
         ax.yaxis.set_major_locator(MaxNLocator(integer=True))
@@ -376,20 +473,40 @@ def _build_scenarios_section(
     if rows:
         t_rows = [["Title", "Method", "Status", "Horizon (y)", "Model", "Seed"]]
         for r in rows[:14]:
-            h_val = r.get("target_horizon_years") if r.get("target_horizon_years") is not None else r.get("horizon_years")
-            horizon_str = f"{int(h_val)}" if isinstance(h_val, (int, float)) else str(h_val)
+            h_val = (
+                r.get("target_horizon_years")
+                if r.get("target_horizon_years") is not None
+                else r.get("horizon_years")
+            )
+            horizon_str = (
+                f"{int(h_val)}" if isinstance(h_val, (int, float)) else str(h_val)
+            )
             raw_status = str(r.get("validation_status") or r.get("status") or "draft")
             status_str = "well-formed" if raw_status == "validated" else raw_status
             m_str = f"{r.get('model_name') or 'unspecified'} ({r.get('model_version') or 'unpinned'})"
-            t_rows.append([
-                Paragraph(str(r.get("title") or "Untitled"), styles["Cell"]),
-                str(r.get("generation_method") or ""),
-                status_str,
-                horizon_str,
-                Paragraph(m_str, styles["Cell"]),
-                str(r.get("random_seed") or ""),
-            ])
-        story.append(_styled_table(t_rows, col_widths=[2.05 * inch, 0.9 * inch, 0.8 * inch, 0.7 * inch, 1.3 * inch, 0.55 * inch]))
+            t_rows.append(
+                [
+                    Paragraph(str(r.get("title") or "Untitled"), styles["Cell"]),
+                    str(r.get("generation_method") or ""),
+                    status_str,
+                    horizon_str,
+                    Paragraph(m_str, styles["Cell"]),
+                    str(r.get("random_seed") or ""),
+                ]
+            )
+        story.append(
+            _styled_table(
+                t_rows,
+                col_widths=[
+                    2.05 * inch,
+                    0.9 * inch,
+                    0.8 * inch,
+                    0.7 * inch,
+                    1.3 * inch,
+                    0.55 * inch,
+                ],
+            )
+        )
 
 
 def _build_signals_section(
@@ -403,7 +520,9 @@ def _build_signals_section(
     viz = signal_view.build_signal_visualizations(data)
     wsa = data.get("weak_signal_analytics") or {}
     scurve = wsa.get("scurve") or {}
-    all_scoped_signals = ctx.signals.get_all(include_excluded=False, reviewed_only=reviewed_only)
+    all_scoped_signals = ctx.signals.get_all(
+        include_excluded=False, reviewed_only=reviewed_only
+    )
 
     n_sigs = data["filtered_count"]
     class_counts = data.get("classification_counts") or {}
@@ -416,7 +535,10 @@ def _build_signals_section(
             s.get("evidence_direction")
             or (s.get("metadata") or {}).get("evidence_direction")
             or ""
-        ).strip().lower() == "against"
+        )
+        .strip()
+        .lower()
+        == "against"
     )
     against_pct = round((100.0 * against_n / n_sigs), 1) if n_sigs else 0.0
     against_text = (
@@ -439,7 +561,9 @@ def _build_signals_section(
             f"R2={scurve.get('r2', 0.0)} (high uncertainty)."
         )
 
-    story.append(Paragraph("4. Weak Signal Intelligence & Analytics", styles["SectionHeading"]))
+    story.append(
+        Paragraph("4. Weak Signal Intelligence & Analytics", styles["SectionHeading"])
+    )
     story.append(
         Paragraph(
             f"Covers n={n_sigs} signals (scope={'reviewed_only' if reviewed_only else 'full_corpus'}; "
@@ -472,7 +596,11 @@ def _build_signals_section(
     src_dist = viz.get("source_breakdown") or []
     if src_dist:
         fig, ax = plt.subplots(figsize=(6.4, 2.7))
-        ax.bar([r["source_name"][:14] for r in src_dist[:10]], [r["count"] for r in src_dist[:10]], color="#0369a1")
+        ax.bar(
+            [r["source_name"][:14] for r in src_dist[:10]],
+            [r["count"] for r in src_dist[:10]],
+            color="#0369a1",
+        )
         ax.set_ylabel("Signals")
         ax.yaxis.set_major_locator(MaxNLocator(integer=True))
         ax.set_title(f"Signal Source Breakdown (n={n_sigs})")
@@ -508,7 +636,11 @@ def _build_signals_section(
     # Corroboration details (symmetric matching partners & match reasons)
     corrob_groups = count_corroboration_by_group(all_scoped_signals)
     corroborated = [v for v in corrob_groups.values() if v.get("corroborated")]
-    story.append(Paragraph(f"Corroborated Signal Groups (n={len(corroborated)})", styles["SubHeading"]))
+    story.append(
+        Paragraph(
+            f"Corroborated Signal Groups (n={len(corroborated)})", styles["SubHeading"]
+        )
+    )
     if corroborated:
         p_rows = [["Signal (Source)", "Title", "Matching Partners & Match Reason"]]
         for grp in corroborated:
@@ -517,28 +649,46 @@ def _build_signals_section(
                     f"[{p['source']}] {p['title'][:45]} ({p['match_reason']})"
                     for p in (mem.get("partners") or [])
                 )
-                p_rows.append([
-                    mem["source"],
-                    Paragraph(mem["title"], styles["Cell"]),
-                    Paragraph(partners_str or "cluster member", styles["Cell"]),
-                ])
-        story.append(_styled_table(p_rows, col_widths=[1.0 * inch, 2.3 * inch, 3.0 * inch]))
+                p_rows.append(
+                    [
+                        mem["source"],
+                        Paragraph(mem["title"], styles["Cell"]),
+                        Paragraph(partners_str or "cluster member", styles["Cell"]),
+                    ]
+                )
+        story.append(
+            _styled_table(p_rows, col_widths=[1.0 * inch, 2.3 * inch, 3.0 * inch])
+        )
         story.append(Spacer(1, 0.1 * inch))
     else:
-        story.append(Paragraph("No corroborated multi-group stories in the current scope.", styles["Caption"]))
+        story.append(
+            Paragraph(
+                "No corroborated multi-group stories in the current scope.",
+                styles["Caption"],
+            )
+        )
 
     if data.get("source_coverage"):
-        story.append(Paragraph("Source Coverage & Corroboration Report", styles["SubHeading"]))
+        story.append(
+            Paragraph("Source Coverage & Corroboration Report", styles["SubHeading"])
+        )
         c_rows = [["Source", "Access", "Total", "Unique Groups", "Corroborated"]]
         for r in data["source_coverage"][:14]:
-            c_rows.append([
-                str(r.get("source") or ""),
-                str(r.get("access_class") or ""),
-                str(r.get("total_signals") or 0),
-                str(r.get("unique_groups") or 0),
-                str(r.get("corroborated_groups") or 0),
-            ])
-        story.append(_styled_table(c_rows, col_widths=[1.8 * inch, 1.0 * inch, 1.0 * inch, 1.2 * inch, 1.3 * inch]))
+            c_rows.append(
+                [
+                    str(r.get("source") or ""),
+                    str(r.get("access_class") or ""),
+                    str(r.get("total_signals") or 0),
+                    str(r.get("unique_groups") or 0),
+                    str(r.get("corroborated_groups") or 0),
+                ]
+            )
+        story.append(
+            _styled_table(
+                c_rows,
+                col_widths=[1.8 * inch, 1.0 * inch, 1.0 * inch, 1.2 * inch, 1.3 * inch],
+            )
+        )
 
 
 def _build_evolution_section(
@@ -564,8 +714,13 @@ def _build_evolution_section(
 
     runs_with_gens: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
     for exp in exps:
-        detail = evolution_view.load_evolution_overview(ctx, experiment_id=str(exp["id"]))
-        gens = sorted(detail.get("generations") or [], key=lambda g: int(g.get("generation_number", 0)))
+        detail = evolution_view.load_evolution_overview(
+            ctx, experiment_id=str(exp["id"])
+        )
+        gens = sorted(
+            detail.get("generations") or [],
+            key=lambda g: int(g.get("generation_number", 0)),
+        )
         if gens:
             runs_with_gens.append((exp, gens))
 
@@ -576,12 +731,26 @@ def _build_evolution_section(
             col = palette[idx % len(palette)]
             xs = [int(g.get("generation_number", i)) for i, g in enumerate(gens)]
             run_lbl = f"{str(exp.get('name') or 'run')[:18]} ({str(exp.get('id'))[:6]})"
-            ax.plot(xs, [float(g.get("best_fitness", 0.0)) for g in gens], marker="o", label=f"{run_lbl} best", color=col)
-            ax.plot(xs, [float(g.get("mean_fitness", 0.0)) for g in gens], linestyle="--", alpha=0.7, color=col)
+            ax.plot(
+                xs,
+                [float(g.get("best_fitness", 0.0)) for g in gens],
+                marker="o",
+                label=f"{run_lbl} best",
+                color=col,
+            )
+            ax.plot(
+                xs,
+                [float(g.get("mean_fitness", 0.0)) for g in gens],
+                linestyle="--",
+                alpha=0.7,
+                color=col,
+            )
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         ax.set_xlabel("Generation (integer)")
         ax.set_ylabel("Fixed-Objective Fitness Score")
-        ax.set_title(f"Evolutionary Fitness Trajectories (n={len(runs_with_gens)} runs with generations)")
+        ax.set_title(
+            f"Evolutionary Fitness Trajectories (n={len(runs_with_gens)} runs with generations)"
+        )
         ax.legend(fontsize=7, loc="best")
         _add_chart_block(
             story,
@@ -612,12 +781,22 @@ def _build_analysis_section(
     all_signals = ctx.signals.get_all(include_excluded=False, reviewed_only=False)
     all_scenarios = ctx.scenarios.get_all(include_excluded=False)
     cohorts = summarize_model_cohorts(all_scenarios)
-    comp_sens = compare_reviewed_vs_full_sensitivity(all_signals, all_scenarios, target_model="Gemma3:4b")
-    active_sens = comp_sens["reviewed_only"] if reviewed_only else comp_sens["full_corpus"]
+    comp_sens = compare_reviewed_vs_full_sensitivity(
+        all_signals, all_scenarios, target_model="Gemma3:4b"
+    )
+    active_sens = (
+        comp_sens["reviewed_only"] if reviewed_only else comp_sens["full_corpus"]
+    )
     inf_ver = ctx.config.get("evidence_influence.version", "1.0.0")
 
-    story.append(Paragraph("6. Comparative, Archetype & Sensitivity Analysis", styles["SectionHeading"]))
-    expl_note = f" {comp_sens['exploratory_reason']}" if comp_sens.get("exploratory") else ""
+    story.append(
+        Paragraph(
+            "6. Comparative, Archetype & Sensitivity Analysis", styles["SectionHeading"]
+        )
+    )
+    expl_note = (
+        f" {comp_sens['exploratory_reason']}" if comp_sens.get("exploratory") else ""
+    )
     story.append(
         Paragraph(
             f"Evaluates Step 19 evidence sensitivity using persisted corpus signals (influence model v{inf_ver}, "
@@ -629,6 +808,7 @@ def _build_analysis_section(
 
     tornado = active_sens.get("tornado_rows") or []
     if tornado:
+
         def _norm_d(r: dict[str, Any]) -> float:
             if r.get("normalized_delta") is not None:
                 return float(r["normalized_delta"])
@@ -637,12 +817,19 @@ def _build_analysis_section(
 
         top_t = sorted(tornado, key=lambda r: abs(_norm_d(r)), reverse=True)[:10]
         fig, ax = plt.subplots(figsize=(6.4, 3.0))
-        labels = [f"{r['classification'][:16]}: {r['parameter'].split('.')[-1]}" for r in top_t]
+        labels = [
+            f"{r['classification'][:16]}: {r['parameter'].split('.')[-1]}"
+            for r in top_t
+        ]
         deltas = [_norm_d(r) for r in top_t]
-        ax.barh(labels, deltas, color=["#dc2626" if d < 0 else "#059669" for d in deltas])
+        ax.barh(
+            labels, deltas, color=["#dc2626" if d < 0 else "#059669" for d in deltas]
+        )
         ax.axvline(0.0, color="#334155", linewidth=0.8)
         ax.set_xlabel("Normalized Delta (Mean Delta / Parameter Range)")
-        ax.set_title(f"Evidence Sensitivity Tornado (n_signals={active_sens.get('total_signals', 0)}, v{inf_ver})")
+        ax.set_title(
+            f"Evidence Sensitivity Tornado (n_signals={active_sens.get('total_signals', 0)}, v{inf_ver})"
+        )
         _add_chart_block(
             story,
             styles,
@@ -652,26 +839,53 @@ def _build_analysis_section(
             fig=fig,
         )
 
-        t_sens_rows = [["Category", "Parameter", "Mean Delta", "95% CI", "Cohen's d", "Variance Note"]]
+        t_sens_rows = [
+            [
+                "Category",
+                "Parameter",
+                "Mean Delta",
+                "95% CI",
+                "Cohen's d",
+                "Variance Note",
+            ]
+        ]
         for r in top_t[:8]:
             ci = r.get("ci_95")
             ci_str = f"[{ci[0]:+.4f}, {ci[1]:+.4f}]" if ci is not None else "n/a"
             d_val = r.get("cohens_d")
             d_str = f"{float(d_val):+.2f}" if d_val is not None else "n/a"
-            t_sens_rows.append([
-                str(r["classification"])[:20],
-                str(r["parameter"]).split(".")[-1],
-                f"{r['mean_delta']:+.4f}",
-                ci_str,
-                d_str,
-                Paragraph(str(r.get("variance_note") or ""), styles["Cell"]),
-            ])
-        story.append(_styled_table(t_sens_rows, col_widths=[1.35 * inch, 1.35 * inch, 0.75 * inch, 0.9 * inch, 0.6 * inch, 1.35 * inch]))
+            t_sens_rows.append(
+                [
+                    str(r["classification"])[:20],
+                    str(r["parameter"]).split(".")[-1],
+                    f"{r['mean_delta']:+.4f}",
+                    ci_str,
+                    d_str,
+                    Paragraph(str(r.get("variance_note") or ""), styles["Cell"]),
+                ]
+            )
+        story.append(
+            _styled_table(
+                t_sens_rows,
+                col_widths=[
+                    1.35 * inch,
+                    1.35 * inch,
+                    0.75 * inch,
+                    0.9 * inch,
+                    0.6 * inch,
+                    1.35 * inch,
+                ],
+            )
+        )
         story.append(Spacer(1, 0.1 * inch))
 
-    dead_cats = sorted({
-        c["classification"] for c in (active_sens.get("category_effects") or []) if c.get("is_dead")
-    })
+    dead_cats = sorted(
+        {
+            c["classification"]
+            for c in (active_sens.get("category_effects") or [])
+            if c.get("is_dead")
+        }
+    )
     story.append(
         Paragraph(
             f"Dead categories (zero delta): {', '.join(dead_cats) if dead_cats else 'none'}. "
@@ -682,7 +896,12 @@ def _build_analysis_section(
         )
     )
 
-    story.append(Paragraph("Step 19 Sensitivity: Reviewed-Only vs. Full Corpus (Corpus Signals)", styles["SubHeading"]))
+    story.append(
+        Paragraph(
+            "Step 19 Sensitivity: Reviewed-Only vs. Full Corpus (Corpus Signals)",
+            styles["SubHeading"],
+        )
+    )
     rev_s = comp_sens["reviewed_only"]
     full_s = comp_sens["full_corpus"]
 
@@ -693,7 +912,13 @@ def _build_analysis_section(
         return f"{te['mean_delta']:+.4f} ({te['classification'][:14]} -> {te['parameter'].split('.')[-1]})"
 
     comp_rows = [
-        ["Condition", "Signals (n)", "Dead Signals", "Top Effect (Mean Delta)", "Status"],
+        [
+            "Condition",
+            "Signals (n)",
+            "Dead Signals",
+            "Top Effect (Mean Delta)",
+            "Status",
+        ],
         [
             "Reviewed-only",
             str(rev_s.get("total_signals", 0)),
@@ -709,7 +934,12 @@ def _build_analysis_section(
             "Exploratory (<30 pinned)" if comp_sens["exploratory"] else "Confirmatory",
         ],
     ]
-    story.append(_styled_table(comp_rows, col_widths=[1.5 * inch, 0.7 * inch, 0.75 * inch, 2.15 * inch, 1.2 * inch]))
+    story.append(
+        _styled_table(
+            comp_rows,
+            col_widths=[1.5 * inch, 0.7 * inch, 0.75 * inch, 2.15 * inch, 1.2 * inch],
+        )
+    )
     story.append(
         Paragraph(
             "Why top effects may match across scopes: EvidenceParameterGenerator normalizes shifts by total category weight, "
@@ -741,7 +971,9 @@ def _build_analysis_section(
         )
         ax.set_xlabel("Horizon Years")
         ax.set_ylabel("Productivity Multiplier")
-        ax.set_title(f"Scenario Archetypes Map (n={len(pts)}, k={k_val}, silhouette={arch.get('silhouette_score', 0.0)})")
+        ax.set_title(
+            f"Scenario Archetypes Map (n={len(pts)}, k={k_val}, silhouette={arch.get('silhouette_score', 0.0)})"
+        )
         _add_chart_block(
             story,
             styles,
@@ -753,8 +985,53 @@ def _build_analysis_section(
     if arch.get("archetypes"):
         t_rows = [["Cluster", "Archetype Label", "Cluster Size (n)"]]
         for a in arch["archetypes"][:8]:
-            t_rows.append([str(a.get("cluster_id")), Paragraph(str(a.get("label") or ""), styles["Cell"]), str(a.get("count") or 0)])
-        story.append(_styled_table(t_rows, col_widths=[0.8 * inch, 4.3 * inch, 1.2 * inch]))
+            t_rows.append(
+                [
+                    str(a.get("cluster_id")),
+                    Paragraph(str(a.get("label") or ""), styles["Cell"]),
+                    str(a.get("count") or 0),
+                ]
+            )
+        story.append(
+            _styled_table(t_rows, col_widths=[0.8 * inch, 4.3 * inch, 1.2 * inch])
+        )
+
+    try:
+        from analysis.claim_registry import evaluate_claim_registry
+
+        claim_rep = evaluate_claim_registry(db_path=ctx.db_path)
+        story.append(Spacer(1, 0.12 * inch))
+        story.append(
+            Paragraph(
+                f"Claim Registry Audit (pinned={claim_rep['pinned_target_scenarios']}, "
+                f"unpinned_latest={claim_rep['unpinned_latest_scenarios']}, "
+                f"reviewed_signals={claim_rep['reviewed_signals']})",
+                styles["SubHeading"],
+            )
+        )
+        c_rows = [
+            ["Claim", "Category", "Status", "Confirmatory Eligible", "Blocking Reason"]
+        ]
+        for cl in claim_rep["claims"]:
+            c_rows.append(
+                [
+                    str(cl["claim_id"]),
+                    str(cl["epistemic_category"]),
+                    str(cl["status"]),
+                    "Yes" if cl["eligible_for_confirmatory"] else "No",
+                    Paragraph(
+                        "; ".join(cl["blocking_reasons"]) or "None", styles["Cell"]
+                    ),
+                ]
+            )
+        story.append(
+            _styled_table(
+                c_rows,
+                col_widths=[0.7 * inch, 1.6 * inch, 0.9 * inch, 1.0 * inch, 2.1 * inch],
+            )
+        )
+    except Exception:
+        pass
 
 
 _SECTION_BUILDERS = {
@@ -788,10 +1065,14 @@ def generate_pdf_report(
     chosen = [s.strip().lower() for s in (sections or REPORT_SECTIONS) if s.strip()]
     for sec in chosen:
         if sec not in _SECTION_BUILDERS:
-            raise ValueError(f"Unsupported report section: {sec!r}. Valid: {REPORT_SECTIONS}")
+            raise ValueError(
+                f"Unsupported report section: {sec!r}. Valid: {REPORT_SECTIONS}"
+            )
 
     owns_ctx = ctx is None
-    active_ctx = ctx if ctx is not None else open_services(db_path=db_path, with_ollama=False)
+    active_ctx = (
+        ctx if ctx is not None else open_services(db_path=db_path, with_ollama=False)
+    )
 
     try:
         out_file = Path(output_path)
@@ -799,12 +1080,51 @@ def generate_pdf_report(
 
         base_styles = getSampleStyleSheet()
         styles = {
-            "Title": ParagraphStyle("ReportTitle", parent=base_styles["Title"], fontSize=18, textColor=colors.HexColor("#0f172a"), spaceAfter=6),
-            "SectionHeading": ParagraphStyle("SecHead", parent=base_styles["Heading2"], fontSize=13, textColor=colors.HexColor("#1e3a8a"), spaceBefore=10, spaceAfter=6),
-            "SubHeading": ParagraphStyle("SubHead", parent=base_styles["Heading3"], fontSize=10.5, textColor=colors.HexColor("#1f2937"), spaceBefore=6, spaceAfter=3),
-            "Body": ParagraphStyle("BodyText", parent=base_styles["BodyText"], fontSize=9.5, leading=13, spaceAfter=6),
-            "Caption": ParagraphStyle("VizCaption", parent=base_styles["BodyText"], fontSize=8.5, leading=11.5, textColor=colors.HexColor("#475569"), spaceAfter=4),
-            "Cell": ParagraphStyle("TableCell", parent=base_styles["BodyText"], fontSize=8, leading=10, spaceAfter=0),
+            "Title": ParagraphStyle(
+                "ReportTitle",
+                parent=base_styles["Title"],
+                fontSize=18,
+                textColor=colors.HexColor("#0f172a"),
+                spaceAfter=6,
+            ),
+            "SectionHeading": ParagraphStyle(
+                "SecHead",
+                parent=base_styles["Heading2"],
+                fontSize=13,
+                textColor=colors.HexColor("#1e3a8a"),
+                spaceBefore=10,
+                spaceAfter=6,
+            ),
+            "SubHeading": ParagraphStyle(
+                "SubHead",
+                parent=base_styles["Heading3"],
+                fontSize=10.5,
+                textColor=colors.HexColor("#1f2937"),
+                spaceBefore=6,
+                spaceAfter=3,
+            ),
+            "Body": ParagraphStyle(
+                "BodyText",
+                parent=base_styles["BodyText"],
+                fontSize=9.5,
+                leading=13,
+                spaceAfter=6,
+            ),
+            "Caption": ParagraphStyle(
+                "VizCaption",
+                parent=base_styles["BodyText"],
+                fontSize=8.5,
+                leading=11.5,
+                textColor=colors.HexColor("#475569"),
+                spaceAfter=4,
+            ),
+            "Cell": ParagraphStyle(
+                "TableCell",
+                parent=base_styles["BodyText"],
+                fontSize=8,
+                leading=10,
+                spaceAfter=0,
+            ),
         }
 
         story: list[Any] = [Paragraph(title, styles["Title"]), Spacer(1, 0.08 * inch)]
@@ -820,7 +1140,9 @@ def generate_pdf_report(
         for idx, sec_name in enumerate(chosen):
             if idx > 0:
                 story.append(PageBreak())
-            _SECTION_BUILDERS[sec_name](active_ctx, story, styles, reviewed_only=reviewed_only)
+            _SECTION_BUILDERS[sec_name](
+                active_ctx, story, styles, reviewed_only=reviewed_only
+            )
 
         doc = SimpleDocTemplate(
             str(out_file),
@@ -846,7 +1168,9 @@ def _parse_param_filters(raw_filters: Optional[Sequence[str]]) -> list[tuple[str
     for item in raw_filters or ():
         s = str(item or "").strip()
         if "=" not in s:
-            raise ValueError(f"Parameter filter must be 'section.field=value', got: {s!r}")
+            raise ValueError(
+                f"Parameter filter must be 'section.field=value', got: {s!r}"
+            )
         k, v = s.split("=", 1)
         parsed.append((k.strip(), v.strip()))
     return parsed
@@ -886,38 +1210,52 @@ def filter_scenarios_for_report(
         seed_filter=seed,
     )
     parsed_pf = _parse_param_filters(param_filters)
-    pset_cache = {str(ps["id"]): ps.get("parameters") or {} for ps in ctx.parameters.get_all()}
+    pset_cache = {
+        str(ps["id"]): ps.get("parameters") or {} for ps in ctx.parameters.get_all()
+    }
     raw_scen_cache = {str(s["id"]): s for s in ctx.scenarios.get_all()}
 
     selected: list[dict[str, Any]] = []
     for r in rows:
         if model_name and model_name.lower() != "all":
-            if str(r.get("model_name") or "").strip().lower() != model_name.strip().lower():
+            if (
+                str(r.get("model_name") or "").strip().lower()
+                != model_name.strip().lower()
+            ):
                 continue
         params = pset_cache.get(str(r.get("parameter_set_id") or "")) or {}
         if parsed_pf:
             ok = True
             for k, expected_v in parsed_pf:
                 actual_v = _get_nested_param(params, k)
-                if actual_v is None or str(actual_v).strip().lower() != expected_v.lower():
+                if (
+                    actual_v is None
+                    or str(actual_v).strip().lower() != expected_v.lower()
+                ):
                     ok = False
                     break
             if not ok:
                 continue
         raw_sc = raw_scen_cache.get(str(r["id"])) or {}
-        assembled_sc = ((raw_sc.get("assembled_data") or {}).get("scenario") or {})
+        assembled_sc = (raw_sc.get("assembled_data") or {}).get("scenario") or {}
         linked_sigs = ctx.scenarios.get_signals(str(r["id"]))
         enriched = dict(r)
         enriched["parameters"] = params
-        enriched["summary"] = raw_sc.get("summary") or assembled_sc.get("executive_summary") or ""
+        enriched["summary"] = (
+            raw_sc.get("summary") or assembled_sc.get("executive_summary") or ""
+        )
         enriched["narrative"] = raw_sc.get("narrative") or ""
         enriched["narrative_arcs"] = assembled_sc.get("narrative_arcs") or {}
         enriched["implications"] = assembled_sc.get("implications") or {}
         enriched["wildcards"] = assembled_sc.get("wildcards") or []
         enriched["linked_signals"] = linked_sigs
         enriched["created_at"] = raw_sc.get("created_at") or r.get("created_at") or ""
-        enriched["model_name"] = raw_sc.get("model_name") or r.get("model_name") or "unspecified"
-        enriched["model_version"] = raw_sc.get("model_version") or r.get("model_version") or "unpinned"
+        enriched["model_name"] = (
+            raw_sc.get("model_name") or r.get("model_name") or "unspecified"
+        )
+        enriched["model_version"] = (
+            raw_sc.get("model_version") or r.get("model_version") or "unpinned"
+        )
         selected.append(enriched)
         if len(selected) >= max(1, int(limit)):
             break
@@ -955,11 +1293,23 @@ def filter_signals_for_report(
         )
         col_date = str(s.get("collection_date") or s.get("created_at") or "")[:10]
 
-        if classification and classification.lower() != "all" and cls_name.lower() != classification.strip().lower():
+        if (
+            classification
+            and classification.lower() != "all"
+            and cls_name.lower() != classification.strip().lower()
+        ):
             continue
-        if source_name and source_name.lower() != "all" and src_name.lower() != source_name.strip().lower():
+        if (
+            source_name
+            and source_name.lower() != "all"
+            and src_name.lower() != source_name.strip().lower()
+        ):
             continue
-        if signal_type and signal_type.lower() != "all" and sig_type.lower() != signal_type.strip().lower():
+        if (
+            signal_type
+            and signal_type.lower() != "all"
+            and sig_type.lower() != signal_type.strip().lower()
+        ):
             continue
         if rel < min_relevance:
             continue
@@ -1008,7 +1358,9 @@ def generate_scenarios_report(
         )
 
     owns_ctx = ctx is None
-    active_ctx = ctx if ctx is not None else open_services(db_path=db_path, with_ollama=False)
+    active_ctx = (
+        ctx if ctx is not None else open_services(db_path=db_path, with_ollama=False)
+    )
     try:
         selected = filter_scenarios_for_report(
             active_ctx,
@@ -1026,12 +1378,51 @@ def generate_scenarios_report(
         out_file.parent.mkdir(parents=True, exist_ok=True)
         base_styles = getSampleStyleSheet()
         styles = {
-            "Title": ParagraphStyle("ReportTitle", parent=base_styles["Title"], fontSize=18, textColor=colors.HexColor("#0f172a"), spaceAfter=6),
-            "SectionHeading": ParagraphStyle("SecHead", parent=base_styles["Heading2"], fontSize=13, textColor=colors.HexColor("#1e3a8a"), spaceBefore=10, spaceAfter=6),
-            "SubHeading": ParagraphStyle("SubHead", parent=base_styles["Heading3"], fontSize=10.5, textColor=colors.HexColor("#1f2937"), spaceBefore=6, spaceAfter=3),
-            "Body": ParagraphStyle("BodyText", parent=base_styles["BodyText"], fontSize=9.5, leading=13, spaceAfter=6),
-            "Caption": ParagraphStyle("VizCaption", parent=base_styles["BodyText"], fontSize=8.5, leading=11.5, textColor=colors.HexColor("#475569"), spaceAfter=4),
-            "Cell": ParagraphStyle("TableCell", parent=base_styles["BodyText"], fontSize=8, leading=10, spaceAfter=0),
+            "Title": ParagraphStyle(
+                "ReportTitle",
+                parent=base_styles["Title"],
+                fontSize=18,
+                textColor=colors.HexColor("#0f172a"),
+                spaceAfter=6,
+            ),
+            "SectionHeading": ParagraphStyle(
+                "SecHead",
+                parent=base_styles["Heading2"],
+                fontSize=13,
+                textColor=colors.HexColor("#1e3a8a"),
+                spaceBefore=10,
+                spaceAfter=6,
+            ),
+            "SubHeading": ParagraphStyle(
+                "SubHead",
+                parent=base_styles["Heading3"],
+                fontSize=10.5,
+                textColor=colors.HexColor("#1f2937"),
+                spaceBefore=6,
+                spaceAfter=3,
+            ),
+            "Body": ParagraphStyle(
+                "BodyText",
+                parent=base_styles["BodyText"],
+                fontSize=9.5,
+                leading=13,
+                spaceAfter=6,
+            ),
+            "Caption": ParagraphStyle(
+                "VizCaption",
+                parent=base_styles["BodyText"],
+                fontSize=8.5,
+                leading=11.5,
+                textColor=colors.HexColor("#475569"),
+                spaceAfter=4,
+            ),
+            "Cell": ParagraphStyle(
+                "TableCell",
+                parent=base_styles["BodyText"],
+                fontSize=8,
+                leading=10,
+                spaceAfter=0,
+            ),
         }
         story: list[Any] = [Paragraph(title, styles["Title"]), Spacer(1, 0.08 * inch)]
         _build_provenance_header(
@@ -1047,24 +1438,54 @@ def generate_scenarios_report(
             f"seed={seed if seed is not None else 'all'}, horizon=[{min_horizon or '*'}..{max_horizon or '*'}], "
             f"takeoff={takeoff_speed or 'all'}, param_filters={list(param_filters or ())}"
         )
-        story.append(Paragraph(f"Selected Scenarios (n={len(selected)})", styles["SectionHeading"]))
+        story.append(
+            Paragraph(
+                f"Selected Scenarios (n={len(selected)})", styles["SectionHeading"]
+            )
+        )
         story.append(Paragraph(f"Active filters: {filter_desc}", styles["Caption"]))
 
         if selected:
-            t_rows = [["Title", "Method", "Status", "Horizon", "Takeoff", "Model", "Seed"]]
+            t_rows = [
+                ["Title", "Method", "Status", "Horizon", "Takeoff", "Model", "Seed"]
+            ]
             for r in selected:
-                raw_status = str(r.get("validation_status") or r.get("status") or "draft")
+                raw_status = str(
+                    r.get("validation_status") or r.get("status") or "draft"
+                )
                 status_str = "well-formed" if raw_status == "validated" else raw_status
-                t_rows.append([
-                    Paragraph(str(r.get("title") or "Untitled"), styles["Cell"]),
-                    str(r.get("generation_method") or ""),
-                    status_str,
-                    str(r.get("target_horizon_years") or r.get("horizon_years") or ""),
-                    str(r.get("takeoff_speed") or ""),
-                    Paragraph(f"{r.get('model_name') or 'unspecified'} ({r.get('model_version') or 'unpinned'})", styles["Cell"]),
-                    str(r.get("random_seed") or ""),
-                ])
-            story.append(_styled_table(t_rows, col_widths=[1.8 * inch, 0.85 * inch, 0.75 * inch, 0.55 * inch, 0.9 * inch, 1.0 * inch, 0.45 * inch]))
+                t_rows.append(
+                    [
+                        Paragraph(str(r.get("title") or "Untitled"), styles["Cell"]),
+                        str(r.get("generation_method") or ""),
+                        status_str,
+                        str(
+                            r.get("target_horizon_years")
+                            or r.get("horizon_years")
+                            or ""
+                        ),
+                        str(r.get("takeoff_speed") or ""),
+                        Paragraph(
+                            f"{r.get('model_name') or 'unspecified'} ({r.get('model_version') or 'unpinned'})",
+                            styles["Cell"],
+                        ),
+                        str(r.get("random_seed") or ""),
+                    ]
+                )
+            story.append(
+                _styled_table(
+                    t_rows,
+                    col_widths=[
+                        1.8 * inch,
+                        0.85 * inch,
+                        0.75 * inch,
+                        0.55 * inch,
+                        0.9 * inch,
+                        1.0 * inch,
+                        0.45 * inch,
+                    ],
+                )
+            )
             story.append(Spacer(1, 0.14 * inch))
 
             from xml.sax.saxutils import escape as _xml_escape
@@ -1074,7 +1495,9 @@ def generate_scenarios_report(
                 econ = params.get("economic_transformation") or {}
                 gov = params.get("governance_regime") or {}
                 align = params.get("alignment_and_control") or {}
-                gen_date = str(r.get("created_at") or "")[:19].replace("T", " ") or "unknown"
+                gen_date = (
+                    str(r.get("created_at") or "")[:19].replace("T", " ") or "unknown"
+                )
                 model_str = f"{r.get('model_name') or 'unspecified'} ({r.get('model_version') or 'unpinned'})"
                 story.append(
                     Paragraph(
@@ -1101,12 +1524,22 @@ def generate_scenarios_report(
                     )
                 )
                 if r.get("summary"):
-                    story.append(Paragraph(f"<b>Executive Summary:</b> {_xml_escape(str(r['summary']))}", styles["Body"]))
+                    story.append(
+                        Paragraph(
+                            f"<b>Executive Summary:</b> {_xml_escape(str(r['summary']))}",
+                            styles["Body"],
+                        )
+                    )
 
                 arcs = r.get("narrative_arcs") or {}
                 if isinstance(arcs, dict) and any(arcs.values()):
                     story.append(Paragraph("<b>Narrative Arcs:</b>", styles["Body"]))
-                    for arc_key in ("catalyst", "acceleration", "inflection_point", "stabilization"):
+                    for arc_key in (
+                        "catalyst",
+                        "acceleration",
+                        "inflection_point",
+                        "stabilization",
+                    ):
                         if arcs.get(arc_key):
                             story.append(
                                 Paragraph(
@@ -1115,12 +1548,22 @@ def generate_scenarios_report(
                                 )
                             )
                 elif r.get("narrative"):
-                    story.append(Paragraph(f"<b>Narrative:</b> {_xml_escape(str(r['narrative']))}", styles["Body"]))
+                    story.append(
+                        Paragraph(
+                            f"<b>Narrative:</b> {_xml_escape(str(r['narrative']))}",
+                            styles["Body"],
+                        )
+                    )
 
                 imps = r.get("implications") or {}
                 if isinstance(imps, dict) and any(imps.values()):
                     story.append(Paragraph("<b>Implications:</b>", styles["Body"]))
-                    for imp_key in ("economic", "geopolitical", "societal", "alignment"):
+                    for imp_key in (
+                        "economic",
+                        "geopolitical",
+                        "societal",
+                        "alignment",
+                    ):
                         if imps.get(imp_key):
                             story.append(
                                 Paragraph(
@@ -1132,13 +1575,23 @@ def generate_scenarios_report(
                 wcs = r.get("wildcards") or []
                 if wcs:
                     wc_text = "; ".join(_xml_escape(str(w)) for w in wcs)
-                    story.append(Paragraph(f"<b>Wildcards:</b> {wc_text}", styles["Body"]))
+                    story.append(
+                        Paragraph(f"<b>Wildcards:</b> {wc_text}", styles["Body"])
+                    )
 
                 linked = r.get("linked_signals") or []
                 if linked:
-                    story.append(Paragraph(f"<b>Linked Signals (n={len(linked)}):</b>", styles["Body"]))
+                    story.append(
+                        Paragraph(
+                            f"<b>Linked Signals (n={len(linked)}):</b>", styles["Body"]
+                        )
+                    )
                     for sig in linked:
-                        rel_desc = f" — {sig.get('relationship_description')}" if sig.get("relationship_description") else ""
+                        rel_desc = (
+                            f" — {sig.get('relationship_description')}"
+                            if sig.get("relationship_description")
+                            else ""
+                        )
                         story.append(
                             Paragraph(
                                 f"• [{_xml_escape(str(sig.get('source_name') or 'unknown'))} | "
@@ -1148,10 +1601,20 @@ def generate_scenarios_report(
                             )
                         )
                 else:
-                    story.append(Paragraph("<b>Linked Signals:</b> none (speculative / unlinked)", styles["Caption"]))
+                    story.append(
+                        Paragraph(
+                            "<b>Linked Signals:</b> none (speculative / unlinked)",
+                            styles["Caption"],
+                        )
+                    )
                 story.append(Spacer(1, 0.1 * inch))
         else:
-            story.append(Paragraph("No scenarios matched the specified parameter filters.", styles["Body"]))
+            story.append(
+                Paragraph(
+                    "No scenarios matched the specified parameter filters.",
+                    styles["Body"],
+                )
+            )
 
         doc = SimpleDocTemplate(
             str(out_file),
@@ -1196,7 +1659,9 @@ def generate_signals_report(
         )
 
     owns_ctx = ctx is None
-    active_ctx = ctx if ctx is not None else open_services(db_path=db_path, with_ollama=False)
+    active_ctx = (
+        ctx if ctx is not None else open_services(db_path=db_path, with_ollama=False)
+    )
     try:
         selected = filter_signals_for_report(
             active_ctx,
@@ -1215,12 +1680,51 @@ def generate_signals_report(
         out_file.parent.mkdir(parents=True, exist_ok=True)
         base_styles = getSampleStyleSheet()
         styles = {
-            "Title": ParagraphStyle("ReportTitle", parent=base_styles["Title"], fontSize=18, textColor=colors.HexColor("#0f172a"), spaceAfter=6),
-            "SectionHeading": ParagraphStyle("SecHead", parent=base_styles["Heading2"], fontSize=13, textColor=colors.HexColor("#1e3a8a"), spaceBefore=10, spaceAfter=6),
-            "SubHeading": ParagraphStyle("SubHead", parent=base_styles["Heading3"], fontSize=10.5, textColor=colors.HexColor("#1f2937"), spaceBefore=6, spaceAfter=3),
-            "Body": ParagraphStyle("BodyText", parent=base_styles["BodyText"], fontSize=9.5, leading=13, spaceAfter=6),
-            "Caption": ParagraphStyle("VizCaption", parent=base_styles["BodyText"], fontSize=8.5, leading=11.5, textColor=colors.HexColor("#475569"), spaceAfter=4),
-            "Cell": ParagraphStyle("TableCell", parent=base_styles["BodyText"], fontSize=7.5, leading=9.5, spaceAfter=0),
+            "Title": ParagraphStyle(
+                "ReportTitle",
+                parent=base_styles["Title"],
+                fontSize=18,
+                textColor=colors.HexColor("#0f172a"),
+                spaceAfter=6,
+            ),
+            "SectionHeading": ParagraphStyle(
+                "SecHead",
+                parent=base_styles["Heading2"],
+                fontSize=13,
+                textColor=colors.HexColor("#1e3a8a"),
+                spaceBefore=10,
+                spaceAfter=6,
+            ),
+            "SubHeading": ParagraphStyle(
+                "SubHead",
+                parent=base_styles["Heading3"],
+                fontSize=10.5,
+                textColor=colors.HexColor("#1f2937"),
+                spaceBefore=6,
+                spaceAfter=3,
+            ),
+            "Body": ParagraphStyle(
+                "BodyText",
+                parent=base_styles["BodyText"],
+                fontSize=9.5,
+                leading=13,
+                spaceAfter=6,
+            ),
+            "Caption": ParagraphStyle(
+                "VizCaption",
+                parent=base_styles["BodyText"],
+                fontSize=8.5,
+                leading=11.5,
+                textColor=colors.HexColor("#475569"),
+                spaceAfter=4,
+            ),
+            "Cell": ParagraphStyle(
+                "TableCell",
+                parent=base_styles["BodyText"],
+                fontSize=7.5,
+                leading=9.5,
+                spaceAfter=0,
+            ),
         }
         story: list[Any] = [Paragraph(title, styles["Title"]), Spacer(1, 0.08 * inch)]
         _build_provenance_header(
@@ -1237,25 +1741,61 @@ def generate_signals_report(
             f"type={signal_type or 'all'}, min_rel={min_relevance}, min_conf={min_confidence}, "
             f"dates=[{date_from or '*'}..{date_to or '*'}], query={query or 'none'}"
         )
-        story.append(Paragraph(f"Selected Signals (n={len(selected)})", styles["SectionHeading"]))
+        story.append(
+            Paragraph(f"Selected Signals (n={len(selected)})", styles["SectionHeading"])
+        )
         story.append(Paragraph(f"Active filters: {filter_desc}", styles["Caption"]))
 
         if selected:
-            t_rows = [["#", "Title", "Classification", "Source", "Rel", "Conf", "Date", "Review"]]
+            t_rows = [
+                [
+                    "#",
+                    "Title",
+                    "Classification",
+                    "Source",
+                    "Rel",
+                    "Conf",
+                    "Date",
+                    "Review",
+                ]
+            ]
             for idx, s in enumerate(selected, start=1):
-                t_rows.append([
-                    str(idx),
-                    Paragraph(str(s.get("title") or "Untitled"), styles["Cell"]),
-                    Paragraph(str(s.get("classification") or "unclassified"), styles["Cell"]),
-                    str(s.get("source_name") or "unknown"),
-                    f"{float(s.get('relevance_score') or 0.0):.2f}",
-                    f"{float(s.get('classification_confidence') or 0.0):.2f}",
-                    str(s.get("collection_date") or s.get("created_at") or "")[:10],
-                    str(s.get("review_status_at_collection") or "unreviewed"),
-                ])
-            story.append(_styled_table(t_rows, col_widths=[0.3 * inch, 2.2 * inch, 1.15 * inch, 0.75 * inch, 0.4 * inch, 0.4 * inch, 0.65 * inch, 0.65 * inch]))
+                t_rows.append(
+                    [
+                        str(idx),
+                        Paragraph(str(s.get("title") or "Untitled"), styles["Cell"]),
+                        Paragraph(
+                            str(s.get("classification") or "unclassified"),
+                            styles["Cell"],
+                        ),
+                        str(s.get("source_name") or "unknown"),
+                        f"{float(s.get('relevance_score') or 0.0):.2f}",
+                        f"{float(s.get('classification_confidence') or 0.0):.2f}",
+                        str(s.get("collection_date") or s.get("created_at") or "")[:10],
+                        str(s.get("review_status_at_collection") or "unreviewed"),
+                    ]
+                )
+            story.append(
+                _styled_table(
+                    t_rows,
+                    col_widths=[
+                        0.3 * inch,
+                        2.2 * inch,
+                        1.15 * inch,
+                        0.75 * inch,
+                        0.4 * inch,
+                        0.4 * inch,
+                        0.65 * inch,
+                        0.65 * inch,
+                    ],
+                )
+            )
         else:
-            story.append(Paragraph("No signals matched the specified filter criteria.", styles["Body"]))
+            story.append(
+                Paragraph(
+                    "No signals matched the specified filter criteria.", styles["Body"]
+                )
+            )
 
         doc = SimpleDocTemplate(
             str(out_file),

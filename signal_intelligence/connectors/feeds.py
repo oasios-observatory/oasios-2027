@@ -8,16 +8,15 @@ pages) and maps them into RawCollectedItem records.
 
 from __future__ import annotations
 
-from html.parser import HTMLParser
 import re
-from typing import Any, Iterable, Optional, Sequence
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
+from typing import Iterable, Optional, Sequence
 
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager
 from signal_intelligence.connectors.base import BaseConnector, ConnectorError
 from signal_intelligence.scraper import RawCollectedItem
-
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
@@ -114,9 +113,13 @@ class FeedConnector(BaseConnector):
         )
         configured_feeds = self.config.get("signals.feed_urls", [])
         if feed_urls is not None:
-            self.feed_urls: list[str] = [str(u).strip() for u in feed_urls if str(u).strip()]
+            self.feed_urls: list[str] = [
+                str(u).strip() for u in feed_urls if str(u).strip()
+            ]
         elif isinstance(configured_feeds, (list, tuple)):
-            self.feed_urls = [str(u).strip() for u in configured_feeds if str(u).strip()]
+            self.feed_urls = [
+                str(u).strip() for u in configured_feeds if str(u).strip()
+            ]
         else:
             self.feed_urls = []
 
@@ -202,7 +205,10 @@ class FeedConnector(BaseConnector):
                 cname = self._local_name(child.tag)
                 if cname == "title" and not title:
                     title = self._strip_html_and_collapse(child.text)
-                elif cname in {"description", "summary", "encoded", "content"} and not content:
+                elif (
+                    cname in {"description", "summary", "encoded", "content"}
+                    and not content
+                ):
                     extracted_text = "".join(child.itertext())
                     content = self._strip_html_and_collapse(extracted_text)
                 elif cname == "link":

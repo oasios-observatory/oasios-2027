@@ -33,7 +33,9 @@ def _to_int(val: Any) -> int | None:
     return None
 
 
-def _load_optional_repo_list(repo: Any, method_names: tuple[str, ...], exp_id: Any) -> list[Any]:
+def _load_optional_repo_list(
+    repo: Any, method_names: tuple[str, ...], exp_id: Any
+) -> list[Any]:
     if repo is None or not exp_id:
         return []
     for name in method_names:
@@ -54,13 +56,35 @@ def extract_fitness_curve(
 
     if generation_rows:
         for idx, row in enumerate(generation_rows):
-            gen_num = _to_int(_get_field(row, "generation", "generation_index", "step", "index"))
+            gen_num = _to_int(
+                _get_field(
+                    row,
+                    "generation_number",
+                    "generation",
+                    "generation_index",
+                    "step",
+                    "index",
+                )
+            )
             if gen_num is None:
                 gen_num = idx
-            best_f = _to_float(_get_field(row, "best_fitness", "max_fitness", "fitness"))
-            mean_f = _to_float(_get_field(row, "mean_fitness", "avg_fitness"))
-            min_f = _to_float(_get_field(row, "min_fitness"))
-            pop_sz = _to_int(_get_field(row, "population_size", "pop_size")) or default_pop
+            stats = _parse_json_dict(_get_field(row, "statistics", "statistics_json"))
+            best_f = _to_float(
+                _get_field(row, "best_fitness", "max_fitness", "fitness")
+                or stats.get("best_fitness")
+                or stats.get("max_fitness")
+            )
+            mean_f = _to_float(
+                _get_field(row, "mean_fitness", "avg_fitness")
+                or stats.get("mean_fitness")
+                or stats.get("avg_fitness")
+            )
+            min_f = _to_float(
+                _get_field(row, "min_fitness") or stats.get("min_fitness")
+            )
+            pop_sz = (
+                _to_int(_get_field(row, "population_size", "pop_size")) or default_pop
+            )
             curve.append(
                 {
                     "generation": gen_num,
@@ -72,7 +96,12 @@ def extract_fitness_curve(
             )
     else:
         raw_curve = None
-        for key in ("fitness_curve", "fitness_history", "generations", "generation_stats"):
+        for key in (
+            "fitness_curve",
+            "fitness_history",
+            "generations",
+            "generation_stats",
+        ):
             candidate = metadata.get(key)
             if isinstance(candidate, list) and candidate:
                 raw_curve = candidate
@@ -81,19 +110,36 @@ def extract_fitness_curve(
         if raw_curve is not None:
             for idx, entry in enumerate(raw_curve):
                 if isinstance(entry, dict):
-                    gen_num = _to_int(_get_field(entry, "generation", "generation_index", "step", "index"))
+                    gen_num = _to_int(
+                        _get_field(
+                            entry, "generation", "generation_index", "step", "index"
+                        )
+                    )
                     if gen_num is None:
                         gen_num = idx
-                    best_f = _to_float(_get_field(entry, "best_fitness", "max_fitness", "fitness", "score"))
+                    best_f = _to_float(
+                        _get_field(
+                            entry, "best_fitness", "max_fitness", "fitness", "score"
+                        )
+                    )
                     mean_f = _to_float(_get_field(entry, "mean_fitness", "avg_fitness"))
                     min_f = _to_float(_get_field(entry, "min_fitness"))
-                    pop_sz = _to_int(_get_field(entry, "population_size", "pop_size")) or default_pop
+                    pop_sz = (
+                        _to_int(_get_field(entry, "population_size", "pop_size"))
+                        or default_pop
+                    )
                     curve.append(
                         {
                             "generation": gen_num,
-                            "best_fitness": round(best_f, 6) if best_f is not None else None,
-                            "mean_fitness": round(mean_f, 6) if mean_f is not None else None,
-                            "min_fitness": round(min_f, 6) if min_f is not None else None,
+                            "best_fitness": (
+                                round(best_f, 6) if best_f is not None else None
+                            ),
+                            "mean_fitness": (
+                                round(mean_f, 6) if mean_f is not None else None
+                            ),
+                            "min_fitness": (
+                                round(min_f, 6) if min_f is not None else None
+                            ),
                             "population_size": pop_sz,
                         }
                     )
@@ -185,7 +231,9 @@ def extract_lineage_records(
             parent_ids = []
 
         operator = _get_field(item, "operator", "mutation", "crossover", "origin")
-        is_selected = bool(_get_field(item, "is_candidate", "selected", "elite", default=False))
+        is_selected = bool(
+            _get_field(item, "is_candidate", "selected", "elite", default=False)
+        )
 
         node = {
             "individual_id": ind_id,
@@ -200,7 +248,9 @@ def extract_lineage_records(
         nodes.append(node)
         by_id[ind_id] = node
 
-    def _resolve_depth_and_ancestors(ind_id: str, visited: set[str]) -> tuple[int, list[str]]:
+    def _resolve_depth_and_ancestors(
+        ind_id: str, visited: set[str]
+    ) -> tuple[int, list[str]]:
         if ind_id in visited or ind_id not in by_id:
             return 0, []
         visited_next = visited | {ind_id}
@@ -250,7 +300,9 @@ def summarize_candidate_scores(
         cand_score = _to_float(metadata.get("candidate_fitness_score"))
 
     best_fitness = _to_float(metadata.get("best_fitness"))
-    curve_scores = [pt["best_fitness"] for pt in fitness_curve if pt.get("best_fitness") is not None]
+    curve_scores = [
+        pt["best_fitness"] for pt in fitness_curve if pt.get("best_fitness") is not None
+    ]
     peak_fitness = max(curve_scores) if curve_scores else best_fitness
 
     if best_fitness is None and peak_fitness is not None:
@@ -264,9 +316,13 @@ def summarize_candidate_scores(
 
     selected_lineage = [n for n in lineage if n.get("selected")]
     return {
-        "candidate_fitness_score": round(cand_score, 6) if cand_score is not None else None,
+        "candidate_fitness_score": (
+            round(cand_score, 6) if cand_score is not None else None
+        ),
         "best_fitness": round(best_fitness, 6) if best_fitness is not None else None,
-        "curve_peak_fitness": round(peak_fitness, 6) if peak_fitness is not None else None,
+        "curve_peak_fitness": (
+            round(peak_fitness, 6) if peak_fitness is not None else None
+        ),
         "fitness_gap_to_best": gap_to_best,
         "candidate_index": _to_int(metadata.get("index")),
         "evolution_generations": _to_int(metadata.get("evolution_generations")),
@@ -287,7 +343,9 @@ def analyze_evolutionary_runs(
     seed_filter = set(seeds) if seeds is not None else None
     exp_filter = set(experiment_ids) if experiment_ids is not None else None
 
-    experiments = experiment_repo.get_all() if hasattr(experiment_repo, "get_all") else []
+    experiments = (
+        experiment_repo.get_all() if hasattr(experiment_repo, "get_all") else []
+    )
     runs: list[dict[str, Any]] = []
     candidate_scores: list[float] = []
     best_fitness_scores: list[float] = []
@@ -325,7 +383,9 @@ def analyze_evolutionary_runs(
         for ps in p_sets:
             meta = _parse_json_dict(_get_field(ps, "generation_metadata"))
             is_pool = _is_population_pool_row(ps)
-            flat_params = flatten_parameters(_get_field(ps, "parameters", "parameters_json"))
+            flat_params = flatten_parameters(
+                _get_field(ps, "parameters", "parameters_json")
+            )
 
             curve = extract_fitness_curve(meta, gen_rows if gen_rows else None)
             lineage = extract_lineage_records(meta, ind_rows if ind_rows else None)
@@ -353,9 +413,15 @@ def analyze_evolutionary_runs(
     aggregate = {
         "run_count": len(runs),
         "candidate_count": len(candidate_scores),
-        "candidate_fitness_mean": round(statistics.mean(candidate_scores), 6) if candidate_scores else None,
+        "candidate_fitness_mean": (
+            round(statistics.mean(candidate_scores), 6) if candidate_scores else None
+        ),
         "candidate_fitness_max": max(candidate_scores) if candidate_scores else None,
-        "best_fitness_mean": round(statistics.mean(best_fitness_scores), 6) if best_fitness_scores else None,
+        "best_fitness_mean": (
+            round(statistics.mean(best_fitness_scores), 6)
+            if best_fitness_scores
+            else None
+        ),
         "best_fitness_max": max(best_fitness_scores) if best_fitness_scores else None,
     }
 

@@ -109,9 +109,13 @@ def validate_pinned_digest(digest: Optional[str]) -> str:
         raise ValueError("Refusing to run: Ollama model digest is missing.")
     cleaned = digest.strip()
     if not cleaned or cleaned.lower() == "latest":
-        raise ValueError(f"Refusing to run: unpinned model version {digest!r} ('latest' is forbidden).")
+        raise ValueError(
+            f"Refusing to run: unpinned model version {digest!r} ('latest' is forbidden)."
+        )
     if not (cleaned.startswith("sha256:") or len(cleaned) >= 12):
-        raise ValueError(f"Refusing to run: model digest {digest!r} is not a valid pinned digest.")
+        raise ValueError(
+            f"Refusing to run: model digest {digest!r} is not a valid pinned digest."
+        )
     return cleaned
 
 
@@ -128,10 +132,16 @@ def fetch_ollama_model_digest(
             payload = json.loads(resp.read().decode("utf-8"))
         for item in payload.get("models") or []:
             name = str(item.get("name") or item.get("model") or "")
-            if name.lower() == model_name.lower() or name.lower().startswith(f"{model_name.lower()}:"):
+            if name.lower() == model_name.lower() or name.lower().startswith(
+                f"{model_name.lower()}:"
+            ):
                 digest = item.get("digest")
                 if digest:
-                    return validate_pinned_digest(f"sha256:{digest}" if not str(digest).startswith("sha256:") else str(digest))
+                    return validate_pinned_digest(
+                        f"sha256:{digest}"
+                        if not str(digest).startswith("sha256:")
+                        else str(digest)
+                    )
     except (URLError, OSError, ValueError):
         pass
 
@@ -145,12 +155,18 @@ def fetch_ollama_model_digest(
     try:
         with urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        digest = data.get("digest") or (data.get("model_info") or {}).get("general.file_type")
+        digest = data.get("digest") or (data.get("model_info") or {}).get(
+            "general.file_type"
+        )
         if not digest:
-            raise ValueError(f"Ollama /api/show did not return a digest for {model_name!r}.")
+            raise ValueError(
+                f"Ollama /api/show did not return a digest for {model_name!r}."
+            )
         return validate_pinned_digest(str(digest))
     except (URLError, OSError) as exc:
-        raise RuntimeError(f"Unable to reach Ollama at {base_url} to resolve digest for {model_name!r}: {exc}") from exc
+        raise RuntimeError(
+            f"Unable to reach Ollama at {base_url} to resolve digest for {model_name!r}: {exc}"
+        ) from exc
 
 
 def run_step19_condition(
@@ -166,7 +182,9 @@ def run_step19_condition(
 ) -> dict[str, Any]:
     """Execute or dry-run one Step 19 condition with a verified pinned Ollama digest."""
     if condition_name not in STEP19_CONDITIONS:
-        raise ValueError(f"Unknown condition {condition_name!r}. Valid: {sorted(STEP19_CONDITIONS)}")
+        raise ValueError(
+            f"Unknown condition {condition_name!r}. Valid: {sorted(STEP19_CONDITIONS)}"
+        )
 
     spec = STEP19_CONDITIONS[condition_name]
     pinned_digest = (
@@ -228,8 +246,13 @@ def run_step19_condition(
 
     method = spec["method"]
     if method == "evidence_based":
-        config.set("evidence_influence.enabled", bool(spec.get("influence_enabled", True)))
-        config.set("evidence_influence.categorical_overrides", bool(spec.get("categorical_overrides", False)))
+        config.set(
+            "evidence_influence.enabled", bool(spec.get("influence_enabled", True))
+        )
+        config.set(
+            "evidence_influence.categorical_overrides",
+            bool(spec.get("categorical_overrides", False)),
+        )
         config.set("evidence_influence.strength", float(spec.get("strength", 1.0)))
         param_gen: Any = EvidenceParameterGenerator(
             signal_repository=sig_repo,
@@ -255,7 +278,11 @@ def run_step19_condition(
         parameter_generator=param_gen,
         scenario_generator=scen_gen,
         signal_repository=sig_repo,
-        evolution_manager=EvolutionManager(config=config, logger_manager=logger_mgr) if method == "genetic" else None,
+        evolution_manager=(
+            EvolutionManager(config=config, logger_manager=logger_mgr)
+            if method == "genetic"
+            else None
+        ),
     )
 
     exp_name = f"step19_{condition_name}_{pinned_digest[:19]}"
@@ -320,14 +347,28 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--condition", default="all", help="Condition name or 'all'.")
     parser.add_argument("--db", type=Path, default=Path("data/oasios.db"))
     parser.add_argument("--model", default="Gemma3:4b")
-    parser.add_argument("--digest", default=None, help="Explicit sha256:... digest (otherwise queried from Ollama).")
+    parser.add_argument(
+        "--digest",
+        default=None,
+        help="Explicit sha256:... digest (otherwise queried from Ollama).",
+    )
     parser.add_argument("--ollama-url", default="http://localhost:11434")
-    parser.add_argument("--no-cold", action="store_true", help="Disable --cold (not recommended).")
-    parser.add_argument("--no-resume", action="store_true", help="Disable resumable seed skipping.")
-    parser.add_argument("--dry-run", action="store_true", help="Validate digest and print plan without running Ollama.")
+    parser.add_argument(
+        "--no-cold", action="store_true", help="Disable --cold (not recommended)."
+    )
+    parser.add_argument(
+        "--no-resume", action="store_true", help="Disable resumable seed skipping."
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate digest and print plan without running Ollama.",
+    )
     args = parser.parse_args(argv)
 
-    targets = list(STEP19_CONDITIONS.keys()) if args.condition == "all" else [args.condition]
+    targets = (
+        list(STEP19_CONDITIONS.keys()) if args.condition == "all" else [args.condition]
+    )
     out = [
         run_step19_condition(
             cond,

@@ -13,23 +13,45 @@ MAX_HASH_SIZE = 50 * 1024 * 1024
 MAX_CONTEXT_MODULES = 200
 
 SOURCE_EXTENSIONS = {
-    ".py", ".json", ".toml", ".yaml", ".yml",
-    ".md", ".txt", ".ini", ".cfg", ".sql",
+    ".py",
+    ".json",
+    ".toml",
+    ".yaml",
+    ".yml",
+    ".md",
+    ".txt",
+    ".ini",
+    ".cfg",
+    ".sql",
 }
 
 EXCLUDED_DIRECTORIES = {
-    ".git", ".idea", ".vscode", "__pycache__",
-    ".pytest_cache", ".mypy_cache", ".ruff_cache",
-    ".venv", "venv", "env", "node_modules",
-    "site-packages", "build", "dist", "backups",
-    ".tox", ".nox", "htmlcov", ".coverage", ".pyactx",
+    ".git",
+    ".idea",
+    ".vscode",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".venv",
+    "venv",
+    "env",
+    "node_modules",
+    "site-packages",
+    "build",
+    "dist",
+    "backups",
+    ".tox",
+    ".nox",
+    "htmlcov",
+    ".coverage",
+    ".pyactx",
 }
 
 EXCLUDED_FILES = {".env"}
 
 PLACEHOLDER_PATTERN = re.compile(
-    r"\b(TODO|FIXME|XXX|HACK|IMPLEMENT|NOT IMPLEMENTED|"
-    r"PLACEHOLDER|COMING SOON)\b",
+    r"\b(TODO|FIXME|XXX|HACK|IMPLEMENT|NOT IMPLEMENTED|" r"PLACEHOLDER|COMING SOON)\b",
     re.IGNORECASE,
 )
 

@@ -116,8 +116,8 @@ sources:
     display_name: 'US CAISI'
     wave: 2
     access_class: 'OPEN'
-    reviewed: true
-    review_date: '2026-12-05'
+    reviewed: false
+    review_date: null
     license: 'US-Public-Domain'
     attribution: 'Center for AI Standards and Innovation (CAISI / NIST).'
     metadata_allowed: true
@@ -125,7 +125,7 @@ sources:
     evidence_type: 'official_evaluation'
     credibility_score: 0.95
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: null
   eia:
     display_name: 'US Energy Information Administration'
     wave: 3
@@ -242,8 +242,8 @@ sources:
     display_name: 'Crossref'
     wave: 5
     access_class: 'OPEN'
-    reviewed: true
-    review_date: '2026-12-05'
+    reviewed: false
+    review_date: null
     license: 'CC0-Metadata'
     attribution: 'Crossref REST Metadata API.'
     metadata_allowed: true
@@ -251,7 +251,7 @@ sources:
     evidence_type: 'primary_data'
     credibility_score: 0.91
     rate_limit_seconds: 0.5
-    reviewer: 'M'
+    reviewer: null
   stanford_ai_index:
     display_name: 'Stanford AI Index'
     wave: 5
@@ -297,9 +297,9 @@ sources:
   semantic_scholar:
     display_name: 'Semantic Scholar'
     wave: 5
-    access_class: 'CONDITIONAL'
-    reviewed: false
-    review_date: null
+    access_class: 'OPEN'
+    reviewed: true
+    review_date: '2026-12-06'
     license: 'API-Terms'
     attribution: 'Semantic Scholar Academic Graph API.'
     metadata_allowed: true
@@ -307,7 +307,7 @@ sources:
     evidence_type: 'primary_data'
     credibility_score: 0.88
     rate_limit_seconds: 1.0
-    reviewer: null
+    reviewer: 'M'
   metaculus:
     display_name: 'Metaculus'
     wave: 0
@@ -371,9 +371,9 @@ sources:
   huggingface:
     display_name: 'Hugging Face'
     wave: 0
-    access_class: 'OPEN'
-    reviewed: true
-    review_date: '2026-12-05'
+    access_class: 'CONDITIONAL'
+    reviewed: false
+    review_date: null
     license: 'HuggingFace-API-Terms'
     attribution: 'Hugging Face Hub Public Model & Dataset Metadata.'
     terms_url: 'https://huggingface.co/terms-of-service'
@@ -383,7 +383,7 @@ sources:
     credibility_score: 0.85
     rate_limit_seconds: 1.0
     notes: 'Set to CONDITIONAL/unreviewed pending explicit terms review for automated huggingface scraping.'
-    reviewer: 'M'
+    reviewer: null
   tech_feed:
     display_name: 'Tech & AI RSS Feeds'
     wave: 0
