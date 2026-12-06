@@ -20,31 +20,31 @@
       "display_name": "Epoch AI Datasets",
       "wave": 1,
       "access_class": "OPEN",
-      "reviewed": false,
-      "review_date": null,
+      "reviewed": true,
+      "review_date": "2026-12-06",
       "license": "CC-BY-4.0",
       "attribution": "Epoch AI Notable AI Models Dataset (CC-BY-4.0).",
       "metadata_allowed": true,
-      "full_text_allowed": true,
+      "full_text_allowed": false,
       "evidence_type": "primary_data",
       "credibility_score": 0.92,
       "rate_limit_seconds": 1.0,
-      "reviewer": null
+      "reviewer": "M"
     },
     "federal_register": {
       "display_name": "Federal Register",
       "wave": 1,
       "access_class": "OPEN",
-      "reviewed": false,
-      "review_date": null,
+      "reviewed": true,
+      "review_date": "2026-12-06",
       "license": "US-Public-Domain",
       "attribution": "U.S. Federal Register API (Public Domain).",
       "metadata_allowed": true,
-      "full_text_allowed": true,
+      "full_text_allowed": false,
       "evidence_type": "official_evaluation",
       "credibility_score": 0.95,
       "rate_limit_seconds": 0.5,
-      "reviewer": null
+      "reviewer": "M"
     },
     "sec_edgar": {
       "display_name": "SEC EDGAR",
@@ -125,8 +125,8 @@
       "display_name": "US CAISI",
       "wave": 2,
       "access_class": "OPEN",
-      "reviewed": false,
-      "review_date": null,
+      "reviewed": true,
+      "review_date": "2026-12-06",
       "license": "US-Public-Domain",
       "attribution": "Center for AI Standards and Innovation (CAISI / NIST).",
       "metadata_allowed": true,
@@ -134,37 +134,37 @@
       "evidence_type": "official_evaluation",
       "credibility_score": 0.95,
       "rate_limit_seconds": 1.0,
-      "reviewer": null
+      "reviewer": "M"
     },
     "eia": {
       "display_name": "US Energy Information Administration",
       "wave": 3,
       "access_class": "OPEN",
-      "reviewed": false,
-      "review_date": null,
+      "reviewed": true,
+      "review_date": "2026-12-06",
       "license": "US-Public-Domain",
       "attribution": "U.S. Energy Information Administration (EIA).",
       "metadata_allowed": true,
-      "full_text_allowed": true,
+      "full_text_allowed": false,
       "evidence_type": "primary_data",
       "credibility_score": 0.93,
       "rate_limit_seconds": 1.0,
-      "reviewer": null
+      "reviewer": "M"
     },
     "eur_lex": {
       "display_name": "EUR-Lex",
       "wave": 3,
       "access_class": "OPEN",
-      "reviewed": false,
-      "review_date": null,
+      "reviewed": true,
+      "review_date": "2026-12-06",
       "license": "EU-Public-Domain",
       "attribution": "EUR-Lex European Union Law.",
       "metadata_allowed": true,
-      "full_text_allowed": true,
+      "full_text_allowed": false,
       "evidence_type": "official_evaluation",
       "credibility_score": 0.95,
       "rate_limit_seconds": 1.0,
-      "reviewer": null
+      "reviewer": "M"
     },
     "oecd_ai": {
       "display_name": "OECD.AI",
@@ -215,23 +215,23 @@
       "display_name": "Congress.gov",
       "wave": 3,
       "access_class": "OPEN",
-      "reviewed": false,
-      "review_date": null,
+      "reviewed": true,
+      "review_date": "2026-12-06",
       "license": "US-Public-Domain",
       "attribution": "Library of Congress Congress.gov API.",
       "metadata_allowed": true,
-      "full_text_allowed": true,
+      "full_text_allowed": false,
       "evidence_type": "announcement",
       "credibility_score": 0.94,
       "rate_limit_seconds": 1.0,
-      "reviewer": null
+      "reviewer": "M"
     },
     "gdelt": {
       "display_name": "GDELT Project",
       "wave": 4,
-      "access_class": "CONDITIONAL",
-      "reviewed": false,
-      "review_date": null,
+      "access_class": "OPEN",
+      "reviewed": true,
+      "review_date": "2026-12-06",
       "license": "Open-Data",
       "attribution": "The GDELT Project.",
       "metadata_allowed": true,
@@ -239,7 +239,7 @@
       "evidence_type": "commentary",
       "credibility_score": 0.74,
       "rate_limit_seconds": 1.0,
-      "reviewer": null
+      "reviewer": "M"
     },
     "openreview": {
       "display_name": "OpenReview",
@@ -260,8 +260,8 @@
       "display_name": "Crossref",
       "wave": 5,
       "access_class": "OPEN",
-      "reviewed": false,
-      "review_date": null,
+      "reviewed": true,
+      "review_date": "2026-12-06",
       "license": "CC0-Metadata",
       "attribution": "Crossref REST Metadata API.",
       "metadata_allowed": true,
@@ -269,7 +269,7 @@
       "evidence_type": "primary_data",
       "credibility_score": 0.91,
       "rate_limit_seconds": 0.5,
-      "reviewer": null
+      "reviewer": "M"
     },
     "stanford_ai_index": {
       "display_name": "Stanford AI Index",

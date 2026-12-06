@@ -244,6 +244,18 @@ def load_signals_overview(
         "trends": trends,
         "weak_signal_analytics": weak_analytics,
         "source_coverage": coverage_report_by_source(filtered_raw),
+        "tool_health": {
+            "weekly_coverage": (
+                ctx.collection.get_weekly_coverage(weeks=8)
+                if hasattr(ctx, "collection") and ctx.collection is not None
+                else []
+            ),
+            "open_alerts": (
+                ctx.collection.get_alerts(status="open")
+                if hasattr(ctx, "collection") and ctx.collection is not None
+                else []
+            ),
+        },
         "signals": filtered,
     }
 
@@ -865,3 +877,21 @@ def render(ctx: ServiceContext) -> None:
 
     st.subheader("Signals Table")
     st.dataframe(data["signals"], width="stretch")
+
+    st.subheader("Tool Health: Collection Coverage & Open Alerts")
+    st.caption(
+        "Operational scraper telemetry (kept separate from world signal indicators): "
+        "weekly items per source, anomaly flags, recorded source events, and open alerts."
+    )
+    tool_health = data.get("tool_health") or {}
+    weekly_cov = tool_health.get("weekly_coverage") or []
+    if weekly_cov:
+        st.dataframe(weekly_cov, width="stretch")
+    else:
+        st.info("No scheduled collection runs recorded yet.")
+    open_alerts = tool_health.get("open_alerts") or []
+    if open_alerts:
+        st.warning(f"{len(open_alerts)} open collection alert(s)")
+        st.dataframe(open_alerts, width="stretch")
+    else:
+        st.success("No open collection alerts.")

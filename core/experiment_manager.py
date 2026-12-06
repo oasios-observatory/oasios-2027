@@ -217,6 +217,7 @@ class ExperimentManager:
         description: Optional[str] = None,
         configuration: Optional[dict[str, Any]] = None,
         random_seed: Optional[int] = None,
+        snapshot_id: Optional[str] = None,
     ) -> dict[str, Any]:
         """
         Create and persist a new experiment with merged configuration defaults.
@@ -242,6 +243,7 @@ class ExperimentManager:
             description=description,
             configuration=merged_config,
             random_seed=resolved_seed,
+            snapshot_id=snapshot_id,
         )
 
         self.logger_manager.log_experiment(

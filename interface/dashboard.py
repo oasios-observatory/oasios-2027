@@ -18,6 +18,8 @@ from core.resource_manager import ResourceManager
 from interface import (
     ServiceContext,
     analysis_view,
+    claims_view,
+    indicators_view,
     evolution_view,
     experiment_view,
     governance_view,
@@ -66,6 +68,18 @@ def load_dashboard_overview(ctx: ServiceContext) -> dict[str, Any]:
             }
             for e in recent
         ],
+        "tool_health": {
+            "weekly_coverage": (
+                ctx.collection.get_weekly_coverage(weeks=8)
+                if hasattr(ctx, "collection") and ctx.collection is not None
+                else []
+            ),
+            "open_alerts": (
+                ctx.collection.get_alerts(status="open")
+                if hasattr(ctx, "collection") and ctx.collection is not None
+                else []
+            ),
+        },
     }
 
 
@@ -117,6 +131,24 @@ def render_overview(ctx: ServiceContext) -> None:
     else:
         st.info("No experiments recorded yet.")
 
+    st.subheader("Tool Health: Collection Coverage & Open Alerts")
+    st.caption(
+        "Operational collection diagnostics (kept separate from world signal indicators): "
+        "weekly items by source and open collection alerts."
+    )
+    tool_health = overview.get("tool_health") or {}
+    weekly_cov = tool_health.get("weekly_coverage") or []
+    if weekly_cov:
+        st.dataframe(weekly_cov, width="stretch")
+    else:
+        st.info("No scheduled collection runs recorded yet.")
+    open_alerts = tool_health.get("open_alerts") or []
+    if open_alerts:
+        st.warning(f"{len(open_alerts)} open collection alert(s)")
+        st.dataframe(open_alerts, width="stretch")
+    else:
+        st.success("No open collection alerts.")
+
 
 def run_app(db_path: Optional[str] = None) -> None:
     """Run the multi-view Streamlit application."""
@@ -133,6 +165,8 @@ def run_app(db_path: Optional[str] = None) -> None:
             "Signals",
             "Evolution",
             "Analysis",
+            "Claims",
+            "World Indicators",
             "Source Governance",
         ],
         key="oasios_nav",
@@ -152,6 +186,10 @@ def run_app(db_path: Optional[str] = None) -> None:
             evolution_view.render(ctx)
         elif page == "Analysis":
             analysis_view.render(ctx)
+        elif page == "Claims":
+            claims_view.render(ctx)
+        elif page == "World Indicators":
+            indicators_view.render(ctx)
         elif page == "Source Governance":
             governance_view.render(ctx)
         with st.sidebar.expander("PDF Report Export", expanded=False):

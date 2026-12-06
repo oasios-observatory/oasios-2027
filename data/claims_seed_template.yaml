@@ -1,0 +1,49 @@
+# OASIOS Claims Seed Template (EXAMPLES ONLY — NOT REGISTERED IN DATABASE)
+# Copy or adapt these fields when registering real claims via `python main.py claims add ...`.
+
+status: example_template_not_registered
+examples:
+  - title: "arXiv cs.AI monthly submission volume exceeds 1500 papers by Q2 2027"
+    indicator: "arXiv cs.AI monthly new submissions"
+    threshold_value: 1500
+    threshold_unit: "papers/month"
+    threshold_direction: ">="
+    resolution_date: "2027-06-30"
+    resolution_source: "https://arxiv.org/list/cs.AI/recent"
+    predicted_outcome: "occurred"
+    predicted_probability: 0.70
+    baseline_method: "naive_extrapolation"
+    baseline_value: 1320
+    epistemic_status: "predicted"
+    assessed_by: "human_expert"
+    created_by: "example_template"
+
+  - title: "Open-weight models reach >= 75% on SWE-bench Verified within 9 months"
+    indicator: "SWE-bench Verified top open-weight leaderboard score"
+    threshold_value: 75.0
+    threshold_unit: "percent"
+    threshold_direction: ">="
+    resolution_date: "2027-09-01"
+    resolution_source: "https://www.swebench.com/"
+    predicted_outcome: "occurred"
+    predicted_probability: 0.55
+    baseline_method: "last_value"
+    baseline_value: 62.4
+    epistemic_status: "predicted"
+    assessed_by: "human_expert"
+    created_by: "example_template"
+
+  - title: "At least 2 EU AI Act GPAI implementing acts published in Official Journal by Q3 2027"
+    indicator: "EU Official Journal GPAI implementing acts count"
+    threshold_value: 2
+    threshold_unit: "acts"
+    threshold_direction: ">="
+    resolution_date: "2027-09-30"
+    resolution_source: "https://eur-lex.europa.eu/"
+    predicted_outcome: "occurred"
+    predicted_probability: 0.65
+    baseline_method: "base_rate"
+    baseline_value: 0.50
+    epistemic_status: "predicted"
+    assessed_by: "human_expert"
+    created_by: "example_template"

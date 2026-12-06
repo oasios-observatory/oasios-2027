@@ -139,6 +139,7 @@ class ExperimentRepository:
         description: Optional[str] = None,
         configuration: Optional[dict] = None,
         random_seed: Optional[int] = None,
+        snapshot_id: Optional[str] = None,
     ) -> dict:
         """
         Create a new experiment.
@@ -164,9 +165,10 @@ class ExperimentRepository:
                 description,
                 generation_method,
                 configuration_json,
-                random_seed
+                random_seed,
+                snapshot_id
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 experiment_id,
@@ -175,6 +177,7 @@ class ExperimentRepository:
                 generation_method,
                 configuration_json,
                 random_seed,
+                snapshot_id,
             ),
         )
 

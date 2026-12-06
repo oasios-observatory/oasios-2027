@@ -56,6 +56,8 @@ REPORT_SECTIONS: tuple[str, ...] = (
     "signals",
     "evolution",
     "analysis",
+    "claims",
+    "indicators",
 )
 
 
@@ -172,6 +174,20 @@ def _build_provenance_header(
     cohorts = summarize_model_cohorts(all_scenarios)
     integrity = collect_integrity_summary(ctx.database)
     inf_ver = ctx.config.get("evidence_influence.version", "1.0.0")
+    snap = getattr(ctx, "active_snapshot", None)
+    snap_id_str = str(snap["id"]) if snap else "live_db (no snapshot)"
+    snap_hash_str = str(snap["content_hash"])[:16] if snap else "n/a"
+    snap_created_str = str(snap["created_at"])[:19] if snap else "n/a"
+    snap_count_str = (
+        str(snap["signal_count"])
+        if snap
+        else str(ctx.signals.count(reviewed_only=reviewed_only))
+    )
+    gen_ts = (
+        str(snap["created_at"])[:16].replace("T", " ") + " UTC"
+        if snap and getattr(ctx, "_pinned_to_snapshot", False)
+        else datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    )
 
     prov_rows = [
         ["Provenance Field", "Value", "Provenance Field", "Value"],
@@ -179,7 +195,11 @@ def _build_provenance_header(
             "Git Commit",
             git_info["commit"],
             "Database SHA-256",
-            f"{ctx.db_path.name} ({db_sha})",
+            (
+                f"snapshot:{str(snap['id'])[:8]} ({str(snap['content_hash'])[:12]})"
+                if (snap and getattr(ctx, "_pinned_to_snapshot", False))
+                else f"{ctx.db_path.name} ({db_sha})"
+            ),
         ],
         [
             "Report Scope",
@@ -205,7 +225,13 @@ def _build_provenance_header(
             "Sections",
             ", ".join(sections),
             "Generated (UTC)",
-            datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+            gen_ts,
+        ],
+        [
+            "Snapshot ID",
+            Paragraph(snap_id_str, styles["Cell"]),
+            "Snapshot Hash",
+            f"{snap_hash_str} (n={snap_count_str}, {snap_created_str})",
         ],
     ]
     story.append(
@@ -263,7 +289,11 @@ def _build_dashboard_section(
             "Default Model",
             ov["model"],
             "Process RSS (MB)",
-            f"{telem.get('process_rss_mb', 0.0):.1f}",
+            (
+                "n/a (snapshot)"
+                if getattr(ctx, "_pinned_to_snapshot", False)
+                else f"{telem.get('process_rss_mb', 0.0):.1f}"
+            ),
         ],
     ]
     story.append(
@@ -319,6 +349,95 @@ def _build_dashboard_section(
                     0.55 * inch,
                     1.45 * inch,
                 ],
+            )
+        )
+
+    # Tool Health subsection (kept separate from world signal indicators)
+    weekly_cov = (
+        ctx.collection.get_weekly_coverage(weeks=8)
+        if hasattr(ctx, "collection") and ctx.collection is not None
+        else []
+    )
+    open_alerts = (
+        ctx.collection.get_alerts(status="open")
+        if hasattr(ctx, "collection") and ctx.collection is not None
+        else []
+    )
+    story.append(Spacer(1, 0.12 * inch))
+    story.append(
+        Paragraph(
+            "Tool Health: Collection Coverage & Open Alerts", styles["SubHeading"]
+        )
+    )
+    story.append(
+        Paragraph(
+            f"Operational scraper health (separate from world signal indicators): "
+            f"{len(weekly_cov)} source-week coverage rows and {len(open_alerts)} open collection alert(s).",
+            styles["Body"],
+        )
+    )
+    if weekly_cov:
+        cov_rows = [
+            [
+                "Source",
+                "ISO Week",
+                "Runs",
+                "Fetched",
+                "Kept",
+                "Anomaly",
+                "Source Events",
+            ]
+        ]
+        for c in weekly_cov[:20]:
+            ev_desc = (
+                "; ".join(
+                    f"{ev.get('event_type')}: {ev.get('description')}"
+                    for ev in (c.get("events") or [])
+                )
+                or "none"
+            )
+            cov_rows.append(
+                [
+                    str(c.get("source_id") or ""),
+                    str(c.get("iso_week") or ""),
+                    str(c.get("run_count") or 0),
+                    str(c.get("items_fetched") or 0),
+                    str(c.get("items_kept") or 0),
+                    "FLAG" if c.get("anomaly_flag") else "ok",
+                    Paragraph(ev_desc, styles["Cell"]),
+                ]
+            )
+        story.append(
+            _styled_table(
+                cov_rows,
+                col_widths=[
+                    1.0 * inch,
+                    0.8 * inch,
+                    0.5 * inch,
+                    0.6 * inch,
+                    0.55 * inch,
+                    0.65 * inch,
+                    2.2 * inch,
+                ],
+            )
+        )
+    if open_alerts:
+        alert_rows = [["Source", "Type", "Severity", "Message", "Created"]]
+        for a in open_alerts[:15]:
+            alert_rows.append(
+                [
+                    str(a.get("source_id") or ""),
+                    str(a.get("alert_type") or ""),
+                    str(a.get("severity") or ""),
+                    Paragraph(str(a.get("message") or ""), styles["Cell"]),
+                    str(a.get("created_at") or "")[:19],
+                ]
+            )
+        story.append(Spacer(1, 0.08 * inch))
+        story.append(
+            _styled_table(
+                alert_rows,
+                col_widths=[1.0 * inch, 1.0 * inch, 0.7 * inch, 2.4 * inch, 1.2 * inch],
             )
         )
 
@@ -1034,6 +1153,145 @@ def _build_analysis_section(
         pass
 
 
+def _build_claims_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
+    counts = (
+        ctx.claims.get_claim_counts()
+        if hasattr(ctx, "claims") and ctx.claims is not None
+        else {"total": 0, "open": 0, "due": 0, "resolved": 0}
+    )
+    claims = (
+        ctx.claims.list_claims(status="all")
+        if hasattr(ctx, "claims") and ctx.claims is not None
+        else []
+    )
+    story.append(Paragraph("7. Short-Horizon Claim Registry", styles["SectionHeading"]))
+    story.append(
+        Paragraph(
+            f"Tracks {counts['total']} pre-registered short-horizon claims "
+            f"(open={counts['open']}, due={counts['due']}, resolved={counts['resolved']}). "
+            "No scores are computed in this section; content hashes allow independent verification.",
+            styles["Body"],
+        )
+    )
+    if claims:
+        rows = [["ID", "Title", "Threshold", "Due Date", "Status", "Hash (SHA-256)"]]
+        for c in claims[:25]:
+            rows.append(
+                [
+                    str(c.get("id") or "")[:8],
+                    Paragraph(str(c.get("title") or ""), styles["Cell"]),
+                    f"{c.get('threshold_direction')} {c.get('threshold_value')} {c.get('threshold_unit')}",
+                    str(c.get("resolution_date") or ""),
+                    str(c.get("lifecycle_status") or ""),
+                    str(c.get("content_hash") or "")[:12],
+                ]
+            )
+        story.append(
+            _styled_table(
+                rows,
+                col_widths=[
+                    0.65 * inch,
+                    2.0 * inch,
+                    1.15 * inch,
+                    0.85 * inch,
+                    0.7 * inch,
+                    0.95 * inch,
+                ],
+            )
+        )
+
+
+def _build_indicators_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
+    if hasattr(ctx, "indicators") and ctx.indicators is not None:
+        try:
+            ctx.indicators.sync_from_config()
+            summary = ctx.indicators.get_indicator_summary()
+        except Exception:
+            summary = []
+    else:
+        summary = []
+
+    story.append(Paragraph("8. World Indicators", styles["SectionHeading"]))
+    story.append(
+        Paragraph(
+            f"Tracks {len(summary)} structured world indicators (kept separate from Tool Health). "
+            "Indicators pointing to unreviewed sources remain blocked_until_reviewed.",
+            styles["Body"],
+        )
+    )
+    if summary:
+        rows = [
+            [
+                "ID",
+                "Source",
+                "Latest Value",
+                "Latest Date",
+                "Obs (n)",
+                "Freshness / Status",
+            ]
+        ]
+        for r in summary[:25]:
+            val_str = (
+                f"{r['latest_value']} {r['unit']}"
+                if r.get("latest_value") is not None
+                else "none"
+            )
+            rows.append(
+                [
+                    Paragraph(str(r.get("id") or ""), styles["Cell"]),
+                    str(r.get("source_id") or ""),
+                    Paragraph(val_str, styles["Cell"]),
+                    str(r.get("latest_observed_at") or "none")[:10],
+                    str(r.get("observation_count") or 0),
+                    str(r.get("freshness") or r.get("status") or ""),
+                ]
+            )
+        story.append(
+            _styled_table(
+                rows,
+                col_widths=[
+                    1.55 * inch,
+                    0.9 * inch,
+                    1.15 * inch,
+                    0.85 * inch,
+                    0.55 * inch,
+                    1.3 * inch,
+                ],
+            )
+        )
+
+        for r in summary:
+            series = r.get("series") or []
+            if len(series) >= 1:
+                fig, ax = plt.subplots(figsize=(6.4, 2.2))
+                xs = [str(pt["observed_at"])[:10] for pt in series]
+                ys = [float(pt["value"]) for pt in series]
+                ax.plot(xs, ys, marker="o", color="#059669", linewidth=1.8)
+                ax.set_ylabel(str(r.get("unit") or ""))
+                ax.set_title(f"{r['name']} (n={len(series)})")
+                if len(xs) > 6:
+                    ax.tick_params(axis="x", rotation=30)
+                _add_chart_block(
+                    story,
+                    styles,
+                    title=f"World Indicator Series: {r['name']} (n={len(series)})",
+                    description=str(r.get("direction_note") or ""),
+                    fig=fig,
+                )
+
+
 _SECTION_BUILDERS = {
     "dashboard": _build_dashboard_section,
     "experiments": _build_experiments_section,
@@ -1041,6 +1299,8 @@ _SECTION_BUILDERS = {
     "signals": _build_signals_section,
     "evolution": _build_evolution_section,
     "analysis": _build_analysis_section,
+    "claims": _build_claims_section,
+    "indicators": _build_indicators_section,
 }
 
 
@@ -1053,6 +1313,7 @@ def generate_pdf_report(
     title: str = "OASIOS Observatory Research Report",
     reviewed_only: bool = True,
     allow_dirty: bool = False,
+    snapshot_id: Optional[str] = None,
 ) -> Path:
     """Generate a PDF report containing either selected individual sections or the full report."""
     git_info = _get_git_provenance()
@@ -1071,8 +1332,24 @@ def generate_pdf_report(
 
     owns_ctx = ctx is None
     active_ctx = (
-        ctx if ctx is not None else open_services(db_path=db_path, with_ollama=False)
+        ctx
+        if ctx is not None
+        else open_services(db_path=db_path, with_ollama=False, snapshot_id=snapshot_id)
     )
+    if snapshot_id is not None:
+        if (
+            ctx is not None
+            and hasattr(active_ctx, "snapshots")
+            and active_ctx.snapshots is not None
+        ):
+            from database.repositories.snapshot_repository import (
+                SnapshotSignalRepository,
+            )
+
+            payload = active_ctx.snapshots.load_snapshot_payload(snapshot_id)
+            active_ctx.signals = SnapshotSignalRepository(payload["signals"])  # type: ignore[assignment]
+            active_ctx.active_snapshot = payload["snapshot"]
+        setattr(active_ctx, "_pinned_to_snapshot", True)
 
     try:
         out_file = Path(output_path)
@@ -1154,6 +1431,17 @@ def generate_pdf_report(
             bottomMargin=0.7 * inch,
         )
         doc.build(story)
+        if hasattr(active_ctx, "snapshots") and active_ctx.snapshots is not None:
+            try:
+                snap_obj = getattr(active_ctx, "active_snapshot", None)
+                active_ctx.snapshots.record_report_run(
+                    snapshot_id=str(snap_obj["id"]) if snap_obj else None,
+                    report_type="pdf_report",
+                    output_path=out_file,
+                    sections=chosen,
+                )
+            except Exception:
+                pass
         return out_file
     finally:
         if owns_ctx:

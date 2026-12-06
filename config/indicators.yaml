@@ -1,0 +1,116 @@
+# OASIOS World Indicators Configuration
+# Only indicators whose source_id is marked reviewed=true and OPEN in source_registry may be collected.
+# Unreviewed sources remain status: blocked_until_reviewed with unimplemented connectors.
+
+indicators:
+  - id: training_compute_notable_models
+    name: "Training Compute of Notable Models"
+    definition: "Median and frontier training compute (FLOPs) of newly released notable AI models."
+    unit: "log10_FLOPs"
+    source_id: epoch_ai
+    update_frequency: monthly
+    expected_next_update: "2027-01-15"
+    grace_days: 7
+    direction_note: "An increase indicates larger pre-training compute budgets for frontier models."
+    licence_note: "Epoch AI Notable Models dataset (CC-BY; requires human source review before activation)."
+    active: true
+    status: blocked_until_reviewed
+    blocked_reason: "Source 'epoch_ai' is unreviewed in source_registry."
+
+  - id: notable_models_per_quarter
+    name: "Notable Models Released per Quarter"
+    definition: "Count of newly released notable AI systems per calendar quarter."
+    unit: "models/quarter"
+    source_id: epoch_ai
+    update_frequency: quarterly
+    expected_next_update: "2027-04-15"
+    grace_days: 14
+    direction_note: "An increase indicates accelerating release cadence of notable AI models."
+    licence_note: "Epoch AI Notable Models dataset (CC-BY; requires human source review before activation)."
+    active: true
+    status: blocked_until_reviewed
+    blocked_reason: "Source 'epoch_ai' is unreviewed in source_registry."
+
+  - id: benchmark_scores
+    name: "Named Public Benchmark Scores"
+    definition: "Top reported score on fixed public capability and coding benchmarks (e.g., SWE-bench Verified, GPQA)."
+    unit: "percent"
+    source_id: stanford_ai_index
+    update_frequency: quarterly
+    expected_next_update: "2027-04-01"
+    grace_days: 14
+    direction_note: "An increase indicates higher capability on fixed public evaluations."
+    licence_note: "Stanford AI Index / public benchmark leaderboards (requires human source review before activation)."
+    active: true
+    status: blocked_until_reviewed
+    blocked_reason: "Source 'stanford_ai_index' is unreviewed in source_registry."
+
+  - id: inference_price_per_million_tokens
+    name: "Inference Price per Million Tokens"
+    definition: "Lowest published API price per million output tokens at a reference capability tier."
+    unit: "USD_per_1M_tokens"
+    source_id: epoch_ai
+    update_frequency: monthly
+    expected_next_update: "2027-01-15"
+    grace_days: 7
+    direction_note: "A decrease indicates cheaper inference cost for equivalent capability."
+    licence_note: "Epoch AI / public provider pricing logs (requires human source review before activation)."
+    active: true
+    status: blocked_until_reviewed
+    blocked_reason: "Source 'epoch_ai' is unreviewed in source_registry."
+
+  - id: binding_ai_regulatory_acts_per_month
+    name: "Binding AI-Related Regulatory Acts per Month"
+    definition: "Count of binding AI-related legislative or implementing acts published per month."
+    unit: "acts/month"
+    source_id: eur_lex
+    update_frequency: monthly
+    expected_next_update: "2027-01-10"
+    grace_days: 7
+    direction_note: "An increase indicates higher binding regulatory activity governing AI systems."
+    licence_note: "EUR-Lex Official Journal (EU public domain; requires human source review before activation)."
+    active: true
+    status: blocked_until_reviewed
+    blocked_reason: "Source 'eur_lex' is unreviewed in source_registry."
+
+  - id: data_centre_electricity_demand
+    name: "Data-Centre Electricity Demand"
+    definition: "Measured or reported regional electricity consumption attributed to data centres."
+    unit: "TWh/year"
+    source_id: eia
+    update_frequency: quarterly
+    expected_next_update: "2027-04-01"
+    grace_days: 14
+    direction_note: "An increase indicates growing physical energy footprint of compute infrastructure."
+    licence_note: "U.S. Energy Information Administration (public domain; requires human source review before activation)."
+    active: true
+    status: blocked_until_reviewed
+    blocked_reason: "Source 'eia' is unreviewed in source_registry."
+
+  - id: ai_patent_filings_per_month
+    name: "AI-Related Patent Filings per Month"
+    definition: "Count of monthly patent applications or grants in AI/ML classification codes."
+    unit: "filings/month"
+    source_id: uspto
+    update_frequency: monthly
+    expected_next_update: "2027-01-15"
+    grace_days: 10
+    direction_note: "An increase indicates expanding commercial AI R&D filing volume."
+    licence_note: "USPTO Open Data (public domain; requires human source review before activation)."
+    active: true
+    status: blocked_until_reviewed
+    blocked_reason: "Source 'uspto' is unreviewed in source_registry."
+
+  - id: publicly_announced_compute_cluster_sizes
+    name: "Publicly Announced Compute Cluster Sizes"
+    definition: "Accelerator count or H100-equivalent capacity of newly announced AI compute clusters."
+    unit: "H100_equivalents"
+    source_id: epoch_ai
+    update_frequency: quarterly
+    expected_next_update: "2027-04-15"
+    grace_days: 14
+    direction_note: "An increase indicates larger concentrated hardware deployments for AI training."
+    licence_note: "Epoch AI Compute Clusters dataset (CC-BY; requires human source review before activation)."
+    active: true
+    status: blocked_until_reviewed
+    blocked_reason: "Source 'epoch_ai' is unreviewed in source_registry."

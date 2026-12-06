@@ -13,10 +13,17 @@ from core.logging_manager import LoggingManager
 from core.ollama_client import OllamaClient
 from database.database import Database
 from database.repositories.evolution_repository import EvolutionRepository
+from database.repositories.collection_repository import CollectionRepository
+from database.repositories.claim_repository import ClaimRepository
 from database.repositories.experiment_repository import ExperimentRepository
 from database.repositories.parameter_repository import ParameterRepository
 from database.repositories.scenario_repository import ScenarioRepository
 from database.repositories.signal_repository import SignalRepository
+from database.repositories.indicator_repository import IndicatorRepository
+from database.repositories.snapshot_repository import (
+    SnapshotRepository,
+    SnapshotSignalRepository,
+)
 
 
 @dataclass
@@ -35,6 +42,11 @@ class ServiceContext:
     experiment_manager: ExperimentManager
     analysis_manager: AnalysisManager
     ollama_client: Optional[OllamaClient] = None
+    collection: Optional[CollectionRepository] = None
+    claims: Optional[ClaimRepository] = None
+    snapshots: Optional[SnapshotRepository] = None
+    indicators: Optional[IndicatorRepository] = None
+    active_snapshot: Optional[dict[str, Any]] = None
 
     def close(self) -> None:
         if self.ollama_client is not None and hasattr(self.ollama_client, "close"):
@@ -50,6 +62,7 @@ def open_services(
     db_path: Optional[str | Path] = None,
     *,
     with_ollama: bool = False,
+    snapshot_id: Optional[str] = None,
 ) -> ServiceContext:
     """Initialize repositories and service managers for UI views."""
     config = ConfigManager()
@@ -70,6 +83,20 @@ def open_services(
     scenarios = ScenarioRepository(database)
     signals = SignalRepository(database)
     evolution = EvolutionRepository(database)
+    collection = CollectionRepository(database)
+    claims = ClaimRepository(database)
+    snapshots = SnapshotRepository(database)
+    indicators = IndicatorRepository(database)
+    active_snapshot: Optional[dict[str, Any]] = None
+    if snapshot_id is not None:
+        payload = snapshots.load_snapshot_payload(snapshot_id)
+        signals = SnapshotSignalRepository(payload["signals"])  # type: ignore[assignment]
+        active_snapshot = payload["snapshot"]
+    else:
+        try:
+            active_snapshot = snapshots.get_latest_snapshot()
+        except Exception:
+            active_snapshot = None
 
     ollama_client = (
         OllamaClient(config=config, logger_manager=logger_manager)
@@ -106,6 +133,11 @@ def open_services(
         scenarios=scenarios,
         signals=signals,
         evolution=evolution,
+        collection=collection,
+        claims=claims,
+        snapshots=snapshots,
+        indicators=indicators,
+        active_snapshot=active_snapshot,
         experiment_manager=experiment_manager,
         analysis_manager=analysis_manager,
         ollama_client=ollama_client,

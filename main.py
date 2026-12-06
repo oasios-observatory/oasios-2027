@@ -68,6 +68,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_analyze = sub.add_parser(
         "analyze", help="Run read-only comparative and provenance analysis."
     )
+    p_analyze.add_argument(
+        "--snapshot",
+        dest="snapshot_id",
+        default=None,
+        help="Load signals from corpus snapshot ID.",
+    )
     p_analyze.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
     # stats
@@ -186,6 +192,12 @@ def _build_parser() -> argparse.ArgumentParser:
         default=False,
         help="Allow generating a report from an uncommitted/dirty git working tree.",
     )
+    p_report.add_argument(
+        "--snapshot",
+        dest="snapshot_id",
+        default=None,
+        help="Load signals from corpus snapshot ID.",
+    )
     p_report.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
     # run
@@ -219,7 +231,263 @@ def _build_parser() -> argparse.ArgumentParser:
     p_run.add_argument(
         "--generations", type=int, default=None, help="Genetic generations."
     )
+    p_run.add_argument(
+        "--snapshot",
+        dest="snapshot_id",
+        default=None,
+        help="Load signals from corpus snapshot ID.",
+    )
     p_run.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    # collect (scheduled, reviewed-only — never accepts --allow-unreviewed)
+    p_collect = sub.add_parser(
+        "collect", help="Run scheduled collection on reviewed sources only."
+    )
+    p_collect.add_argument(
+        "--all-reviewed",
+        action="store_true",
+        default=False,
+        help="Collect from all reviewed OPEN sources in the registry.",
+    )
+    p_collect.add_argument(
+        "--source",
+        action="append",
+        default=None,
+        help="Specific reviewed source_id to collect (repeatable; refuses unreviewed/excluded).",
+    )
+    p_collect.add_argument(
+        "--query", default="artificial intelligence", help="Search query."
+    )
+    p_collect.add_argument(
+        "--max-items", type=int, default=10, help="Max items per source."
+    )
+    p_collect.add_argument(
+        "--anomaly-factor",
+        type=float,
+        default=2.0,
+        help="Coverage anomaly factor vs trailing 4-week median.",
+    )
+    p_collect.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    # coverage
+    p_cov = sub.add_parser(
+        "coverage", help="Inspect weekly source collection coverage and anomalies."
+    )
+    p_cov.add_argument(
+        "--weeks", type=int, default=8, help="Trailing weeks per source to display."
+    )
+    p_cov.add_argument(
+        "--anomaly-factor",
+        type=float,
+        default=2.0,
+        help="Coverage anomaly factor vs trailing 4-week median.",
+    )
+    p_cov.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    # alerts
+    p_alerts = sub.add_parser("alerts", help="List collection alerts.")
+    p_alerts.add_argument(
+        "--status",
+        default="open",
+        choices=["open", "resolved", "all"],
+        help="Filter alert status.",
+    )
+    p_alerts.add_argument("--source", default=None, help="Optional source_id filter.")
+    p_alerts.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    # claims
+    p_claims = sub.add_parser(
+        "claims", help="Manage immutable short-horizon forecast claims and resolutions."
+    )
+    claims_sub = p_claims.add_subparsers(dest="claims_command", required=True)
+
+    p_c_add = claims_sub.add_parser(
+        "add", help="Register a new immutable short-horizon claim."
+    )
+    p_c_add.add_argument("--title", required=True, help="Short claim title.")
+    p_c_add.add_argument("--indicator", required=True, help="Measurable indicator.")
+    p_c_add.add_argument(
+        "--threshold-value", type=float, required=True, help="Numeric threshold."
+    )
+    p_c_add.add_argument("--threshold-unit", required=True, help="Threshold unit.")
+    p_c_add.add_argument(
+        "--threshold-direction",
+        required=True,
+        choices=[">=", ">", "<=", "<", "==", "!="],
+        help="Threshold comparison.",
+    )
+    p_c_add.add_argument(
+        "--resolution-date",
+        required=True,
+        help="ISO date YYYY-MM-DD (>= 7 days ahead).",
+    )
+    p_c_add.add_argument(
+        "--resolution-source", required=True, help="URL or named dataset."
+    )
+    p_c_add.add_argument(
+        "--predicted-outcome", required=True, help="Expected outcome label."
+    )
+    p_c_add.add_argument(
+        "--predicted-probability",
+        type=float,
+        default=None,
+        help="Optional probability in [0, 1].",
+    )
+    p_c_add.add_argument(
+        "--baseline-method",
+        required=True,
+        choices=["base_rate", "naive_extrapolation", "last_value"],
+        help="Baseline method.",
+    )
+    p_c_add.add_argument(
+        "--baseline-value",
+        type=float,
+        default=None,
+        help="Optional baseline numeric value.",
+    )
+    p_c_add.add_argument(
+        "--scenario-id", default=None, help="Optional linked scenario ID."
+    )
+    p_c_add.add_argument("--archetype", default=None, help="Optional archetype label.")
+    p_c_add.add_argument(
+        "--assessed-by",
+        default="human_expert",
+        choices=["llm", "human_expert", "external_forecast", "observed_outcome"],
+        help="Assessor type.",
+    )
+    p_c_add.add_argument(
+        "--model-digest", default=None, help="Required when assessed-by=llm."
+    )
+    p_c_add.add_argument(
+        "--prompt-hash", default=None, help="Required when assessed-by=llm."
+    )
+    p_c_add.add_argument(
+        "--created-by", default="human_researcher", help="Author identifier."
+    )
+    p_c_add.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_c_list = claims_sub.add_parser("list", help="List registered claims.")
+    p_c_list.add_argument(
+        "--status",
+        default="all",
+        choices=["all", "open", "due", "resolved"],
+        help="Filter by lifecycle status.",
+    )
+    p_c_list.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_c_show = claims_sub.add_parser(
+        "show", help="Show a claim and its resolution history."
+    )
+    p_c_show.add_argument("claim_id", help="Claim UUID.")
+    p_c_show.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_c_resolve = claims_sub.add_parser(
+        "resolve", help="Append a resolution (or correction) for a claim."
+    )
+    p_c_resolve.add_argument("claim_id", help="Claim UUID.")
+    p_c_resolve.add_argument(
+        "--outcome",
+        required=True,
+        choices=["occurred", "did_not_occur", "ambiguous", "unresolvable"],
+        help="Observed outcome.",
+    )
+    p_c_resolve.add_argument(
+        "--source-url", required=True, help="Evidence URL or dataset."
+    )
+    p_c_resolve.add_argument(
+        "--recorded-by", required=True, help="Recorder identifier."
+    )
+    p_c_resolve.add_argument(
+        "--observed-value", type=float, default=None, help="Observed numeric value."
+    )
+    p_c_resolve.add_argument("--notes", default=None, help="Optional resolution notes.")
+    p_c_resolve.add_argument(
+        "--supersedes-id",
+        default=None,
+        help="Optional prior resolution ID for corrections.",
+    )
+    p_c_resolve.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_c_due = claims_sub.add_parser(
+        "due", help="List claims whose resolution date has passed with no resolution."
+    )
+    p_c_due.add_argument("--as-of", default=None, help="Optional ISO date YYYY-MM-DD.")
+    p_c_due.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    # snapshot
+    p_snap = sub.add_parser(
+        "snapshot", help="Create, list, verify, and export immutable corpus snapshots."
+    )
+    snap_sub = p_snap.add_subparsers(dest="snapshot_command", required=True)
+
+    p_s_create = snap_sub.add_parser("create", help="Create a new corpus snapshot.")
+    p_s_create.add_argument("--label", default=None, help="Optional snapshot label.")
+    p_s_create.add_argument(
+        "--out-dir", default="data/snapshots", help="Snapshot archive directory."
+    )
+    p_s_create.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_s_list = snap_sub.add_parser("list", help="List recorded corpus snapshots.")
+    p_s_list.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_s_verify = snap_sub.add_parser(
+        "verify", help="Verify snapshot integrity against stored SHA-256 hash."
+    )
+    p_s_verify.add_argument("snapshot_id", help="Snapshot UUID.")
+    p_s_verify.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_s_export = snap_sub.add_parser(
+        "export", help="Export verified snapshot archive to a path."
+    )
+    p_s_export.add_argument("snapshot_id", help="Snapshot UUID.")
+    p_s_export.add_argument(
+        "--output", required=True, help="Destination file path (.jsonl.gz or .jsonl)."
+    )
+    p_s_export.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    # indicators
+    p_ind = sub.add_parser(
+        "indicators", help="Inspect, collect, and check freshness of world indicators."
+    )
+    ind_sub = p_ind.add_subparsers(dest="indicators_command", required=True)
+
+    p_i_list = ind_sub.add_parser("list", help="List world indicators and status.")
+    p_i_list.add_argument(
+        "--config-path", default="config/indicators.yaml", help="Indicators YAML path."
+    )
+    p_i_list.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_i_show = ind_sub.add_parser(
+        "show", help="Show an indicator and its observations."
+    )
+    p_i_show.add_argument("indicator_id", help="Indicator ID.")
+    p_i_show.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_i_collect = ind_sub.add_parser(
+        "collect", help="Collect active indicators from reviewed sources only."
+    )
+    p_i_collect.add_argument(
+        "--indicator",
+        action="append",
+        default=None,
+        help="Specific indicator ID (repeatable).",
+    )
+    p_i_collect.add_argument(
+        "--config-path", default="config/indicators.yaml", help="Indicators YAML path."
+    )
+    p_i_collect.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_i_fresh = ind_sub.add_parser(
+        "freshness",
+        help="Check indicator freshness and emit alerts for missed updates.",
+    )
+    p_i_fresh.add_argument(
+        "--grace-days",
+        type=int,
+        default=7,
+        help="Grace period in days past expected_next_update.",
+    )
+    p_i_fresh.add_argument(
+        "--as-of", default=None, help="Optional ISO date YYYY-MM-DD."
+    )
+    p_i_fresh.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
     return parser
 
@@ -306,9 +574,24 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             ctx.close()
 
     if args.command == "analyze":
-        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        ctx = open_services(
+            db_path=args.db_path, with_ollama=False, snapshot_id=args.snapshot_id
+        )
         try:
             report = ctx.analysis_manager.run_full_report()
+            snap_id = (
+                str(ctx.active_snapshot["id"])
+                if getattr(ctx, "active_snapshot", None)
+                else None
+            )
+            report["snapshot_id"] = snap_id
+            if hasattr(ctx, "snapshots") and ctx.snapshots is not None:
+                try:
+                    ctx.snapshots.record_analysis_run(
+                        snapshot_id=snap_id, summary=report
+                    )
+                except Exception:
+                    pass
             print(json.dumps(report, indent=2, default=str))
             return 0
         finally:
@@ -352,6 +635,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 takeoff_speed=args.takeoff_speed,
                 param_filters=args.param_filter,
                 allow_dirty=args.allow_dirty,
+                snapshot_id=args.snapshot_id,
             )
             print(
                 json.dumps(
@@ -411,18 +695,257 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             )
         )
         return 0
+    if args.command == "collect":
+        from signal_intelligence.scheduled_collector import collect_reviewed_sources
+
+        if not args.all_reviewed and not args.source:
+            parser.error("collect requires --all-reviewed or at least one --source")
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            res = collect_reviewed_sources(
+                signal_repository=ctx.signals,
+                collection_repository=ctx.collection,
+                config=ctx.config,
+                logger_manager=ctx.logger_manager,
+                sources=args.source if args.source else None,
+                query=args.query,
+                max_items=args.max_items,
+                anomaly_factor=args.anomaly_factor,
+            )
+            print(json.dumps(res, indent=2, default=str))
+            return 0
+        finally:
+            ctx.close()
+
+    if args.command == "coverage":
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            rows = ctx.collection.get_weekly_coverage(
+                weeks=args.weeks,
+                anomaly_factor=args.anomaly_factor,
+            )
+            print(
+                json.dumps(
+                    {
+                        "weeks": args.weeks,
+                        "anomaly_factor": args.anomaly_factor,
+                        "coverage": rows,
+                    },
+                    indent=2,
+                    default=str,
+                )
+            )
+            return 0
+        finally:
+            ctx.close()
+
+    if args.command == "alerts":
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            rows = ctx.collection.get_alerts(status=args.status, source_id=args.source)
+            print(
+                json.dumps(
+                    {"status": args.status, "count": len(rows), "alerts": rows},
+                    indent=2,
+                    default=str,
+                )
+            )
+            return 0
+        finally:
+            ctx.close()
+    if args.command == "claims":
+        from datetime import date as _date
+
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            if args.claims_command == "add":
+                row = ctx.claims.create_claim(
+                    title=args.title,
+                    indicator=args.indicator,
+                    threshold_value=args.threshold_value,
+                    threshold_unit=args.threshold_unit,
+                    threshold_direction=args.threshold_direction,
+                    resolution_date=args.resolution_date,
+                    resolution_source=args.resolution_source,
+                    predicted_outcome=args.predicted_outcome,
+                    predicted_probability=args.predicted_probability,
+                    baseline_method=args.baseline_method,
+                    baseline_value=args.baseline_value,
+                    scenario_id=args.scenario_id,
+                    archetype=args.archetype,
+                    assessed_by=args.assessed_by,
+                    model_digest=args.model_digest,
+                    prompt_hash=args.prompt_hash,
+                    created_by=args.created_by,
+                )
+                print(json.dumps(row, indent=2, default=str))
+                return 0
+            if args.claims_command == "list":
+                rows = ctx.claims.list_claims(status=args.status)
+                print(
+                    json.dumps(
+                        {"counts": ctx.claims.get_claim_counts(), "claims": rows},
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0
+            if args.claims_command == "show":
+                row = ctx.claims.get_claim(args.claim_id)
+                if row is None:
+                    print(
+                        json.dumps({"error": f"Claim not found: {args.claim_id}"}),
+                        file=sys.stderr,
+                    )
+                    return 1
+                print(json.dumps(row, indent=2, default=str))
+                return 0
+            if args.claims_command == "resolve":
+                res = ctx.claims.resolve_claim(
+                    claim_id=args.claim_id,
+                    outcome=args.outcome,
+                    source_url=args.source_url,
+                    recorded_by=args.recorded_by,
+                    observed_value=args.observed_value,
+                    notes=args.notes,
+                    supersedes_id=args.supersedes_id,
+                )
+                print(json.dumps(res, indent=2, default=str))
+                return 0
+            if args.claims_command == "due":
+                as_of = _date.fromisoformat(args.as_of) if args.as_of else None
+                rows = ctx.claims.get_due_claims(as_of_date=as_of)
+                print(
+                    json.dumps(
+                        {"count": len(rows), "due_claims": rows}, indent=2, default=str
+                    )
+                )
+                return 0
+        finally:
+            ctx.close()
+    if args.command == "snapshot":
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            if args.snapshot_command == "create":
+                row = ctx.snapshots.create_snapshot(
+                    label=args.label,
+                    snapshots_dir=args.out_dir,
+                    influence_model_version=str(
+                        ctx.config.get(
+                            "evidence_influence.model_version", "influence-v1.0"
+                        )
+                    ),
+                )
+                print(json.dumps(row, indent=2, default=str))
+                return 0
+            if args.snapshot_command == "list":
+                rows = ctx.snapshots.list_snapshots()
+                print(
+                    json.dumps(
+                        {"count": len(rows), "snapshots": rows}, indent=2, default=str
+                    )
+                )
+                return 0
+            if args.snapshot_command == "verify":
+                res = ctx.snapshots.verify_snapshot(args.snapshot_id)
+                print(json.dumps(res, indent=2, default=str))
+                return 0 if res.get("valid") else 1
+            if args.snapshot_command == "export":
+                dest = ctx.snapshots.export_snapshot(args.snapshot_id, args.output)
+                print(
+                    json.dumps(
+                        {"snapshot_id": args.snapshot_id, "exported_to": str(dest)},
+                        indent=2,
+                    )
+                )
+                return 0
+        finally:
+            ctx.close()
+    if args.command == "indicators":
+        from datetime import date as _date
+        from signal_intelligence.indicator_collector import collect_indicators
+
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            if args.indicators_command == "list":
+                ctx.indicators.sync_from_config(args.config_path)
+                summary = ctx.indicators.get_indicator_summary()
+                print(
+                    json.dumps(
+                        {"count": len(summary), "indicators": summary},
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0
+            if args.indicators_command == "show":
+                ind = ctx.indicators.get_indicator(args.indicator_id)
+                if ind is None:
+                    print(
+                        json.dumps(
+                            {"error": f"Indicator not found: {args.indicator_id}"}
+                        ),
+                        file=sys.stderr,
+                    )
+                    return 1
+                obs = ctx.indicators.get_observations(args.indicator_id)
+                print(
+                    json.dumps(
+                        {"indicator": ind, "observations": obs}, indent=2, default=str
+                    )
+                )
+                return 0
+            if args.indicators_command == "collect":
+                ctx.indicators.sync_from_config(args.config_path)
+                res = collect_indicators(
+                    indicator_repository=ctx.indicators,
+                    indicator_ids=args.indicator,
+                )
+                print(json.dumps(res, indent=2, default=str))
+                return 0
+            if args.indicators_command == "freshness":
+                as_of = _date.fromisoformat(args.as_of) if args.as_of else None
+                alerts = ctx.indicators.check_freshness(
+                    as_of_date=as_of, grace_days=args.grace_days
+                )
+                summary = ctx.indicators.get_indicator_summary(
+                    as_of_date=as_of, grace_days=args.grace_days
+                )
+                stale = [s for s in summary if s.get("freshness") == "stale"]
+                print(
+                    json.dumps(
+                        {
+                            "stale_count": len(stale),
+                            "alerts_created": len(alerts),
+                            "alerts": alerts,
+                        },
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0
+        finally:
+            ctx.close()
 
     if args.command == "run":
-        ctx = open_services(db_path=args.db_path, with_ollama=True)
+        ctx = open_services(
+            db_path=args.db_path, with_ollama=True, snapshot_id=args.snapshot_id
+        )
         try:
             if args.cold and ctx.ollama_client is not None:
                 ctx.ollama_client.keep_alive = 0
             exp_name = args.name or f"cli-{args.method}-seed{args.seed}"
+            active_snap_id = args.snapshot_id or (
+                str(ctx.active_snapshot["id"])
+                if getattr(ctx, "active_snapshot", None)
+                else None
+            )
             exp = ctx.experiment_manager.create_experiment(
                 name=exp_name,
                 generation_method=args.method,
                 random_seed=args.seed,
                 parameters_count=args.count,
+                snapshot_id=active_snap_id,
             )
             exec_mgr = ExecutionManager(
                 experiment_manager=ctx.experiment_manager,
