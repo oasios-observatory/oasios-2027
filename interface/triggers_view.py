@@ -1,0 +1,112 @@
+"""Streamlit view for OASIOS Review Triggers and Scheduled Scenario Releases."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from analysis.release_refresh import compare_releases
+from interface import ServiceContext
+
+
+def load_triggers_and_releases_overview(ctx: ServiceContext) -> dict[str, Any]:
+    """Load open/decided review triggers and scenario releases."""
+    if not hasattr(ctx, "triggers") or ctx.triggers is None:
+        return {
+            "open_triggers": [],
+            "all_triggers": [],
+            "releases": [],
+            "latest_comparison": None,
+        }
+    open_t = ctx.triggers.list_triggers(status="open")
+    all_t = ctx.triggers.list_triggers(status="all")
+    releases = ctx.triggers.list_releases()
+    comp = None
+    if len(releases) >= 2:
+        try:
+            comp = compare_releases(
+                ctx, releases[1]["release_id"], releases[0]["release_id"]
+            )
+        except Exception:
+            comp = None
+    return {
+        "open_triggers": open_t,
+        "all_triggers": all_t,
+        "releases": releases,
+        "latest_comparison": comp,
+    }
+
+
+
+def load_review_and_export_overview(
+    ctx: ServiceContext, *, include_rejected: bool = False
+) -> dict[str, Any]:
+    """Load unified review queue, corpus snapshots, and scenario releases."""
+    from database.repositories.review_repository import ReviewRepository
+
+    rev_repo = ReviewRepository(ctx.database)
+    queue = rev_repo.list_review_queue(include_rejected=include_rejected)
+    snaps = (
+        ctx.snapshots.list_snapshots()
+        if hasattr(ctx, "snapshots") and ctx.snapshots is not None
+        else []
+    )
+    return {
+        "review_queue": queue,
+        "snapshots": snaps,
+    }
+
+
+def render(ctx: ServiceContext) -> None:
+    """Render the Review & Releases page."""
+    import streamlit as st
+
+    st.header("Review Triggers & Scenario Releases")
+    st.caption(
+        "Review triggers are proposals for human review—they never start generation automatically. "
+        "Scheduled refreshes require a pinned model digest and a frozen corpus snapshot."
+    )
+
+    ov = load_triggers_and_releases_overview(ctx)
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Open Triggers", len(ov["open_triggers"]))
+    c2.metric("Total Triggers", len(ov["all_triggers"]))
+    c3.metric("Releases", len(ov["releases"]))
+
+    st.subheader("Open Review Triggers")
+    if ov["open_triggers"]:
+        st.dataframe(ov["open_triggers"], width="stretch")
+    else:
+        st.info("No open review triggers.")
+
+    st.subheader("Release Comparison")
+    comp = ov.get("latest_comparison")
+    if comp:
+        if comp["settings_changed"]:
+            st.warning(comp["attribution_warning"])
+        else:
+            st.info(comp["attribution_warning"])
+        st.json(comp)
+    else:
+        st.info("At least two completed releases are required for comparison.")
+
+    st.subheader("Unified Review Queue")
+    st.caption(
+        "Approve, annotate, or reject scenarios, entity mentions, hypotheses, and triggers. "
+        "Rejected items are hidden by default and never deleted."
+    )
+    show_rej = st.checkbox("Include rejected items", value=False, key="rev_show_rej")
+    rev_ov = load_review_and_export_overview(ctx, include_rejected=show_rej)
+    if rev_ov["review_queue"]:
+        st.dataframe(rev_ov["review_queue"][:50], width="stretch")
+    else:
+        st.info("Review queue is empty.")
+
+    st.subheader("Corpus Snapshots & Open Provenance Export")
+    st.caption(
+        "Lists frozen corpus snapshots and exports verifiable PROV-JSON or RO-Crate release bundles "
+        "(refusing excluded sources and redacting disallowed full text)."
+    )
+    if rev_ov["snapshots"]:
+        st.dataframe(rev_ov["snapshots"], width="stretch")
+    else:
+        st.info("No corpus snapshots recorded yet.")

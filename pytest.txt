@@ -1,0 +1,85 @@
+...........................................................s...........F [  9%]
+........................................................................ [ 18%]
+........................................................................ [ 27%]
+........................................................................ [ 36%]
+........................................................................ [ 45%]
+........................................................................ [ 54%]
+........................................................................ [ 63%]
+........................................................................ [ 73%]
+........................................................................ [ 82%]
+........................................................................ [ 91%]
+....................................................................     [100%]
+=================================== FAILURES ===================================
+___________ test_registry_json_yaml_db_agreement_and_named_reviewer ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-mike/pytest-12/test_registry_json_yaml_db_agr0')
+
+    def test_registry_json_yaml_db_agreement_and_named_reviewer(tmp_path: Path):
+        import json
+        from signal_intelligence.connectors.source_registry import SourceRegistry
+    
+        root = Path(__file__).resolve().parents[1]
+        json_sources = json.loads((root / "config" / "source_registry.json").read_text(encoding="utf-8"))["sources"]
+        yaml_raw = (root / "config" / "sources.yaml").read_text(encoding="utf-8")
+        try:
+            import yaml  # type: ignore
+            yaml_sources = yaml.safe_load(yaml_raw)["sources"]
+        except ImportError:
+            yaml_sources = {}
+            cur_sid = None
+            in_sources = False
+            for line in yaml_raw.splitlines():
+                if line.strip() == "sources:":
+                    in_sources = True
+                    continue
+                if not in_sources or not line.strip() or line.lstrip().startswith("#"):
+                    continue
+                if line.startswith("  ") and not line.startswith("    ") and line.rstrip().endswith(":"):
+                    cur_sid = line.strip()[:-1]
+                    yaml_sources[cur_sid] = {}
+                elif line.startswith("    ") and cur_sid is not None and ":" in line:
+                    k, v = line.strip().split(":", 1)
+                    v = v.strip()
+                    if v in ("null", "~", ""):
+                        parsed_v = None
+                    elif v == "true":
+                        parsed_v = True
+                    elif v == "false":
+                        parsed_v = False
+                    elif (v.startswith("'") and v.endswith("'")) or (v.startswith('"') and v.endswith('"')):
+                        parsed_v = v[1:-1]
+                    else:
+                        try:
+                            parsed_v = float(v) if "." in v else int(v)
+                        except ValueError:
+                            parsed_v = v
+                    yaml_sources[cur_sid][k.strip()] = parsed_v
+    
+        assert set(json_sources.keys()) == set(yaml_sources.keys())
+        for sid in sorted(json_sources.keys()):
+            j_row = json_sources[sid]
+            y_row = yaml_sources[sid]
+            for field in (
+                "display_name",
+                "access_class",
+                "reviewed",
+                "review_date",
+                "reviewer",
+                "license",
+                "attribution",
+                "metadata_allowed",
+                "full_text_allowed",
+            ):
+                assert j_row.get(field) == y_row.get(field), f"{sid}.{field} differs between JSON and YAML"
+            if j_row.get("reviewed"):
+                assert j_row.get("reviewer") and str(j_row["reviewer"]).strip(), f"{sid} is reviewed without named reviewer"
+                assert j_row.get("review_date"), f"{sid} is reviewed without review_date"
+>               assert sid in {"arxiv", "metaculus"}, f"Unexpected reviewed source {sid}"
+E               AssertionError: Unexpected reviewed source caisi
+E               assert 'caisi' in {'arxiv', 'metaculus'}
+
+tests/test_data_quality_and_report_fixes.py:514: AssertionError
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_connectors.py:150: Set RUN_LIVE_CONNECTOR_TESTS=1 to run live network smoke checks.
+FAILED tests/test_data_quality_and_report_fixes.py::test_registry_json_yaml_db_agreement_and_named_reviewer
+1 failed, 786 passed, 1 skipped in 371.27s (0:06:11)

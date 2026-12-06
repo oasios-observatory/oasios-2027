@@ -45,6 +45,47 @@ def _summarize_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+
+def load_claims_calibration(
+    ctx: ServiceContext, *, min_resolved: int = 20
+) -> dict[str, Any]:
+    """Load claim calibration scores, baselines (incl. external_forecast), and external priors."""
+    from database.repositories.external_forecast_repository import (
+        ExternalForecastRepository,
+    )
+    from forecasting.external_forecasts import suggest_claim_matches
+    from forecasting.scoring import score_claims
+
+    all_claims = (
+        ctx.claims.list_claims(status="all")
+        if hasattr(ctx, "claims") and ctx.claims is not None
+        else []
+    )
+    ef_repo = ExternalForecastRepository(ctx.database)
+    matched = ef_repo.get_matched_external_probabilities()
+    ext_probs = {k: float(v["probability"]) for k, v in matched.items()}
+    scored = score_claims(
+        all_claims,
+        min_resolved_for_curve=min_resolved,
+        external_probabilities=ext_probs or None,
+    )
+    ext_list = ef_repo.list_external_forecasts()
+    suggestions = [
+        {
+            "external_forecast_id": ef["id"],
+            "question_text": ef["question_text"],
+            "candidates": suggest_claim_matches(ef, all_claims, top_k=3),
+        }
+        for ef in ext_list[:20]
+        if not ef.get("matched_claim_id")
+    ]
+    return {
+        "scored": scored,
+        "external_forecasts": ext_list,
+        "match_suggestions": suggestions,
+    }
+
+
 def render(ctx: ServiceContext) -> None:
     """Render the Claims page in the OASIOS dashboard."""
     import streamlit as st
@@ -80,3 +121,38 @@ def render(ctx: ServiceContext) -> None:
         st.dataframe(_summarize_rows(overview["resolved_claims"]), width="stretch")
     else:
         st.info("No resolved claims yet.")
+
+    st.subheader("Calibration & Baselines")
+    st.caption(
+        "Scores resolved binary claims using Brier score, log score, and skill scores vs. "
+        "50%, base_rate, naive_extrapolation, last_value, and matched external_forecast baselines."
+    )
+    cal = load_claims_calibration(ctx)
+    scored = cal["scored"]
+    if scored.get("small_n_warning"):
+        st.warning(scored["small_n_warning"])
+    overall = scored.get("overall") or {}
+    if overall.get("n", 0) > 0:
+        st.json(
+            {
+                "n": overall["n"],
+                "brier_score": overall["brier_score"],
+                "log_score": overall["log_score"],
+                "llm_assessed_n": scored["llm_assessed"]["n"],
+                "human_and_external_n": scored["human_and_external"]["n"],
+                "baselines": overall.get("baselines"),
+                "skill_scores": overall.get("skill_scores"),
+            }
+        )
+    else:
+        st.info("No resolved probabilistic claims available for scoring yet.")
+
+    st.subheader("External Probabilities & Assisted Match Review")
+    st.caption(
+        "Ingested external probabilities from reviewed sources (never treated as observed_outcome). "
+        "Suggested matches require explicit human review and match_quality."
+    )
+    if cal["external_forecasts"]:
+        st.dataframe(cal["external_forecasts"], width="stretch")
+    else:
+        st.info("No external probabilities ingested yet.")

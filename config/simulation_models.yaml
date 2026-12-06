@@ -1,0 +1,129 @@
+# OASIOS Quantitative Simulation Models Configuration
+# Every parameter requires `source_note` (citation or "assumption") and `author`.
+
+system_dynamics:
+  model_version: "sd_v1.0"
+  parameters:
+    horizon_years:
+      value: 10.0
+      min: 1.0
+      max: 30.0
+      unit: "years"
+      source_note: "assumption: default OASIOS medium-horizon window"
+      author: "OASIOS Research Team"
+    dt_years:
+      value: 0.25
+      min: 0.1
+      max: 1.0
+      unit: "years"
+      source_note: "assumption: quarterly integration step"
+      author: "OASIOS Research Team"
+    initial_compute_log10_flops:
+      value: 25.5
+      min: 22.0
+      max: 28.0
+      unit: "log10_FLOPs"
+      source_note: "Epoch AI notable models frontier compute (~3e25 FLOPs, 2024-2025)"
+      author: "OASIOS Research Team"
+    compute_growth_rate_per_year:
+      value: 0.45
+      min: 0.0
+      max: 1.0
+      unit: "log10_FLOPs/year"
+      source_note: "Epoch AI historical training compute doubling (~0.4-0.6 dex/year)"
+      author: "OASIOS Research Team"
+    initial_algo_efficiency_log10:
+      value: 0.0
+      min: -1.0
+      max: 2.0
+      unit: "log10_multiplier"
+      source_note: "assumption: baseline normalized to 0.0 at t=0"
+      author: "OASIOS Research Team"
+    algo_efficiency_gain_per_year:
+      value: 0.30
+      min: 0.0
+      max: 1.0
+      unit: "log10_multiplier/year"
+      source_note: "Epoch AI algorithmic efficiency estimates (~2x per 8-12 months)"
+      author: "OASIOS Research Team"
+    initial_investment_usd_billions:
+      value: 50.0
+      min: 1.0
+      max: 500.0
+      unit: "USD_billions/year"
+      source_note: "assumption: aggregate frontier training capex order of magnitude"
+      author: "OASIOS Research Team"
+    investment_growth_rate:
+      value: 0.25
+      min: -0.2
+      max: 0.8
+      unit: "1/year"
+      source_note: "assumption: annual frontier investment growth rate"
+      author: "OASIOS Research Team"
+    compute_saturation_log10_flops:
+      value: 29.5
+      min: 26.0
+      max: 33.0
+      unit: "log10_FLOPs"
+      source_note: "assumption: energy and semiconductor supply ceiling"
+      author: "OASIOS Research Team"
+    kwh_per_1e25_flops:
+      value: 5.0
+      min: 0.5
+      max: 50.0
+      unit: "TWh/year"
+      source_note: "assumption: stylized training/inference cluster power scaling"
+      author: "OASIOS Research Team"
+
+agent_race:
+  model_version: "abm_v1.0"
+  parameters:
+    horizon_years:
+      value: 10.0
+      min: 1.0
+      max: 30.0
+      unit: "years"
+      source_note: "assumption: default OASIOS medium-horizon window"
+      author: "OASIOS Research Team"
+    dt_years:
+      value: 0.25
+      min: 0.1
+      max: 1.0
+      unit: "years"
+      source_note: "assumption: quarterly step"
+      author: "OASIOS Research Team"
+    n_actors:
+      value: 4
+      min: 2
+      max: 12
+      unit: "actors"
+      source_note: "assumption: stylized oligopoly actor count"
+      author: "OASIOS Research Team"
+    initial_compute_log10_flops:
+      value: 25.5
+      min: 22.0
+      max: 28.0
+      unit: "log10_FLOPs"
+      source_note: "Epoch AI notable models frontier compute (~3e25 FLOPs)"
+      author: "OASIOS Research Team"
+    competition_intensity:
+      value: 0.6
+      min: 0.0
+      max: 1.0
+      unit: "dimensionless"
+      source_note: "assumption: competitive pressure driving compute/algo push"
+      author: "OASIOS Research Team"
+    safety_investment_share:
+      value: 0.15
+      min: 0.0
+      max: 0.8
+      unit: "share"
+      source_note: "assumption: fraction of effort allocated to safety/alignment"
+      author: "OASIOS Research Team"
+    algo_efficiency_gain_per_year:
+      value: 0.30
+      min: 0.0
+      max: 1.0
+      unit: "log10_multiplier/year"
+      source_note: "Epoch AI algorithmic efficiency estimates"
+      author: "OASIOS Research Team"

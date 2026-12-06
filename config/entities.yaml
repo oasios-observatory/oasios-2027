@@ -1,0 +1,316 @@
+# OASIOS Knowledge Graph Seed Entities & Aliases
+# Types: lab, model, chip, law, benchmark, organization, other
+# Exact alias matches resolve automatically; aliases in `ambiguous_aliases`
+# or shared across multiple entities enter `pending_review`.
+
+entities:
+  # ---------------- LABS ----------------
+  - id: lab_openai
+    type: lab
+    canonical_name: OpenAI
+    external_id: Q21744019
+    aliases:
+      - OpenAI
+      - Open AI
+
+  - id: lab_anthropic
+    type: lab
+    canonical_name: Anthropic
+    external_id: Q106684730
+    aliases:
+      - Anthropic
+
+  - id: lab_google_deepmind
+    type: lab
+    canonical_name: Google DeepMind
+    external_id: Q15733006
+    aliases:
+      - Google DeepMind
+      - DeepMind
+    ambiguous_aliases:
+      - Google
+
+  - id: lab_meta_ai
+    type: lab
+    canonical_name: Meta AI
+    external_id: Q109536741
+    aliases:
+      - Meta AI
+      - FAIR
+    ambiguous_aliases:
+      - Meta
+
+  - id: lab_mistral_ai
+    type: lab
+    canonical_name: Mistral AI
+    external_id: Q121746458
+    aliases:
+      - Mistral AI
+    ambiguous_aliases:
+      - Mistral
+
+  - id: lab_xai
+    type: lab
+    canonical_name: xAI
+    external_id: Q120636388
+    aliases:
+      - xAI
+
+  - id: lab_deepseek
+    type: lab
+    canonical_name: DeepSeek
+    external_id: Q131838922
+    aliases:
+      - DeepSeek AI
+    ambiguous_aliases:
+      - DeepSeek
+
+  - id: lab_epoch_ai
+    type: lab
+    canonical_name: Epoch AI
+    external_id: Q124653780
+    aliases:
+      - Epoch AI
+
+  - id: lab_metr
+    type: lab
+    canonical_name: METR
+    external_id: null
+    aliases:
+      - METR
+      - Model Evaluation & Threat Research
+
+  - id: lab_uk_aisi
+    type: lab
+    canonical_name: UK AI Safety Institute
+    external_id: Q123346632
+    aliases:
+      - UK AI Safety Institute
+      - UK AISI
+    ambiguous_aliases:
+      - AISI
+
+  - id: lab_nist
+    type: lab
+    canonical_name: NIST
+    external_id: Q176691
+    aliases:
+      - NIST
+      - National Institute of Standards and Technology
+
+  # ---------------- MODELS ----------------
+  - id: model_gpt4
+    type: model
+    canonical_name: GPT-4
+    external_id: Q117149257
+    aliases:
+      - GPT-4
+      - GPT-4o
+      - GPT4
+
+  - id: model_gpt5
+    type: model
+    canonical_name: GPT-5
+    external_id: Q135675803
+    aliases:
+      - GPT-5
+      - GPT5
+
+  - id: model_claude
+    type: model
+    canonical_name: Claude
+    external_id: Q118193977
+    aliases:
+      - Claude 3
+      - Claude 3.5
+      - Claude 4
+      - Claude Mythos
+    ambiguous_aliases:
+      - Claude
+
+  - id: model_gemini
+    type: model
+    canonical_name: Gemini
+    external_id: Q123688573
+    aliases:
+      - Gemini 2
+      - Gemini 3
+      - Gemini 4
+      - Google Gemini
+    ambiguous_aliases:
+      - Gemini
+
+  - id: model_llama
+    type: model
+    canonical_name: Llama
+    external_id: Q116894231
+    aliases:
+      - Llama 3
+      - Llama 4
+      - LLaMA
+    ambiguous_aliases:
+      - Llama
+
+  - id: model_gemma
+    type: model
+    canonical_name: Gemma
+    external_id: Q124630871
+    aliases:
+      - Gemma 2
+      - Gemma 3
+    ambiguous_aliases:
+      - Gemma
+
+  - id: model_qwen
+    type: model
+    canonical_name: Qwen
+    external_id: Q124414927
+    aliases:
+      - Qwen
+      - Qwen2.5
+      - Qwen3
+
+  - id: model_grok
+    type: model
+    canonical_name: Grok
+    external_id: Q123338184
+    aliases:
+      - Grok
+      - Grok Voice
+
+  - id: model_mistral
+    type: model
+    canonical_name: Mistral
+    external_id: Q123003711
+    aliases:
+      - Mixtral
+      - Mistral 7B
+    ambiguous_aliases:
+      - Mistral
+
+  # ---------------- CHIPS ----------------
+  - id: chip_nvidia_h100
+    type: chip
+    canonical_name: NVIDIA H100
+    external_id: Q111334432
+    aliases:
+      - NVIDIA H100
+      - H100
+
+  - id: chip_nvidia_h200
+    type: chip
+    canonical_name: NVIDIA H200
+    external_id: Q123462511
+    aliases:
+      - NVIDIA H200
+      - H200
+
+  - id: chip_nvidia_b200
+    type: chip
+    canonical_name: NVIDIA B200
+    external_id: Q125005591
+    aliases:
+      - NVIDIA B200
+      - B200
+      - GB200
+
+  - id: chip_nvidia
+    type: lab
+    canonical_name: NVIDIA
+    external_id: Q182477
+    aliases:
+      - NVIDIA
+      - Nvidia
+
+  - id: chip_google_tpu
+    type: chip
+    canonical_name: Google TPU
+    external_id: Q24279072
+    aliases:
+      - Google TPU
+      - TPU v5
+      - TPU v6
+    ambiguous_aliases:
+      - TPU
+
+  # ---------------- LAWS ----------------
+  - id: law_eu_ai_act
+    type: law
+    canonical_name: EU AI Act
+    external_id: Q106687570
+    aliases:
+      - EU AI Act
+      - European AI Act
+    ambiguous_aliases:
+      - AI Act
+
+  - id: law_chips_act
+    type: law
+    canonical_name: CHIPS and Science Act
+    external_id: Q113300779
+    aliases:
+      - CHIPS Act
+      - CHIPS and Science Act
+
+  - id: law_eo_14110
+    type: law
+    canonical_name: Executive Order 14110
+    external_id: Q123251500
+    aliases:
+      - Executive Order 14110
+      - EO 14110
+
+  - id: law_sb_1047
+    type: law
+    canonical_name: California SB 1047
+    external_id: Q129903860
+    aliases:
+      - SB 1047
+      - California SB 1047
+
+  # ---------------- BENCHMARKS ----------------
+  - id: bench_mmlu
+    type: benchmark
+    canonical_name: MMLU
+    external_id: Q120636390
+    aliases:
+      - MMLU
+      - MMLU-Pro
+
+  - id: bench_gpqa
+    type: benchmark
+    canonical_name: GPQA
+    external_id: Q126916058
+    aliases:
+      - GPQA
+      - GPQA Diamond
+
+  - id: bench_swe_bench
+    type: benchmark
+    canonical_name: SWE-bench
+    external_id: Q126916084
+    aliases:
+      - SWE-bench
+      - SWE-bench Verified
+
+  - id: bench_humaneval
+    type: benchmark
+    canonical_name: HumanEval
+    external_id: Q124653785
+    aliases:
+      - HumanEval
+
+  - id: bench_frontiermath
+    type: benchmark
+    canonical_name: FrontierMath
+    external_id: null
+    aliases:
+      - FrontierMath
+
+  - id: bench_arc_agi
+    type: benchmark
+    canonical_name: ARC-AGI
+    external_id: null
+    aliases:
+      - ARC-AGI
+      - ARC-AGI-2

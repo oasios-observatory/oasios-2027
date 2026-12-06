@@ -417,6 +417,23 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p_c_due.add_argument("--as-of", default=None, help="Optional ISO date YYYY-MM-DD.")
     p_c_due.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_c_score = claims_sub.add_parser(
+        "score", help="Score resolved claims against outcomes and baselines."
+    )
+    p_c_score.add_argument(
+        "--min-resolved",
+        type=int,
+        default=20,
+        help="Minimum resolved claims for reliability curve.",
+    )
+    p_c_score.add_argument(
+        "--num-bins", type=int, default=10, help="Number of calibration bins."
+    )
+    p_c_score.add_argument(
+        "--plot-out", default=None, help="Optional PNG path for calibration plot."
+    )
+    p_c_score.add_argument("--db-path", default=None, help="Path to SQLite database.")
     # snapshot
     p_snap = sub.add_parser(
         "snapshot", help="Create, list, verify, and export immutable corpus snapshots."
@@ -695,6 +712,398 @@ def _build_parser() -> argparse.ArgumentParser:
         "--include-non-discriminating", action="store_true", default=False
     )
     p_sp_align.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    # triggers
+    p_trig = sub.add_parser(
+        "triggers", help="Inspect, sync, accept, or dismiss human review triggers."
+    )
+    trig_sub = p_trig.add_subparsers(dest="triggers_command", required=True)
+
+    p_tr_list = trig_sub.add_parser("list", help="List review triggers.")
+    p_tr_list.add_argument(
+        "--status", default="open", choices=["open", "accepted", "dismissed", "all"]
+    )
+    p_tr_list.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_tr_show = trig_sub.add_parser("show", help="Show one review trigger.")
+    p_tr_show.add_argument("trigger_id", help="Trigger UUID.")
+    p_tr_show.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_tr_acc = trig_sub.add_parser(
+        "accept", help="Accept a review trigger with reviewer name and note."
+    )
+    p_tr_acc.add_argument("trigger_id", help="Trigger UUID.")
+    p_tr_acc.add_argument("--reviewer", required=True, help="Named human reviewer.")
+    p_tr_acc.add_argument("--note", required=True, help="Decision note.")
+    p_tr_acc.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_tr_dis = trig_sub.add_parser(
+        "dismiss", help="Dismiss a review trigger with reviewer name and note."
+    )
+    p_tr_dis.add_argument("trigger_id", help="Trigger UUID.")
+    p_tr_dis.add_argument("--reviewer", required=True, help="Named human reviewer.")
+    p_tr_dis.add_argument("--note", required=True, help="Decision note.")
+    p_tr_dis.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_tr_sync = trig_sub.add_parser(
+        "sync",
+        help="Create open triggers from eligible trends and signpost status changes.",
+    )
+    p_tr_sync.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    # refresh
+    p_ref = sub.add_parser(
+        "refresh",
+        help="Plan or execute a digest-pinned, snapshot-frozen scenario refresh.",
+    )
+    p_ref.add_argument(
+        "--snapshot",
+        dest="snapshot_id",
+        required=True,
+        help="Frozen corpus snapshot ID.",
+    )
+    p_ref.add_argument(
+        "--config",
+        dest="config_path",
+        default="config/refresh.yaml",
+        help="Refresh YAML config path.",
+    )
+    p_ref.add_argument(
+        "--execute",
+        action="store_true",
+        default=False,
+        help="Execute refresh (default is dry-run).",
+    )
+    p_ref.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=True,
+        help="Print planned work without writing (default).",
+    )
+    p_ref.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    # release-compare
+    p_rcmp = sub.add_parser("release-compare", help="Compare two scenario releases.")
+    p_rcmp.add_argument("prev_release_id", help="Previous release ID.")
+    p_rcmp.add_argument("curr_release_id", help="Current release ID.")
+    p_rcmp.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    # wildcards
+    p_wc = sub.add_parser(
+        "wildcards",
+        help="Run wild-card stress tests and inspect archetype robustness profiles.",
+    )
+    wc_sub = p_wc.add_subparsers(dest="wildcards_command", required=True)
+
+    p_wc_run = wc_sub.add_parser(
+        "run", help="Apply documented wild-card perturbations and record coherence."
+    )
+    p_wc_run.add_argument(
+        "--wildcards", default="config/wildcards.yaml", help="Wildcards YAML path."
+    )
+    p_wc_run.add_argument(
+        "--matrix",
+        default="config/consistency_matrix.yaml",
+        help="Consistency matrix YAML path.",
+    )
+    p_wc_run.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_wc_prof = wc_sub.add_parser(
+        "profile", help="Show latest archetype robustness profile."
+    )
+    p_wc_prof.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    # kg (Knowledge Graph)
+    p_kg = sub.add_parser(
+        "kg",
+        help="Extract and query Knowledge Graph entities, mentions, and provenance.",
+    )
+    kg_sub = p_kg.add_subparsers(dest="kg_command", required=True)
+
+    p_kg_ext = kg_sub.add_parser(
+        "extract", help="Extract entity mentions from signals (dry-run by default)."
+    )
+    p_kg_ext.add_argument(
+        "--db-path", default="data/oasios.db", help="Path to SQLite database."
+    )
+    p_kg_ext.add_argument(
+        "--apply",
+        action="store_true",
+        help="Create .bak-<timestamp> backup and persist extracted mentions.",
+    )
+    p_kg_ext.add_argument(
+        "--include-excluded",
+        action="store_true",
+        help="Include excluded signals.",
+    )
+
+    p_kg_sig = kg_sub.add_parser("signals", help="Find signals mentioning entity X.")
+    p_kg_sig.add_argument(
+        "--entity", required=True, help="Entity ID, canonical name, or alias."
+    )
+    p_kg_sig.add_argument(
+        "--include-pending",
+        action="store_true",
+        help="Include pending_review mentions.",
+    )
+    p_kg_sig.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_kg_scen = kg_sub.add_parser(
+        "scenarios", help="Find scenarios linked to signals about entity X."
+    )
+    p_kg_scen.add_argument(
+        "--entity", required=True, help="Entity ID, canonical name, or alias."
+    )
+    p_kg_scen.add_argument(
+        "--include-pending",
+        action="store_true",
+        help="Include pending_review mentions.",
+    )
+    p_kg_scen.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_kg_co = kg_sub.add_parser(
+        "co-mentions",
+        help="Find entities co-mentioned across independent sources (not corroboration).",
+    )
+    p_kg_co.add_argument(
+        "--min-sources",
+        type=int,
+        default=2,
+        help="Minimum independent sources (default: 2).",
+    )
+    p_kg_co.add_argument(
+        "--include-pending",
+        action="store_true",
+        help="Include pending_review mentions.",
+    )
+    p_kg_co.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_kg_pend = kg_sub.add_parser(
+        "pending", help="List entity mentions in pending_review state."
+    )
+    p_kg_pend.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_kg_prov = kg_sub.add_parser(
+        "provenance",
+        help="Trace provenance chain from a scenario to mentioned entities.",
+    )
+    p_kg_prov.add_argument("--scenario", required=True, help="Scenario ID.")
+    p_kg_prov.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    # backtest
+    p_bt = sub.add_parser(
+        "backtest",
+        help="Replay stored snapshots as of past dates and compare flagged trends/signposts.",
+    )
+    bt_sub = p_bt.add_subparsers(dest="backtest_command", required=True)
+
+    p_bt_run = bt_sub.add_parser(
+        "run",
+        help="Run backtest against config/backtest_plan.yaml (dry-run by default).",
+    )
+    p_bt_run.add_argument(
+        "--plan",
+        default="config/backtest_plan.yaml",
+        help="Path to backtest_plan.yaml.",
+    )
+    p_bt_run.add_argument("--snapshot-id", default=None, help="Optional snapshot ID.")
+    p_bt_run.add_argument(
+        "--apply",
+        action="store_true",
+        help="Create .bak-<timestamp> backup and persist backtest_runs.",
+    )
+    p_bt_run.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_bt_list = bt_sub.add_parser("list", help="List persisted backtest runs.")
+    p_bt_list.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_bt_show = bt_sub.add_parser("show", help="Show details of a backtest run.")
+    p_bt_show.add_argument("run_id", help="Backtest run ID.")
+    p_bt_show.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    # elicit (Expert Elicitation & Delphi)
+    p_el = sub.add_parser(
+        "elicit",
+        help="Manage anonymous expert elicitation panels, Delphi rounds, and aggregation.",
+    )
+    el_sub = p_el.add_subparsers(dest="elicit_command", required=True)
+
+    p_el_cp = el_sub.add_parser("create-panel", help="Create an elicitation panel.")
+    p_el_cp.add_argument("--name", required=True)
+    p_el_cp.add_argument("--description", default="")
+    p_el_cp.add_argument("--db-path", default=None)
+
+    p_el_am = el_sub.add_parser("add-member", help="Add a pseudonymous panel member.")
+    p_el_am.add_argument("--panel-id", required=True)
+    p_el_am.add_argument("--pseudo-id", required=True)
+    p_el_am.add_argument(
+        "--type", dest="member_type", required=True, choices=["human", "llm"]
+    )
+    p_el_am.add_argument("--model-family", default=None)
+    p_el_am.add_argument("--model-digest", default=None)
+    p_el_am.add_argument("--db-path", default=None)
+
+    p_el_sr = el_sub.add_parser("start-round", help="Start a new Delphi round.")
+    p_el_sr.add_argument("--panel-id", required=True)
+    p_el_sr.add_argument("--round-number", type=int, default=None)
+    p_el_sr.add_argument("--instructions", default="")
+    p_el_sr.add_argument("--db-path", default=None)
+
+    p_el_aq = el_sub.add_parser(
+        "add-question", help="Add a question linked to a claim or archetype."
+    )
+    p_el_aq.add_argument("--panel-id", required=True)
+    p_el_aq.add_argument("--text", required=True)
+    p_el_aq.add_argument("--claim-id", default=None)
+    p_el_aq.add_argument("--archetype-id", default=None)
+    p_el_aq.add_argument("--db-path", default=None)
+
+    p_el_sub = el_sub.add_parser("submit", help="Submit an append-only response.")
+    p_el_sub.add_argument("--round-id", required=True)
+    p_el_sub.add_argument("--question-id", required=True)
+    p_el_sub.add_argument("--member-id", required=True)
+    p_el_sub.add_argument("--probability", type=float, default=None)
+    p_el_sub.add_argument("--range-low", type=float, default=None)
+    p_el_sub.add_argument("--range-high", type=float, default=None)
+    p_el_sub.add_argument("--rationale", default="")
+    p_el_sub.add_argument("--db-path", default=None)
+
+    p_el_agg = el_sub.add_parser(
+        "aggregate", help="Aggregate anonymized responses for a round question."
+    )
+    p_el_agg.add_argument("--round-id", required=True)
+    p_el_agg.add_argument("--question-id", required=True)
+    p_el_agg.add_argument("--min-respondents", type=int, default=3)
+    p_el_agg.add_argument("--db-path", default=None)
+
+    p_el_exp = el_sub.add_parser(
+        "export", help="Export anonymized round results to JSON."
+    )
+    p_el_exp.add_argument("--panel-id", required=True)
+    p_el_exp.add_argument("--round-id", required=True)
+    p_el_exp.add_argument("--out", default=None)
+    p_el_exp.add_argument("--min-respondents", type=int, default=3)
+    p_el_exp.add_argument("--db-path", default=None)
+
+    # external-forecasts
+    p_ef = sub.add_parser(
+        "external-forecasts",
+        help="Ingest reviewed external probabilities, match to claims, and compare priors.",
+    )
+    ef_sub = p_ef.add_subparsers(dest="ef_command", required=True)
+
+    p_ef_ing = ef_sub.add_parser(
+        "ingest", help="Ingest an external forecast from a reviewed source."
+    )
+    p_ef_ing.add_argument("--source-id", required=True)
+    p_ef_ing.add_argument("--question", required=True)
+    p_ef_ing.add_argument("--probability", type=float, required=True)
+    p_ef_ing.add_argument("--as-of", required=True)
+    p_ef_ing.add_argument("--url", required=True)
+    p_ef_ing.add_argument("--licence-note", required=True)
+    p_ef_ing.add_argument("--archetype", default=None)
+    p_ef_ing.add_argument("--parameter-name", default=None)
+    p_ef_ing.add_argument("--db-path", default=None)
+
+    p_ef_list = ef_sub.add_parser("list", help="List ingested external forecasts.")
+    p_ef_list.add_argument("--source-id", default=None)
+    p_ef_list.add_argument("--db-path", default=None)
+
+    p_ef_match = ef_sub.add_parser(
+        "match", help="Manually link an external forecast to a claim."
+    )
+    p_ef_match.add_argument("--forecast-id", required=True)
+    p_ef_match.add_argument("--claim-id", required=True)
+    p_ef_match.add_argument(
+        "--quality", required=True, choices=["exact", "close", "partial"]
+    )
+    p_ef_match.add_argument("--matched-by", required=True)
+    p_ef_match.add_argument("--notes", default="")
+    p_ef_match.add_argument("--db-path", default=None)
+
+    p_ef_sug = ef_sub.add_parser(
+        "suggest", help="Suggest candidate claim matches for human review."
+    )
+    p_ef_sug.add_argument("--forecast-id", required=True)
+    p_ef_sug.add_argument("--db-path", default=None)
+
+    # simulate (Quantitative Backbone)
+    p_sim = sub.add_parser(
+        "simulate",
+        help="Run deterministic scenario trajectories, sensitivity analysis, and indicator comparisons.",
+    )
+    sim_sub = p_sim.add_subparsers(dest="simulate_command", required=True)
+
+    p_sim_run = sim_sub.add_parser(
+        "run", help="Run simulation model (dry-run by default)."
+    )
+    p_sim_run.add_argument(
+        "--model", default="system_dynamics", choices=["system_dynamics", "agent_race"]
+    )
+    p_sim_run.add_argument("--scenario-id", default=None)
+    p_sim_run.add_argument("--seed", type=int, default=42)
+    p_sim_run.add_argument(
+        "--calibrated", action="store_true", help="Explicitly mark run as calibrated."
+    )
+    p_sim_run.add_argument("--config", default="config/simulation_models.yaml")
+    p_sim_run.add_argument(
+        "--apply",
+        action="store_true",
+        help="Create .bak-<timestamp> backup and persist simulation_runs.",
+    )
+    p_sim_run.add_argument("--db-path", default=None)
+
+    p_sim_sens = sim_sub.add_parser(
+        "sensitivity", help="Run OAT and Morris sensitivity analysis."
+    )
+    p_sim_sens.add_argument(
+        "--model", default="system_dynamics", choices=["system_dynamics", "agent_race"]
+    )
+    p_sim_sens.add_argument("--trajectories", type=int, default=10)
+    p_sim_sens.add_argument("--seed", type=int, default=42)
+    p_sim_sens.add_argument("--config", default="config/simulation_models.yaml")
+
+    p_sim_list = sim_sub.add_parser("list", help="List persisted simulation runs.")
+    p_sim_list.add_argument("--scenario-id", default=None)
+    p_sim_list.add_argument("--db-path", default=None)
+
+    # api
+    p_api = sub.add_parser("api", help="Run the local read-only OASIOS REST API.")
+    api_sub = p_api.add_subparsers(dest="api_command", required=True)
+    p_api_serve = api_sub.add_parser(
+        "serve", help="Start local API server on 127.0.0.1."
+    )
+    p_api_serve.add_argument("--host", default="127.0.0.1")
+    p_api_serve.add_argument("--port", type=int, default=8000)
+    p_api_serve.add_argument("--db-path", default=None)
+
+    # export (Open Provenance Bundle)
+    p_exp = sub.add_parser(
+        "export",
+        help="Export or verify a reproducible PROV-JSON or RO-Crate release bundle.",
+    )
+    p_exp.add_argument(
+        "action",
+        nargs="?",
+        default=None,
+        choices=["verify"],
+        help="Optional 'verify' action.",
+    )
+    p_exp.add_argument(
+        "bundle",
+        nargs="?",
+        default=None,
+        help="Bundle directory path when running 'export verify BUNDLE'.",
+    )
+    p_exp.add_argument("--release", default=None, help="Release ID to export.")
+    p_exp.add_argument(
+        "--format",
+        dest="export_format",
+        default="prov",
+        choices=["prov", "rocrate"],
+        help="Bundle format (prov or rocrate).",
+    )
+    p_exp.add_argument("--out", default=None, help="Output bundle directory.")
+    p_exp.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
     return parser
 
@@ -1043,6 +1452,31 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     )
                 )
                 return 0
+            if args.claims_command == "score":
+                from forecasting.scoring import plot_calibration_curve, score_claims
+
+                from database.repositories.external_forecast_repository import (
+                    ExternalForecastRepository,
+                )
+
+                all_claims = ctx.claims.list_claims(status="all")
+                matched_ext = ExternalForecastRepository(
+                    ctx.database
+                ).get_matched_external_probabilities()
+                ext_probs = {k: float(v["probability"]) for k, v in matched_ext.items()}
+                scored = score_claims(
+                    all_claims,
+                    min_resolved_for_curve=int(args.min_resolved),
+                    num_bins=int(args.num_bins),
+                    external_probabilities=ext_probs or None,
+                )
+                if args.plot_out:
+                    plotted = plot_calibration_curve(
+                        scored["reliability"], args.plot_out
+                    )
+                    scored["plot_path"] = str(plotted) if plotted else None
+                print(json.dumps(scored, indent=2, default=str))
+                return 0
         finally:
             ctx.close()
     if args.command == "snapshot":
@@ -1354,6 +1788,535 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 )
                 print(json.dumps(summary, indent=2, default=str))
                 return 0
+        finally:
+            ctx.close()
+    if args.command == "triggers":
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            if args.triggers_command == "list":
+                rows = ctx.triggers.list_triggers(status=args.status)
+                print(
+                    json.dumps(
+                        {"count": len(rows), "triggers": rows}, indent=2, default=str
+                    )
+                )
+                return 0
+            if args.triggers_command == "show":
+                row = ctx.triggers.get_trigger(args.trigger_id)
+                if row is None:
+                    print(
+                        json.dumps({"error": f"Trigger not found: {args.trigger_id}"}),
+                        file=sys.stderr,
+                    )
+                    return 1
+                print(json.dumps(row, indent=2, default=str))
+                return 0
+            if args.triggers_command in ("accept", "dismiss"):
+                dec = "accepted" if args.triggers_command == "accept" else "dismissed"
+                row = ctx.triggers.decide_trigger(
+                    args.trigger_id,
+                    decision=dec,
+                    reviewer=args.reviewer,
+                    note=args.note,
+                )
+                print(json.dumps(row, indent=2, default=str))
+                return 0
+            if args.triggers_command == "sync":
+                res = ctx.triggers.sync_triggers_from_results()
+                print(json.dumps(res, indent=2))
+                return 0
+        finally:
+            ctx.close()
+
+    if args.command == "refresh":
+        from analysis.release_refresh import run_scheduled_refresh
+
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            res = run_scheduled_refresh(
+                ctx,
+                snapshot_id=args.snapshot_id,
+                config_path=args.config_path,
+                dry_run=not bool(args.execute),
+            )
+            print(json.dumps(res, indent=2, default=str))
+            return 0
+        finally:
+            ctx.close()
+
+    if args.command == "release-compare":
+        from analysis.release_refresh import compare_releases
+
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            res = compare_releases(ctx, args.prev_release_id, args.curr_release_id)
+            print(json.dumps(res, indent=2, default=str))
+            return 0
+        finally:
+            ctx.close()
+
+    if args.command == "wildcards":
+        from analysis.wildcard_stress import run_wildcard_stress_test
+        from interface.wildcards_view import load_wildcards_overview
+
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            if args.wildcards_command == "run":
+                res = run_wildcard_stress_test(
+                    ctx,
+                    wildcards_path=args.wildcards,
+                    matrix_path=args.matrix,
+                    persist=True,
+                )
+                print(
+                    json.dumps(
+                        {
+                            "run_id": res["run_id"],
+                            "matrix_version": res["matrix_version"],
+                            "n_scenarios": res["n_scenarios"],
+                            "n_wildcards": res["n_wildcards"],
+                            "n_runs": res["n_runs"],
+                            "robustness_profile": res["robustness_profile"],
+                        },
+                        indent=2,
+                    )
+                )
+                return 0
+            if args.wildcards_command == "profile":
+                ov = load_wildcards_overview(ctx)
+                print(json.dumps(ov, indent=2, default=str))
+                return 0
+        finally:
+            ctx.close()
+
+    if args.command == "kg":
+        from signal_intelligence.knowledge_graph import KnowledgeGraphService
+        from tools.extract_knowledge_graph import run_kg_extraction
+
+        if args.kg_command == "extract":
+            res = run_kg_extraction(
+                Path(args.db_path),
+                apply=bool(args.apply),
+                include_excluded=bool(args.include_excluded),
+            )
+            print(json.dumps(res, indent=2, default=str))
+            return 0
+
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            svc = KnowledgeGraphService(ctx.database)
+            if args.kg_command == "signals":
+                rows = svc.query_signals_for_entity(
+                    args.entity, include_pending=bool(args.include_pending)
+                )
+                print(json.dumps(rows, indent=2, default=str))
+                return 0
+            if args.kg_command == "scenarios":
+                rows = svc.query_scenarios_for_entity(
+                    args.entity, include_pending=bool(args.include_pending)
+                )
+                print(json.dumps(rows, indent=2, default=str))
+                return 0
+            if args.kg_command == "co-mentions":
+                rows = svc.query_co_mentioned_entities(
+                    min_independent_sources=int(args.min_sources),
+                    include_pending=bool(args.include_pending),
+                )
+                print(json.dumps(rows, indent=2, default=str))
+                return 0
+            if args.kg_command == "pending":
+                rows = svc.repository.list_mentions(resolution_status="pending_review")
+                print(json.dumps(rows, indent=2, default=str))
+                return 0
+            if args.kg_command == "provenance":
+                rows = svc.get_scenario_provenance(args.scenario)
+                print(json.dumps(rows, indent=2, default=str))
+                return 0
+        finally:
+            ctx.close()
+
+    if args.command == "backtest":
+        import shutil
+        from datetime import datetime, timezone
+        from analysis.backtesting import run_backtest
+        from database.repositories.backtest_repository import BacktestRepository
+
+        if args.backtest_command == "run" and args.apply and args.db_path:
+            db_file = Path(args.db_path)
+            if db_file.exists():
+                ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+                shutil.copy2(db_file, db_file.with_name(f"{db_file.name}.bak-{ts}"))
+
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            if args.backtest_command == "run":
+                res = run_backtest(
+                    ctx.database,
+                    plan_path=args.plan,
+                    snapshot_id=args.snapshot_id,
+                    persist=bool(args.apply),
+                )
+                print(json.dumps(res, indent=2, default=str))
+                return 0
+            bt_repo = BacktestRepository(ctx.database)
+            if args.backtest_command == "list":
+                print(json.dumps(bt_repo.list_backtest_runs(), indent=2, default=str))
+                return 0
+            if args.backtest_command == "show":
+                row = bt_repo.get_backtest_run(args.run_id)
+                print(json.dumps(row, indent=2, default=str))
+                return 0
+        finally:
+            ctx.close()
+
+    if args.command == "elicit":
+        from analysis.elicitation import aggregate_round_question, export_round_results
+        from database.repositories.elicitation_repository import ElicitationRepository
+
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            repo = ElicitationRepository(ctx.database)
+            if args.elicit_command == "create-panel":
+                print(
+                    json.dumps(
+                        repo.create_panel(name=args.name, description=args.description),
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0
+            if args.elicit_command == "add-member":
+                print(
+                    json.dumps(
+                        repo.add_member(
+                            panel_id=args.panel_id,
+                            pseudonymous_id=args.pseudo_id,
+                            member_type=args.member_type,
+                            model_family=args.model_family,
+                            model_digest=args.model_digest,
+                        ),
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0
+            if args.elicit_command == "start-round":
+                print(
+                    json.dumps(
+                        repo.start_round(
+                            panel_id=args.panel_id,
+                            round_number=args.round_number,
+                            instructions=args.instructions,
+                        ),
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0
+            if args.elicit_command == "add-question":
+                print(
+                    json.dumps(
+                        repo.add_question(
+                            panel_id=args.panel_id,
+                            question_text=args.text,
+                            claim_id=args.claim_id,
+                            archetype_id=args.archetype_id,
+                        ),
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0
+            if args.elicit_command == "submit":
+                print(
+                    json.dumps(
+                        repo.submit_response(
+                            round_id=args.round_id,
+                            question_id=args.question_id,
+                            member_id=args.member_id,
+                            probability=args.probability,
+                            range_low=args.range_low,
+                            range_high=args.range_high,
+                            rationale=args.rationale,
+                        ),
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0
+            if args.elicit_command == "aggregate":
+                print(
+                    json.dumps(
+                        aggregate_round_question(
+                            repo,
+                            round_id=args.round_id,
+                            question_id=args.question_id,
+                            min_respondents=int(args.min_respondents),
+                        ),
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0
+            if args.elicit_command == "export":
+                print(
+                    json.dumps(
+                        export_round_results(
+                            repo,
+                            panel_id=args.panel_id,
+                            round_id=args.round_id,
+                            output_path=args.out,
+                            min_respondents=int(args.min_respondents),
+                        ),
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0
+        finally:
+            ctx.close()
+
+    if args.command == "external-forecasts":
+        from database.repositories.external_forecast_repository import (
+            ExternalForecastRepository,
+        )
+        from forecasting.external_forecasts import suggest_claim_matches
+
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            ef_repo = ExternalForecastRepository(ctx.database)
+            if args.ef_command == "ingest":
+                row = ef_repo.ingest_external_forecast(
+                    source_id=args.source_id,
+                    question_text=args.question,
+                    probability=args.probability,
+                    as_of=args.as_of,
+                    url=args.url,
+                    licence_note=args.licence_note,
+                    archetype=args.archetype,
+                    parameter_name=args.parameter_name,
+                )
+                print(json.dumps(row, indent=2, default=str))
+                return 0
+            if args.ef_command == "list":
+                print(
+                    json.dumps(
+                        ef_repo.list_external_forecasts(source_id=args.source_id),
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0
+            if args.ef_command == "match":
+                row = ef_repo.link_to_claim(
+                    external_forecast_id=args.forecast_id,
+                    claim_id=args.claim_id,
+                    match_quality=args.quality,
+                    matched_by=args.matched_by,
+                    notes=args.notes,
+                )
+                print(json.dumps(row, indent=2, default=str))
+                return 0
+            if args.ef_command == "suggest":
+                all_ef = ef_repo.list_external_forecasts()
+                target = next((e for e in all_ef if e["id"] == args.forecast_id), None)
+                if target is None:
+                    print(
+                        json.dumps(
+                            {"error": f"Unknown forecast_id {args.forecast_id!r}"}
+                        )
+                    )
+                    return 1
+                claims = ctx.claims.list_claims(status="all")
+                print(
+                    json.dumps(
+                        suggest_claim_matches(target, claims), indent=2, default=str
+                    )
+                )
+                return 0
+        finally:
+            ctx.close()
+
+    if args.command == "simulate":
+        import shutil
+        from datetime import datetime, timezone
+        from database.repositories.indicator_repository import IndicatorRepository
+        from database.repositories.simulation_repository import SimulationRepository
+        from simulation import (
+            audit_hypothesis_links,
+            audit_parameter_provenance,
+            compare_trajectory_to_indicators,
+            compute_config_hash,
+            extract_default_params,
+            load_simulation_config,
+            map_scenario_params_to_model_inputs,
+            morris_sensitivity,
+            one_at_a_time_sensitivity,
+            run_agent_race,
+            run_system_dynamics,
+        )
+
+        if args.simulate_command == "sensitivity":
+            cfg = load_simulation_config(args.config)
+            m_cfg = cfg[args.model]
+            specs = m_cfg["parameters"]
+            base_p = extract_default_params(specs)
+            fn = (
+                run_system_dynamics
+                if args.model == "system_dynamics"
+                else run_agent_race
+            )
+            oat = one_at_a_time_sensitivity(fn, base_p, specs, seed=int(args.seed))
+            morris = morris_sensitivity(
+                fn,
+                base_p,
+                specs,
+                n_trajectories=int(args.trajectories),
+                seed=int(args.seed),
+            )
+            print(
+                json.dumps(
+                    {
+                        "model": args.model,
+                        "model_version": m_cfg["model_version"],
+                        "config_hash": compute_config_hash(cfg),
+                        "missing_source_notes": audit_parameter_provenance(specs),
+                        "one_at_a_time": oat,
+                        "morris": morris,
+                    },
+                    indent=2,
+                    default=str,
+                )
+            )
+            return 0
+
+        if args.simulate_command == "run" and args.apply and args.db_path:
+            db_file = Path(args.db_path)
+            if db_file.exists():
+                ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+                shutil.copy2(db_file, db_file.with_name(f"{db_file.name}.bak-{ts}"))
+
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            sim_repo = SimulationRepository(ctx.database)
+            if args.simulate_command == "list":
+                print(
+                    json.dumps(
+                        sim_repo.list_simulation_runs(scenario_id=args.scenario_id),
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0
+            if args.simulate_command == "run":
+                cfg = load_simulation_config(args.config)
+                cfg_hash = compute_config_hash(cfg)
+                m_cfg = cfg[args.model]
+                specs = m_cfg["parameters"]
+                params = extract_default_params(specs)
+                if args.scenario_id:
+                    scen = ctx.scenarios.get_by_id(args.scenario_id)
+                    if scen and scen.get("parameter_set_id"):
+                        pset = ctx.parameters.get_by_id(str(scen["parameter_set_id"]))
+                        if pset:
+                            sp_dict = pset.get("parameters") or json.loads(
+                                pset.get("parameters_json") or "{}"
+                            )
+                            params = map_scenario_params_to_model_inputs(
+                                sp_dict, params, model_name=args.model
+                            )
+
+                fn = (
+                    run_system_dynamics
+                    if args.model == "system_dynamics"
+                    else run_agent_race
+                )
+                traj = fn(
+                    params,
+                    seed=int(args.seed),
+                    model_version=str(m_cfg["model_version"]),
+                )
+                missing_notes = audit_parameter_provenance(specs)
+                links = sim_repo.get_simulation_parameter_links()
+                _, unlinked = audit_hypothesis_links(specs, links)
+                ind_comp = compare_trajectory_to_indicators(
+                    traj,
+                    IndicatorRepository(ctx.database),
+                    calibrated=bool(args.calibrated),
+                )
+                if args.apply:
+                    saved = sim_repo.save_simulation_run(
+                        scenario_id=args.scenario_id,
+                        model_name=args.model,
+                        model_version=str(m_cfg["model_version"]),
+                        config_hash=cfg_hash,
+                        random_seed=int(args.seed),
+                        parameters=params,
+                        trajectory=traj,
+                        calibrated=bool(args.calibrated),
+                        indicator_comparison=ind_comp,
+                        unlinked_parameters=unlinked,
+                        missing_source_notes=missing_notes,
+                    )
+                    print(json.dumps(saved, indent=2, default=str))
+                else:
+                    print(
+                        json.dumps(
+                            {
+                                "dry_run": True,
+                                "model_name": args.model,
+                                "model_version": m_cfg["model_version"],
+                                "config_hash": cfg_hash,
+                                "calibration_label": (
+                                    "calibrated" if args.calibrated else "uncalibrated"
+                                ),
+                                "missing_source_notes": missing_notes,
+                                "unlinked_parameters": unlinked,
+                                "indicator_comparison": ind_comp,
+                                "trajectory": traj,
+                            },
+                            indent=2,
+                            default=str,
+                        )
+                    )
+                return 0
+        finally:
+            ctx.close()
+
+    if args.command == "api":
+        from api.app import serve_api
+
+        if args.api_command == "serve":
+            serve_api(db_path=args.db_path, host=args.host, port=int(args.port))
+            return 0
+
+    if args.command == "export":
+        from analysis.provenance_export import (
+            export_release_bundle,
+            verify_bundle,
+        )
+
+        if args.action == "verify":
+            if not args.bundle:
+                print(json.dumps({"valid": False, "errors": ["Bundle path required."]}))
+                return 1
+            res = verify_bundle(args.bundle)
+            print(json.dumps(res, indent=2, default=str))
+            return 0 if res.get("valid") else 1
+
+        if not args.release:
+            print(json.dumps({"error": "--release ID is required for export."}))
+            return 1
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            res = export_release_bundle(
+                ctx.database,
+                release_id=args.release,
+                fmt=args.export_format,
+                output_dir=args.out,
+            )
+            print(json.dumps(res, indent=2, default=str))
+            return 0
         finally:
             ctx.close()
 

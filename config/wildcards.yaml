@@ -1,0 +1,41 @@
+# OASIOS Wild-Card Perturbation Library (TEMPLATE + 3 CLEARLY MARKED EXAMPLES)
+# Replace or extend these entries with human-authored perturbations.
+# Supported operations: set, shift, replace.
+
+status: "example_template_replace_with_human_perturbations"
+wildcards:
+  - id: "wc_ex_1_compute_cap_shock"
+    description: "Example 1: Sudden binding compute-cap enforcement shock."
+    rationale: "Example only: tests sensitivity of trajectories to abrupt regulatory caps."
+    author: "example_template"
+    changes:
+      - op: "set"
+        path: "governance_regime.regulatory_model"
+        value: "compute_cap_regime"
+      - op: "shift"
+        path: "governance_regime.enforcement_capacity"
+        delta: 0.25
+
+  - id: "wc_ex_2_discontinuous_soft_conflict"
+    description: "Example 2: Discontinuous capability jump paired with multi-decade soft takeoff."
+    rationale: "Example only: deliberately probes an inconsistent parameter pair in the example matrix."
+    author: "example_template"
+    changes:
+      - op: "set"
+        path: "ai_capability_progression.pace"
+        value: "discontinuous"
+      - op: "set"
+        path: "asi_emergence.takeoff_speed"
+        value: "soft_multi_decade"
+
+  - id: "wc_ex_3_open_weights_diffusion"
+    description: "Example 3: Rapid open-weights proliferation shock."
+    rationale: "Example only: tests robustness to sudden open-source capability diffusion."
+    author: "example_template"
+    changes:
+      - op: "replace"
+        path: "geopolitical_competition.espionage_and_proliferation"
+        value: "open_weights_diffusion"
+      - op: "shift"
+        path: "technological_concentration.open_source_viability"
+        delta: 0.20

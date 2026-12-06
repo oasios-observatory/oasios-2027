@@ -61,6 +61,8 @@ REPORT_SECTIONS: tuple[str, ...] = (
     "hypotheses",
     "trends",
     "signposts",
+    "releases",
+    "stress_test",
 )
 
 
@@ -1215,6 +1217,8 @@ def _build_claims_section(
     *,
     reviewed_only: bool = True,
 ) -> None:
+    from forecasting.scoring import plot_calibration_curve, score_claims
+
     counts = (
         ctx.claims.get_claim_counts()
         if hasattr(ctx, "claims") and ctx.claims is not None
@@ -1225,15 +1229,177 @@ def _build_claims_section(
         if hasattr(ctx, "claims") and ctx.claims is not None
         else []
     )
-    story.append(Paragraph("7. Short-Horizon Claim Registry", styles["SectionHeading"]))
+    ext_probs: dict[str, float] = {}
+    if hasattr(ctx, "database") and ctx.database is not None:
+        try:
+            from database.repositories.external_forecast_repository import (
+                ExternalForecastRepository,
+            )
+
+            matched = ExternalForecastRepository(
+                ctx.database
+            ).get_matched_external_probabilities()
+            ext_probs = {k: float(v["probability"]) for k, v in matched.items()}
+        except Exception:
+            ext_probs = {}
+    scored = score_claims(claims, external_probabilities=ext_probs or None)
+
+    story.append(Paragraph("7. Claims and Calibration", styles["SectionHeading"]))
     story.append(
         Paragraph(
             f"Tracks {counts['total']} pre-registered short-horizon claims "
             f"(open={counts['open']}, due={counts['due']}, resolved={counts['resolved']}). "
-            "No scores are computed in this section; content hashes allow independent verification.",
+            f"Probabilistic scored n={scored['n_resolved_probabilistic']}; "
+            f"hit-only n={scored['n_resolved_hit_only']}; "
+            f"excluded unresolved={scored['excluded_unresolved']}, "
+            f"excluded non-binary={scored['excluded_non_binary']}.",
             styles["Body"],
         )
     )
+    if scored.get("small_n_warning"):
+        story.append(
+            Paragraph(
+                f"<b>Warning:</b> {scored['small_n_warning']}",
+                styles["Body"],
+            )
+        )
+
+    overall = scored.get("overall") or {}
+    if overall.get("n", 0) > 0:
+        story.append(
+            Paragraph(
+                f"Overall (n={overall['n']}): Brier={overall['brier_score']:.4f}, "
+                f"Log={overall['log_score']:.4f}, Observed rate={overall['observed_rate']:.4f}. "
+                f"LLM-assessed n={scored['llm_assessed']['n']}; "
+                f"Human/External n={scored['human_and_external']['n']}.",
+                styles["Body"],
+            )
+        )
+        b_rows = [["Baseline", "Brier", "Log", "Brier Skill", "Log Skill"]]
+        for b_name, b_vals in (overall.get("baselines") or {}).items():
+            ss = (overall.get("skill_scores") or {}).get(b_name) or {}
+            b_rows.append(
+                [
+                    b_name,
+                    f"{b_vals['brier_score']:.4f}",
+                    f"{b_vals['log_score']:.4f}",
+                    (
+                        f"{ss['brier_skill']:.4f}"
+                        if ss.get("brier_skill") is not None
+                        else "n/a"
+                    ),
+                    (
+                        f"{ss['log_skill']:.4f}"
+                        if ss.get("log_skill") is not None
+                        else "n/a"
+                    ),
+                ]
+            )
+        story.append(
+            _styled_table(
+                b_rows,
+                col_widths=[
+                    1.6 * inch,
+                    1.0 * inch,
+                    1.0 * inch,
+                    1.35 * inch,
+                    1.35 * inch,
+                ],
+            )
+        )
+
+        # Slice summary (assessed_by, horizon, archetype) with n
+        s_rows = [["Slice", "Group", "n", "Brier", "Log"]]
+        for slice_name, groups in (scored.get("slices") or {}).items():
+            for grp, vals in groups.items():
+                s_rows.append(
+                    [
+                        slice_name,
+                        grp,
+                        str(vals["n"]),
+                        (
+                            f"{vals['brier_score']:.4f}"
+                            if vals.get("brier_score") is not None
+                            else "n/a"
+                        ),
+                        (
+                            f"{vals['log_score']:.4f}"
+                            if vals.get("log_score") is not None
+                            else "n/a"
+                        ),
+                    ]
+                )
+        if len(s_rows) > 1:
+            story.append(
+                _styled_table(
+                    s_rows,
+                    col_widths=[
+                        1.3 * inch,
+                        1.8 * inch,
+                        0.7 * inch,
+                        1.25 * inch,
+                        1.25 * inch,
+                    ],
+                )
+            )
+
+    rel = scored.get("reliability") or {}
+    if rel.get("status") != "ok":
+        story.append(
+            Paragraph(
+                f"Reliability curve: {rel.get('message', 'insufficient data')}",
+                styles["Body"],
+            )
+        )
+    else:
+        rel_rows = [["Bin", "n", "Mean Prob", "Observed", "95% Wilson CI"]]
+        for b in rel.get("bins") or []:
+            rel_rows.append(
+                [
+                    f"[{b['bin_low']:.1f}, {b['bin_high']:.1f})",
+                    str(b["count"]),
+                    f"{b['mean_predicted']:.3f}",
+                    f"{b['observed_frequency']:.3f}",
+                    f"[{b['ci_low']:.3f}, {b['ci_high']:.3f}]",
+                ]
+            )
+        story.append(
+            Paragraph(
+                f"Calibration intervals: {rel.get('uncertainty_label')}.",
+                styles["Body"],
+            )
+        )
+        story.append(
+            _styled_table(
+                rel_rows,
+                col_widths=[1.2 * inch, 0.6 * inch, 1.2 * inch, 1.2 * inch, 2.1 * inch],
+            )
+        )
+        plot_path = Path("reports") / "calibration_curve.png"
+        rendered = plot_calibration_curve(rel, plot_path)
+        if rendered is not None and rendered.exists():
+            story.append(Image(str(rendered), width=4.8 * inch, height=3.6 * inch))
+
+    hit_only = scored.get("hit_only") or {}
+    if hit_only.get("n", 0) > 0:
+        story.append(
+            Paragraph(
+                f"Non-probabilistic claims (hit/miss only, n={hit_only['n']}): "
+                f"hits={hit_only['hits']}, misses={hit_only['misses']}.",
+                styles["Body"],
+            )
+        )
+
+    histories = scored.get("correction_histories") or []
+    if histories:
+        story.append(
+            Paragraph(
+                f"Resolution corrections recorded for {len(histories)} claim(s) "
+                "(latest resolution used for scoring; prior rows retained).",
+                styles["Body"],
+            )
+        )
+
     if claims:
         rows = [["ID", "Title", "Threshold", "Due Date", "Status", "Hash (SHA-256)"]]
         for c in claims[:25]:
@@ -1803,7 +1969,165 @@ def _build_signposts_section(
         )
 
 
+def _build_releases_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
+    from interface.triggers_view import load_triggers_and_releases_overview
+
+    ov = load_triggers_and_releases_overview(ctx)
+    open_t = ov["open_triggers"]
+    comp = ov.get("latest_comparison")
+
+    story.append(
+        Paragraph("13. Review Triggers & Release Comparison", styles["SectionHeading"])
+    )
+    story.append(
+        Paragraph(
+            f"Open review triggers: {len(open_t)}. Recorded releases: {len(ov['releases'])}. "
+            "Review triggers never initiate scenario generation automatically.",
+            styles["Body"],
+        )
+    )
+    if open_t:
+        t_rows = [["Type", "Summary", "Interval", "Adequacy", "Status"]]
+        for t in open_t[:20]:
+            iv = (
+                f"[{t.get('interval_low')}, {t.get('interval_high')}]"
+                if t.get("interval_low") is not None
+                else "n/a"
+            )
+            t_rows.append(
+                [
+                    str(t.get("source_type") or ""),
+                    Paragraph(str(t.get("summary") or ""), styles["Cell"]),
+                    iv,
+                    str(t.get("adequacy_status") or "n/a"),
+                    str(t.get("status") or ""),
+                ]
+            )
+        story.append(
+            _styled_table(
+                t_rows,
+                col_widths=[
+                    0.65 * inch,
+                    2.75 * inch,
+                    1.1 * inch,
+                    0.95 * inch,
+                    0.85 * inch,
+                ],
+            )
+        )
+
+    if comp:
+        story.append(Spacer(1, 0.1 * inch))
+        story.append(
+            Paragraph(
+                "Release Comparison (Corpus vs. Generator Settings)",
+                styles["SubHeading"],
+            )
+        )
+        story.append(Paragraph(comp["attribution_warning"], styles["Body"]))
+        c_rows = [
+            ["Dimension", "Details"],
+            [
+                "Corpus Changes",
+                Paragraph(
+                    json.dumps(comp["corpus_changes"], default=str), styles["Cell"]
+                ),
+            ],
+            [
+                "Generator Settings Changes",
+                Paragraph(
+                    json.dumps(comp["generator_settings_changes"], default=str)
+                    or "none",
+                    styles["Cell"],
+                ),
+            ],
+            [
+                "Parameter Mean Deltas",
+                Paragraph(
+                    json.dumps(
+                        comp["output_changes"]["parameter_mean_deltas"], default=str
+                    ),
+                    styles["Cell"],
+                ),
+            ],
+            [
+                "Uncertainty (" + comp["uncertainty"]["label"] + ")",
+                Paragraph(json.dumps(comp["uncertainty"], default=str), styles["Cell"]),
+            ],
+        ]
+        story.append(_styled_table(c_rows, col_widths=[2.1 * inch, 4.2 * inch]))
+
+
+def _build_stress_test_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
+    from interface.wildcards_view import load_wildcards_overview
+
+    ov = load_wildcards_overview(ctx)
+    prof = ov["robustness_profile"]
+    runs = ov["runs"]
+
+    story.append(Paragraph("14. Stress Test of Assumptions", styles["SectionHeading"]))
+    story.append(
+        Paragraph(
+            f"Evaluates documented wild-card perturbations across existing archetypes (n={len(runs)} runs). "
+            "Reports coherence under the consistency matrix and parameter validator without generating narratives.",
+            styles["Body"],
+        )
+    )
+    if prof:
+        p_rows = [
+            [
+                "Archetype",
+                "Runs (n)",
+                "Coherent",
+                "Conditional",
+                "Incoherent",
+                "Coherent Share",
+            ]
+        ]
+        for r in prof:
+            p_rows.append(
+                [
+                    str(r["archetype_id"]),
+                    str(r["n_runs"]),
+                    str(r["coherent_count"]),
+                    str(r["conditional_count"]),
+                    str(r["incoherent_count"]),
+                    f"{r['coherent_share']:.1%}",
+                ]
+            )
+        story.append(
+            _styled_table(
+                p_rows,
+                col_widths=[
+                    1.5 * inch,
+                    0.8 * inch,
+                    0.9 * inch,
+                    0.95 * inch,
+                    0.95 * inch,
+                    1.2 * inch,
+                ],
+            )
+        )
+    else:
+        story.append(
+            Paragraph("No wild-card stress test runs recorded yet.", styles["Caption"])
+        )
+
+
 _SECTION_BUILDERS = {
+    "stress_test": _build_stress_test_section,
     "dashboard": _build_dashboard_section,
     "experiments": _build_experiments_section,
     "scenarios": _build_scenarios_section,
@@ -1815,6 +2139,7 @@ _SECTION_BUILDERS = {
     "hypotheses": _build_hypotheses_section,
     "trends": _build_trends_section,
     "signposts": _build_signposts_section,
+    "releases": _build_releases_section,
 }
 
 

@@ -1,0 +1,18 @@
+# OASIOS Scheduled Scenario Refresh Configuration
+# A pinned model_digest (not empty and not 'latest') is required before executing a refresh.
+
+cadence: "monthly"
+model_name: "Gemma3:4b"
+model_digest: ""
+prompt_version: "v1.0"
+influence_model_version: "influence-v1.0"
+consistency_matrix_version: null
+max_scenarios_per_release: 20
+max_scenarios_per_month: 40
+methods:
+  speculative:
+    count: 4
+    seeds: [2000, 2001, 2002, 2003]
+  evidence_based:
+    count: 4
+    seeds: [3000, 3001, 3002, 3003]

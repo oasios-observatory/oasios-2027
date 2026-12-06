@@ -22,6 +22,8 @@ from database.repositories.signal_repository import SignalRepository
 from database.repositories.indicator_repository import IndicatorRepository
 from database.repositories.hypothesis_repository import HypothesisRepository
 from database.repositories.trend_repository import TrendRepository
+from database.repositories.trigger_repository import TriggerRepository
+from database.repositories.wildcard_repository import WildcardRepository
 from database.repositories.signpost_repository import SignpostRepository
 from database.repositories.snapshot_repository import (
     SnapshotRepository,
@@ -52,6 +54,8 @@ class ServiceContext:
     hypotheses: Optional[HypothesisRepository] = None
     trends: Optional[TrendRepository] = None
     signposts: Optional[SignpostRepository] = None
+    triggers: Optional[TriggerRepository] = None
+    wildcards: Optional[WildcardRepository] = None
     active_snapshot: Optional[dict[str, Any]] = None
 
     def close(self) -> None:
@@ -96,6 +100,8 @@ def open_services(
     hypotheses = HypothesisRepository(database)
     trends = TrendRepository(database)
     signposts = SignpostRepository(database)
+    triggers = TriggerRepository(database)
+    wildcards = WildcardRepository(database)
     active_snapshot: Optional[dict[str, Any]] = None
     if snapshot_id is not None:
         payload = snapshots.load_snapshot_payload(snapshot_id)
@@ -149,6 +155,8 @@ def open_services(
         hypotheses=hypotheses,
         trends=trends,
         signposts=signposts,
+        triggers=triggers,
+        wildcards=wildcards,
         active_snapshot=active_snapshot,
         experiment_manager=experiment_manager,
         analysis_manager=analysis_manager,

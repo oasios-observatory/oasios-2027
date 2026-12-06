@@ -1,0 +1,57 @@
+"""Streamlit view for OASIOS Wild-Card Stress Testing & Archetype Robustness."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from analysis.wildcard_stress import compute_robustness_profile
+from interface import ServiceContext
+
+
+def load_wildcards_overview(ctx: ServiceContext) -> dict[str, Any]:
+    """Load latest wild-card stress-test runs and per-archetype robustness profile."""
+    if not hasattr(ctx, "wildcards") or ctx.wildcards is None:
+        return {"runs": [], "robustness_profile": []}
+    runs = ctx.wildcards.list_wildcard_runs(limit=500)
+    if not runs:
+        return {"runs": [], "robustness_profile": []}
+    latest_run_id = runs[0]["run_id"]
+    latest_runs = [r for r in runs if r["run_id"] == latest_run_id]
+    profile = compute_robustness_profile(latest_runs)
+    return {"run_id": latest_run_id, "runs": latest_runs, "robustness_profile": profile}
+
+
+def render(ctx: ServiceContext) -> None:
+    """Render the Stress Test of Assumptions page."""
+    import streamlit as st
+
+    st.header("Stress Test of Assumptions (Wild-Card Perturbations)")
+    st.caption(
+        "Applies documented perturbations to existing scenarios and checks coherence under the consistency matrix "
+        "and parameter validator. No narratives are generated and no perturbations are invented automatically."
+    )
+
+    ov = load_wildcards_overview(ctx)
+    if not ov["runs"]:
+        st.info(
+            "No wild-card stress tests recorded yet. Run `python main.py wildcards run`."
+        )
+        return
+
+    st.subheader("Archetype Robustness Profile")
+    st.dataframe(ov["robustness_profile"], width="stretch")
+
+    st.subheader("Perturbation Run Outcomes")
+    rows = [
+        {
+            "wildcard_id": r["wildcard_id"],
+            "archetype_id": r["archetype_id"],
+            "scenario_id": str(r.get("scenario_id") or "")[:8],
+            "coherence_status": r["coherence_status"],
+            "broken_pairs": "; ".join(
+                f"{b['pair']}: {b['reason']}" for b in (r.get("broken_pairs") or [])
+            ),
+        }
+        for r in ov["runs"]
+    ]
+    st.dataframe(rows, width="stretch")

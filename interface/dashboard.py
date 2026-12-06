@@ -23,10 +23,16 @@ from interface import (
     indicators_view,
     hypotheses_view,
     trends_view,
+    triggers_view,
+    wildcards_view,
     signposts_view,
     evolution_view,
     experiment_view,
     governance_view,
+    elicitation_view,
+    knowledge_graph_view,
+    backtesting_view,
+    simulation_view,
     open_services,
     scenario_view,
     signal_view,
@@ -175,7 +181,13 @@ def run_app(db_path: Optional[str] = None) -> None:
             "Consistency Matrix",
             "Trends",
             "Signposts",
+            "Review & Releases",
+            "Stress Test",
             "Source Governance",
+            "Elicitation",
+            "Knowledge Graph",
+            "Backtesting",
+            "Simulation",
         ],
         key="oasios_nav",
     )
@@ -206,8 +218,20 @@ def run_app(db_path: Optional[str] = None) -> None:
             trends_view.render(ctx)
         elif page == "Signposts":
             signposts_view.render(ctx)
+        elif page == "Review & Releases":
+            triggers_view.render(ctx)
+        elif page == "Stress Test":
+            wildcards_view.render(ctx)
         elif page == "Source Governance":
             governance_view.render(ctx)
+        elif page == "Elicitation":
+            elicitation_view.render(ctx)
+        elif page == "Knowledge Graph":
+            knowledge_graph_view.render(ctx)
+        elif page == "Backtesting":
+            backtesting_view.render(ctx)
+        elif page == "Simulation":
+            simulation_view.render(ctx)
         with st.sidebar.expander("PDF Report Export", expanded=False):
             import tempfile
 
