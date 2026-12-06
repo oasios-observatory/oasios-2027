@@ -122,3 +122,67 @@ def collect_indicators(
         "collected": collected,
         "blocked": blocked,
     }
+
+
+def backfill_indicator(
+    *,
+    indicator_repository: IndicatorRepository,
+    indicator_id: str,
+    registry: Optional[SourceRegistry] = None,
+    fetchers: Optional[dict[str, IndicatorFetcher]] = None,
+    snapshot_id: Optional[str] = None,
+) -> dict[str, Any]:
+    """Backfill historical observations for one reviewed indicator (sets backfilled=1)."""
+    ind = indicator_repository.get_indicator(indicator_id)
+    if ind is None:
+        raise ValueError(f"Unknown indicator: {indicator_id!r}")
+
+    reg = registry or SourceRegistry()
+    src = str(ind["source_id"]).strip().lower()
+    entry = reg.assert_allowed(
+        src, allow_conditional_if_reviewed=False, allow_unreviewed=False
+    )
+
+    active_fetchers = fetchers if fetchers is not None else DEFAULT_INDICATOR_FETCHERS
+    fetcher = active_fetchers.get(indicator_id)
+    if fetcher is None:
+        raise ValueError(
+            f"No indicator backfill connector implemented for '{indicator_id}'."
+        )
+
+    cache_key = f"indicator_backfill:{indicator_id}:{src}"
+    cached = GLOBAL_RESPONSE_CACHE.get(cache_key)
+    if isinstance(cached, list):
+        obs_batch = cached
+    else:
+        GLOBAL_RATE_LIMITER.wait(src, entry.rate_limit_seconds)
+        obs_batch = fetcher(ind, reg)
+        GLOBAL_RESPONSE_CACHE.set(cache_key, obs_batch)
+
+    appended = 0
+    dedup = 0
+    for obs in obs_batch:
+        res = indicator_repository.append_observation(
+            indicator_id=indicator_id,
+            observed_at=str(obs["observed_at"]),
+            period_start=str(obs["period_start"]),
+            period_end=str(obs["period_end"]),
+            value=float(obs["value"]),
+            source_url=str(obs["source_url"]),
+            snapshot_id=snapshot_id,
+            backfilled=1,
+            source_published_at=obs.get("source_published_at"),
+        )
+        if res.get("created"):
+            appended += 1
+        else:
+            dedup += 1
+
+    return {
+        "indicator_id": indicator_id,
+        "source_id": src,
+        "backfilled": True,
+        "fetched": len(obs_batch),
+        "appended": appended,
+        "deduplicated": dedup,
+    }

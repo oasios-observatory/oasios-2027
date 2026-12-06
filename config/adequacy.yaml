@@ -1,0 +1,17 @@
+# OASIOS World Indicator Adequacy Configuration
+# Every evaluation records the exact thresholds used.
+
+defaults:
+  min_observations: 20
+  min_history_days: 365
+  max_missing_rate: 0.25
+  max_revision_rate: 0.30
+  alpha: 0.05
+  target_power: 0.80
+  simulation_runs: 2000
+  seed: 42
+  method: "theil_sen_mann_kendall"
+  marginal_mdc_range_share: 0.50
+  marginal_margin_ratio: 0.10
+
+overrides: {}

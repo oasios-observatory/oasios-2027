@@ -736,6 +736,7 @@ class ExecutionManager:
         population_size: Optional[int] = None,
         generations: Optional[int] = None,
         evidence_options: Optional[dict[str, Any]] = None,
+        consistency_matrix: Optional[str] = None,
         genetic_pool: Optional[
             tuple[list[dict[str, Any]], list[float], dict[str, Any]]
         ] = None,
@@ -833,6 +834,7 @@ class ExecutionManager:
             ("min_relevance", min_relevance),
             ("max_signals", max_signals),
             ("evidence_weight", evidence_weight),
+            ("consistency_matrix", consistency_matrix),
         ):
             if v is not None:
                 merged_evidence_options[k] = v

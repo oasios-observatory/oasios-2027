@@ -30,15 +30,80 @@ class SpeculativeParameterGenerator(BaseParameterGenerator):
         """Sample a rounded floating-point value in [low, high]."""
         return round(rng.uniform(low, high), 3)
 
+    def build_generation_metadata(
+        self,
+        random_seed: Optional[int] = None,
+        extra: Optional[dict[str, Any]] = None,
+    ) -> dict[str, Any]:
+        merged = dict(extra) if extra else {}
+        if getattr(self, "_last_matrix_metadata", None):
+            merged.update(self._last_matrix_metadata)
+        return super().build_generation_metadata(
+            random_seed=random_seed,
+            extra=merged or None,
+        )
+
     def generate_parameters(
         self,
         random_seed: Optional[int] = None,
         enforce_coherence: Optional[bool] = None,
+        consistency_matrix: Optional[str] = None,
+        conditional_probability: Optional[float] = None,
+        max_matrix_attempts: int = 200,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """
         Sample a complete 10-dimension ASI trajectory parameter dictionary.
         """
+        if consistency_matrix is None:
+            self._last_matrix_metadata: dict[str, Any] = {}
+            return self._generate_unconstrained(
+                random_seed=random_seed,
+                enforce_coherence=enforce_coherence,
+            )
+
+        from pathlib import Path as _Path
+        from parameter_engine.consistency_matrix import (
+            ConsistencyMatrixError,
+            load_consistency_matrix,
+        )
+
+        cm_path = _Path(str(consistency_matrix))
+        if cm_path.exists():
+            matrix = load_consistency_matrix(cm_path)
+        else:
+            matrix = load_consistency_matrix(
+                _Path("config/consistency_matrix.yaml"),
+                expected_version=str(consistency_matrix),
+            )
+
+        cond_prob = (
+            matrix.conditional_probability
+            if conditional_probability is None
+            else float(conditional_probability)
+        )
+        self._last_matrix_metadata = {
+            "consistency_matrix_version": matrix.version,
+            "consistency_conditional_probability": cond_prob,
+        }
+        gate_rng = self._create_rng(random_seed)
+        base = 0 if random_seed is None else int(random_seed)
+        for attempt in range(max(1, int(max_matrix_attempts))):
+            cand = self._generate_unconstrained(
+                random_seed=None if random_seed is None else base + attempt * 1009,
+                enforce_coherence=enforce_coherence,
+            )
+            if matrix.allow_sample(cand, gate_rng, conditional_probability=cond_prob):
+                return cand
+        raise ConsistencyMatrixError(
+            f"Unable to draw a consistent sample under matrix {matrix.version!r} within {max_matrix_attempts} attempts."
+        )
+
+    def _generate_unconstrained(
+        self,
+        random_seed: Optional[int] = None,
+        enforce_coherence: Optional[bool] = None,
+    ) -> dict[str, Any]:
         rng = self._create_rng(random_seed)
 
         coherence = (

@@ -20,6 +20,7 @@ from database.repositories.parameter_repository import ParameterRepository
 from database.repositories.scenario_repository import ScenarioRepository
 from database.repositories.signal_repository import SignalRepository
 from database.repositories.indicator_repository import IndicatorRepository
+from database.repositories.hypothesis_repository import HypothesisRepository
 from database.repositories.snapshot_repository import (
     SnapshotRepository,
     SnapshotSignalRepository,
@@ -46,6 +47,7 @@ class ServiceContext:
     claims: Optional[ClaimRepository] = None
     snapshots: Optional[SnapshotRepository] = None
     indicators: Optional[IndicatorRepository] = None
+    hypotheses: Optional[HypothesisRepository] = None
     active_snapshot: Optional[dict[str, Any]] = None
 
     def close(self) -> None:
@@ -87,6 +89,7 @@ def open_services(
     claims = ClaimRepository(database)
     snapshots = SnapshotRepository(database)
     indicators = IndicatorRepository(database)
+    hypotheses = HypothesisRepository(database)
     active_snapshot: Optional[dict[str, Any]] = None
     if snapshot_id is not None:
         payload = snapshots.load_snapshot_payload(snapshot_id)
@@ -137,6 +140,7 @@ def open_services(
         claims=claims,
         snapshots=snapshots,
         indicators=indicators,
+        hypotheses=hypotheses,
         active_snapshot=active_snapshot,
         experiment_manager=experiment_manager,
         analysis_manager=analysis_manager,

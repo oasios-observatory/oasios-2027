@@ -49,3 +49,22 @@ An indicator may be collected **only** when its `source_id` is marked `reviewed:
    - **Definition:** Accelerator capacity (H100-equivalents) of newly announced AI compute clusters.
    - **Licence:** Epoch AI Compute Clusters dataset (CC-BY; `blocked_until_reviewed`).
    - **Limits & Revisions:** Announced capacity often differs from delivered/operational capacity and deployment timelines slip; restated as facility details become public.
+
+
+## Adequacy & Minimum Detectable Change (MDC)
+
+Before running trend detection on any world indicator, `analysis/adequacy.py` evaluates whether the available series in `indicator_observations` can support reliable trend inference.
+
+### How MDC Is Computed
+1. **Detrend & Resample:** Using distinct period observations (ordered by `fetched_at` so later revisions replace earlier values), the evaluator fits a Theil-Sen median slope and computes residual noise (`noise_level`).
+2. **Power Simulation:** With a fixed, recorded random seed (`mdc_seed`), it runs `mdc_runs` (default `2000`) bootstrap simulations of the residual noise plus candidate linear trends (`unit per year`) and applies the two-sided Mann-Kendall test at significance `mdc_alpha` (default `0.05`).
+3. **Smallest Detectable Slope:** Binary search finds the smallest linear trend (`mdc_value`) detected at `mdc_power` (default `0.80`). Backfilled rows (`backfilled=1`) are counted separately from real-time observations (`backfilled=0`). Seasonality is tested only when at least two full cycles are present; otherwise it is recorded as `not testable`.
+
+### Limits of MDC
+- Assumes the reference method (Theil-Sen slope with Mann-Kendall test) and roughly linear change over the observed horizon.
+- Does not account for structural breaks, regime shifts, or correlated autocorrelation beyond residual resampling.
+
+### Reading Adequacy Statuses
+- **`adequate`:** Meets all minimum observation, history-length, missing-rate, revision-rate, and MDC power thresholds.
+- **`marginal`:** Close to a threshold (within 10%) or the total MDC over the observed history exceeds 50% of the series' observed range—treat any trend signal with caution.
+- **`insufficient`:** Below minimum observations or history, above maximum missing or revision rates, or no MDC could be found within the simulation range.

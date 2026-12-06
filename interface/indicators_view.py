@@ -54,11 +54,48 @@ def render(ctx: ServiceContext) -> None:
             "observations_n": r["observation_count"],
             "freshness": r["freshness"],
             "status": r["status"],
+            "adequacy": (r.get("adequacy") or {}).get("adequacy_status")
+            or "not_evaluated",
             "blocked_reason": r.get("blocked_reason"),
         }
         for r in rows
     ]
     st.dataframe(table_rows, width="stretch")
+
+    st.subheader("Indicator Adequacy & Minimum Detectable Change (MDC)")
+    st.caption(
+        "Status guide: **adequate** = meets all sample, history, missingness, revision, and MDC power thresholds; "
+        "**marginal** = near a threshold or MDC is large relative to observed range; "
+        "**insufficient** = too few observations, too short a history, excessive missing/revision rate, or no MDC found."
+    )
+    adeq_rows = []
+    for r in rows:
+        ad = r.get("adequacy")
+        if ad:
+            adeq_rows.append(
+                {
+                    "indicator": r["id"],
+                    "n (rt/bf)": f"{ad.get('n_observations', 0)} ({ad.get('n_realtime', 0)}/{ad.get('n_backfilled', 0)})",
+                    "history_days": ad.get("history_days"),
+                    "missing_rate": ad.get("missing_rate"),
+                    "revision_rate": ad.get("revision_rate"),
+                    "noise": ad.get("noise_level"),
+                    "mdc": (
+                        f"{ad.get('mdc_value')} {ad.get('mdc_unit') or ''} {ad.get('mdc_per') or ''}".strip()
+                        if ad.get("mdc_value") is not None
+                        else "none"
+                    ),
+                    "status": ad.get("adequacy_status"),
+                    "reasons": "; ".join(ad.get("reasons") or []),
+                    "evaluated_at": str(ad.get("evaluated_at") or "")[:19],
+                }
+            )
+    if adeq_rows:
+        st.dataframe(adeq_rows, width="stretch")
+    else:
+        st.info(
+            "No adequacy evaluations recorded yet. Run `python main.py indicators adequacy --all`."
+        )
 
     for r in rows:
         series = r.get("series") or []

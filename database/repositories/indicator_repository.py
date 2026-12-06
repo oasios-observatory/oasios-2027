@@ -259,6 +259,8 @@ class IndicatorRepository:
         value: float,
         source_url: str,
         snapshot_id: Optional[str] = None,
+        backfilled: int = 0,
+        source_published_at: Optional[str] = None,
     ) -> dict[str, Any]:
         """Append a new observation; identical observations deduplicate, revisions append a new row."""
         c_hash = compute_observation_hash(
@@ -287,8 +289,9 @@ class IndicatorRepository:
                 """
                 INSERT INTO indicator_observations (
                     id, indicator_id, observed_at, period_start, period_end,
-                    value, source_url, snapshot_id, fetched_at, content_hash
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    value, source_url, snapshot_id, fetched_at, content_hash,
+                    backfilled, source_published_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     oid,
@@ -301,6 +304,8 @@ class IndicatorRepository:
                     snapshot_id,
                     _utc_now_iso(),
                     c_hash,
+                    1 if int(backfilled or 0) else 0,
+                    source_published_at,
                 ),
             )
         row = self.database.fetchone(
@@ -383,6 +388,7 @@ class IndicatorRepository:
                     "latest_value": latest["value"] if latest else None,
                     "latest_observed_at": latest["observed_at"] if latest else None,
                     "freshness": freshness,
+                    "adequacy": self.get_latest_adequacy(str(ind["id"])),
                     "series": [
                         {"observed_at": o["observed_at"], "value": o["value"]}
                         for o in obs
@@ -434,3 +440,89 @@ class IndicatorRepository:
             )
             alerts_created.append(alert)
         return alerts_created
+
+    def record_adequacy_evaluation(self, evaluation: dict[str, Any]) -> dict[str, Any]:
+        """Append an indicator adequacy evaluation row (append-only)."""
+        aid = str(uuid.uuid4())
+        reasons_json = json.dumps(
+            list(evaluation.get("reasons") or []), ensure_ascii=False
+        )
+        thresholds_json = json.dumps(
+            dict(evaluation.get("thresholds") or {}), sort_keys=True, ensure_ascii=False
+        )
+        with self.database.transaction():
+            self.database.execute(
+                """
+                INSERT INTO indicator_adequacy (
+                    id, indicator_id, evaluated_at, snapshot_id,
+                    n_observations, n_realtime, n_backfilled,
+                    history_start, history_days, expected_interval_days, median_interval_days,
+                    missing_rate, revision_rate,
+                    seasonality_period, seasonality_strength, seasonality_status,
+                    noise_level, mdc_value, mdc_unit, mdc_per,
+                    mdc_method, mdc_alpha, mdc_power, mdc_runs, mdc_seed,
+                    adequacy_status, reasons_json, thresholds_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    aid,
+                    str(evaluation["indicator_id"]),
+                    str(evaluation.get("evaluated_at") or _utc_now_iso()),
+                    evaluation.get("snapshot_id"),
+                    int(evaluation["n_observations"]),
+                    int(evaluation.get("n_realtime") or 0),
+                    int(evaluation.get("n_backfilled") or 0),
+                    evaluation.get("history_start"),
+                    int(evaluation.get("history_days") or 0),
+                    float(evaluation["expected_interval_days"]),
+                    evaluation.get("median_interval_days"),
+                    float(evaluation.get("missing_rate") or 0.0),
+                    float(evaluation.get("revision_rate") or 0.0),
+                    evaluation.get("seasonality_period"),
+                    evaluation.get("seasonality_strength"),
+                    str(evaluation.get("seasonality_status") or "not testable"),
+                    evaluation.get("noise_level"),
+                    evaluation.get("mdc_value"),
+                    evaluation.get("mdc_unit"),
+                    str(evaluation.get("mdc_per") or "per year"),
+                    str(evaluation["mdc_method"]),
+                    float(evaluation["mdc_alpha"]),
+                    float(evaluation["mdc_power"]),
+                    int(evaluation["mdc_runs"]),
+                    int(evaluation["mdc_seed"]),
+                    str(evaluation["adequacy_status"]),
+                    reasons_json,
+                    thresholds_json,
+                ),
+            )
+        row = self.database.fetchone(
+            "SELECT * FROM indicator_adequacy WHERE id = ?", (aid,)
+        )
+        return self._deserialize_adequacy(dict(row)) if row else {"id": aid}
+
+    @staticmethod
+    def _deserialize_adequacy(row: dict[str, Any]) -> dict[str, Any]:
+        d = dict(row)
+        d["reasons"] = json.loads(d.get("reasons_json") or "[]")
+        d["thresholds"] = json.loads(d.get("thresholds_json") or "{}")
+        return d
+
+    def get_adequacy_history(self, indicator_id: str) -> list[dict[str, Any]]:
+        try:
+            rows = self.database.fetchall(
+                "SELECT * FROM indicator_adequacy WHERE indicator_id = ? ORDER BY evaluated_at ASC, rowid ASC",
+                (indicator_id,),
+            )
+        except Exception:
+            return []
+        return [self._deserialize_adequacy(dict(r)) for r in rows]
+
+    def get_latest_adequacy(self, indicator_id: str) -> Optional[dict[str, Any]]:
+        try:
+            row = self.database.fetchone(
+                "SELECT * FROM indicator_adequacy WHERE indicator_id = ? ORDER BY evaluated_at DESC, rowid DESC LIMIT 1",
+                (indicator_id,),
+            )
+        except Exception:
+            return None
+        return self._deserialize_adequacy(dict(row)) if row is not None else None

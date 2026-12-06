@@ -19,7 +19,9 @@ from interface import (
     ServiceContext,
     analysis_view,
     claims_view,
+    consistency_view,
     indicators_view,
+    hypotheses_view,
     evolution_view,
     experiment_view,
     governance_view,
@@ -167,6 +169,8 @@ def run_app(db_path: Optional[str] = None) -> None:
             "Analysis",
             "Claims",
             "World Indicators",
+            "Hypotheses",
+            "Consistency Matrix",
             "Source Governance",
         ],
         key="oasios_nav",
@@ -190,6 +194,10 @@ def run_app(db_path: Optional[str] = None) -> None:
             claims_view.render(ctx)
         elif page == "World Indicators":
             indicators_view.render(ctx)
+        elif page == "Hypotheses":
+            hypotheses_view.render(ctx)
+        elif page == "Consistency Matrix":
+            consistency_view.render(ctx)
         elif page == "Source Governance":
             governance_view.render(ctx)
         with st.sidebar.expander("PDF Report Export", expanded=False):

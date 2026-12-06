@@ -41,5 +41,10 @@
             "model": "gpt-4o-mini",
             "api_key_env": "OPENAI_API_KEY"
         }
+    },
+    "consistency_matrix_fitness": {
+        "enabled": false,
+        "weight": 0.0,
+        "matrix_path": "config/consistency_matrix.yaml"
     }
 }

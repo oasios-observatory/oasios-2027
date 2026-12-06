@@ -58,6 +58,7 @@ REPORT_SECTIONS: tuple[str, ...] = (
     "analysis",
     "claims",
     "indicators",
+    "hypotheses",
 )
 
 
@@ -1152,6 +1153,58 @@ def _build_analysis_section(
     except Exception:
         pass
 
+    try:
+        from analysis.diversity import compare_matrix_before_and_after
+        from parameter_engine.consistency_matrix import load_consistency_matrix
+
+        matrix = load_consistency_matrix()
+        cov = matrix.compute_coverage(existing_scenarios=ctx.scenarios.get_all())
+        comp = compare_matrix_before_and_after(
+            list(range(1000, 1012)), n_bootstrap=50, seed=42
+        )
+        story.append(Spacer(1, 0.12 * inch))
+        story.append(
+            Paragraph(
+                "Tool Diagnostics: Morphological Consistency & Diversity Impact",
+                styles["SubHeading"],
+            )
+        )
+        story.append(
+            Paragraph(
+                f"Matrix v{cov['version']} excludes {cov['excluded_share']:.1%} of rated pairs "
+                f"({cov['inconsistent_pairs']}/{cov['total_pairs']}); "
+                f"{cov['existing_scenarios_inconsistent']}/{cov['existing_scenarios_checked']} existing scenarios are inconsistent. "
+                f"{comp['tradeoff_note']}",
+                styles["Body"],
+            )
+        )
+        d_rows = [
+            [
+                "Diversity Metric",
+                "Without Matrix (95% CI)",
+                "With Matrix (95% CI)",
+                "Delta",
+            ]
+        ]
+        for mk in ("mean_pairwise_gower", "pc_grid_occupied", "effective_archetypes"):
+            b_ci = comp["without_matrix"]["confidence_intervals"][mk]
+            a_ci = comp["with_matrix"]["confidence_intervals"][mk]
+            d_rows.append(
+                [
+                    mk,
+                    f"{b_ci['mean']:.3f} [{b_ci['ci_low']:.3f}, {b_ci['ci_high']:.3f}] (n={comp['without_matrix']['n']})",
+                    f"{a_ci['mean']:.3f} [{a_ci['ci_low']:.3f}, {a_ci['ci_high']:.3f}] (n={comp['with_matrix']['n']})",
+                    f"{comp['deltas'][mk]:+.3f}",
+                ]
+            )
+        story.append(
+            _styled_table(
+                d_rows, col_widths=[1.65 * inch, 1.9 * inch, 1.9 * inch, 0.85 * inch]
+            )
+        )
+    except Exception:
+        pass
+
 
 def _build_claims_section(
     ctx: ServiceContext,
@@ -1271,6 +1324,76 @@ def _build_indicators_section(
                 ],
             )
         )
+        adeq_rows = [
+            [
+                "Indicator",
+                "n (rt/bf)",
+                "Hist (d)",
+                "Miss/Rev",
+                "Noise",
+                "MDC",
+                "Status & Reasons",
+            ]
+        ]
+        has_adeq = False
+        for r in summary[:25]:
+            ad = r.get("adequacy")
+            if not ad:
+                continue
+            has_adeq = True
+            mdc_str = (
+                f"{ad.get('mdc_value')} {ad.get('mdc_unit') or ''} {ad.get('mdc_per') or ''}".strip()
+                if ad.get("mdc_value") is not None
+                else "none"
+            )
+            adeq_rows.append(
+                [
+                    Paragraph(str(r.get("id") or ""), styles["Cell"]),
+                    f"{ad.get('n_observations', 0)} ({ad.get('n_realtime', 0)}/{ad.get('n_backfilled', 0)})",
+                    str(ad.get("history_days") or 0),
+                    f"{ad.get('missing_rate', 0.0):.2f}/{ad.get('revision_rate', 0.0):.2f}",
+                    (
+                        f"{ad.get('noise_level', 0.0):.3g}"
+                        if ad.get("noise_level") is not None
+                        else "n/a"
+                    ),
+                    Paragraph(mdc_str, styles["Cell"]),
+                    Paragraph(
+                        f"{ad.get('adequacy_status')}: {'; '.join(ad.get('reasons') or [])} ({str(ad.get('evaluated_at') or '')[:10]})",
+                        styles["Cell"],
+                    ),
+                ]
+            )
+        if has_adeq:
+            story.append(Spacer(1, 0.1 * inch))
+            story.append(
+                Paragraph(
+                    "Indicator Adequacy & Minimum Detectable Change (MDC)",
+                    styles["SubHeading"],
+                )
+            )
+            story.append(
+                Paragraph(
+                    "Status definitions: adequate = satisfies all observation, history, missingness, revision, and MDC power thresholds; "
+                    "marginal = near a threshold or MDC is large relative to observed range; "
+                    "insufficient = below minimum observations/history, above missing/revision limits, or no MDC found.",
+                    styles["Caption"],
+                )
+            )
+            story.append(
+                _styled_table(
+                    adeq_rows,
+                    col_widths=[
+                        1.15 * inch,
+                        0.65 * inch,
+                        0.55 * inch,
+                        0.65 * inch,
+                        0.55 * inch,
+                        0.95 * inch,
+                        1.8 * inch,
+                    ],
+                )
+            )
 
         for r in summary:
             series = r.get("series") or []
@@ -1292,6 +1415,116 @@ def _build_indicators_section(
                 )
 
 
+def _build_hypotheses_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
+    from interface.hypotheses_view import load_hypotheses_overview
+
+    ov = load_hypotheses_overview(ctx)
+    hyps = ov["hypotheses"]
+    unrev = ov["unreviewed_deltas"]
+    unlinked_claims = ov["unlinked_claims"]
+
+    story.append(Paragraph("9. Causal Hypothesis Registry", styles["SectionHeading"]))
+    story.append(
+        Paragraph(
+            f"Tracks {len(hyps)} causal hypotheses, {len(unrev)} unreviewed influence-model deltas "
+            f"(assumption not yet reviewed), and {len(unlinked_claims)} unlinked claims. "
+            "All empirical test results represent association, not causation.",
+            styles["Body"],
+        )
+    )
+    if hyps:
+        rows = [
+            [
+                "Key (v)",
+                "Status",
+                "Author",
+                "Basis",
+                "Links",
+                "Latest Test (association, not causation)",
+            ]
+        ]
+        for h in hyps[:30]:
+            lt = h.get("latest_test")
+            test_str = f"{lt['result_label']} (lag={lt['lag']})" if lt else "not tested"
+            links_str = (
+                ", ".join(
+                    f"{lnk['linked_type']}:{lnk['linked_ref']}"
+                    for lnk in (h.get("links") or [])
+                )
+                or "none"
+            )
+            rows.append(
+                [
+                    Paragraph(
+                        f"{h['hypothesis_key']} (v{h['version']})", styles["Cell"]
+                    ),
+                    str(h.get("status") or ""),
+                    str(h.get("author") or ""),
+                    str(h.get("evidence_basis") or ""),
+                    Paragraph(links_str, styles["Cell"]),
+                    Paragraph(test_str, styles["Cell"]),
+                ]
+            )
+        story.append(
+            _styled_table(
+                rows,
+                col_widths=[
+                    1.4 * inch,
+                    0.7 * inch,
+                    0.9 * inch,
+                    0.85 * inch,
+                    1.35 * inch,
+                    1.1 * inch,
+                ],
+            )
+        )
+
+    if unrev:
+        story.append(Spacer(1, 0.1 * inch))
+        story.append(
+            Paragraph(
+                f"Influence Deltas Without Active Hypothesis: Assumption Not Yet Reviewed (n={len(unrev)})",
+                styles["SubHeading"],
+            )
+        )
+        u_rows = [["Linked Delta", "Title"]]
+        for d in unrev[:30]:
+            u_rows.append(
+                [
+                    Paragraph(str(d["linked_ref"]), styles["Cell"]),
+                    Paragraph(str(d["title"]), styles["Cell"]),
+                ]
+            )
+        story.append(_styled_table(u_rows, col_widths=[2.3 * inch, 4.0 * inch]))
+
+    if unlinked_claims:
+        story.append(Spacer(1, 0.1 * inch))
+        story.append(
+            Paragraph(
+                f"Claims Without Hypothesis Link (n={len(unlinked_claims)})",
+                styles["SubHeading"],
+            )
+        )
+        c_rows = [["Claim ID", "Title", "Resolution Date"]]
+        for c in unlinked_claims[:25]:
+            c_rows.append(
+                [
+                    str(c["id"])[:8],
+                    Paragraph(str(c["title"]), styles["Cell"]),
+                    str(c["resolution_date"]),
+                ]
+            )
+        story.append(
+            _styled_table(c_rows, col_widths=[0.9 * inch, 4.3 * inch, 1.1 * inch])
+        )
+
+
 _SECTION_BUILDERS = {
     "dashboard": _build_dashboard_section,
     "experiments": _build_experiments_section,
@@ -1301,6 +1534,7 @@ _SECTION_BUILDERS = {
     "analysis": _build_analysis_section,
     "claims": _build_claims_section,
     "indicators": _build_indicators_section,
+    "hypotheses": _build_hypotheses_section,
 }
 
 

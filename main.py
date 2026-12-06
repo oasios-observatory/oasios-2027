@@ -232,6 +232,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--generations", type=int, default=None, help="Genetic generations."
     )
     p_run.add_argument(
+        "--consistency-matrix",
+        default=None,
+        help="Optional consistency matrix version or YAML path (default off).",
+    )
+    p_run.add_argument(
         "--snapshot",
         dest="snapshot_id",
         default=None,
@@ -488,6 +493,138 @@ def _build_parser() -> argparse.ArgumentParser:
         "--as-of", default=None, help="Optional ISO date YYYY-MM-DD."
     )
     p_i_fresh.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    p_i_adeq = ind_sub.add_parser(
+        "adequacy", help="Evaluate statistical adequacy and MDC for world indicators."
+    )
+    p_i_adeq.add_argument("--indicator", default=None, help="Specific indicator ID.")
+    p_i_adeq.add_argument(
+        "--all",
+        action="store_true",
+        default=False,
+        help="Evaluate all indicators in registry.",
+    )
+    p_i_adeq.add_argument(
+        "--config-path",
+        default="config/adequacy.yaml",
+        help="Adequacy YAML config path.",
+    )
+    p_i_adeq.add_argument(
+        "--indicators-config",
+        default="config/indicators.yaml",
+        help="Indicators YAML config path.",
+    )
+    p_i_adeq.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_i_bf = ind_sub.add_parser(
+        "backfill", help="Backfill historical observations for a reviewed indicator."
+    )
+    p_i_bf.add_argument("--indicator", required=True, help="Indicator ID to backfill.")
+    p_i_bf.add_argument(
+        "--indicators-config",
+        default="config/indicators.yaml",
+        help="Indicators YAML config path.",
+    )
+    p_i_bf.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    # hypotheses
+    p_hyp = sub.add_parser(
+        "hypotheses",
+        help="Manage versioned causal hypotheses, links, and association tests.",
+    )
+    hyp_sub = p_hyp.add_subparsers(dest="hypotheses_command", required=True)
+
+    p_h_list = hyp_sub.add_parser("list", help="List causal hypotheses.")
+    p_h_list.add_argument(
+        "--status",
+        default="all",
+        choices=["all", "proposed", "active", "retired", "refuted"],
+        help="Filter status.",
+    )
+    p_h_list.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_h_show = hyp_sub.add_parser(
+        "show", help="Show hypothesis version history, links, and tests."
+    )
+    p_h_show.add_argument("key_or_id", help="Hypothesis key or UUID.")
+    p_h_show.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_h_add = hyp_sub.add_parser("add", help="Add a proposed causal hypothesis.")
+    p_h_add.add_argument("--key", required=True, help="Stable hypothesis_key.")
+    p_h_add.add_argument("--title", required=True, help="Hypothesis title.")
+    p_h_add.add_argument(
+        "--cause-type",
+        required=True,
+        choices=["indicator", "signal_category", "parameter", "event"],
+    )
+    p_h_add.add_argument("--cause-ref", required=True)
+    p_h_add.add_argument(
+        "--effect-type",
+        required=True,
+        choices=["indicator", "signal_category", "parameter", "event"],
+    )
+    p_h_add.add_argument("--effect-ref", required=True)
+    p_h_add.add_argument(
+        "--direction",
+        required=True,
+        choices=["increases", "decreases", "shifts", "unclear"],
+    )
+    p_h_add.add_argument(
+        "--evidence-basis",
+        required=True,
+        choices=["assumption", "literature", "empirical_association"],
+    )
+    p_h_add.add_argument("--author", required=True, help="Named human author.")
+    p_h_add.add_argument("--mechanism", default="", help="Mechanism explanation.")
+    p_h_add.add_argument("--rationale", default="", help="Rationale explanation.")
+    p_h_add.add_argument("--expected-lag-value", type=float, default=None)
+    p_h_add.add_argument("--expected-lag-unit", default=None)
+    p_h_add.add_argument("--source-citation", default=None)
+    p_h_add.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_h_act = hyp_sub.add_parser(
+        "activate",
+        help="Append an active version of a hypothesis (requires human author, mechanism, rationale).",
+    )
+    p_h_act.add_argument("key_or_id", help="Hypothesis key or UUID.")
+    p_h_act.add_argument("--author", required=True, help="Named human author.")
+    p_h_act.add_argument("--mechanism", default=None, help="Mechanism explanation.")
+    p_h_act.add_argument("--rationale", default=None, help="Rationale explanation.")
+    p_h_act.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_h_ret = hyp_sub.add_parser(
+        "retire", help="Append a retired version of a hypothesis."
+    )
+    p_h_ret.add_argument("key_or_id", help="Hypothesis key or UUID.")
+    p_h_ret.add_argument("--author", required=True, help="Named human author.")
+    p_h_ret.add_argument("--rationale", default=None, help="Retirement rationale.")
+    p_h_ret.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_h_link = hyp_sub.add_parser(
+        "link",
+        help="Link a hypothesis to a delta, signpost, claim, or simulation parameter.",
+    )
+    p_h_link.add_argument("key_or_id", help="Hypothesis key or UUID.")
+    p_h_link.add_argument(
+        "--linked-type",
+        required=True,
+        choices=["influence_delta", "signpost", "claim", "simulation_parameter"],
+    )
+    p_h_link.add_argument("--linked-ref", required=True)
+    p_h_link.add_argument("--note", default=None)
+    p_h_link.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    p_h_test = hyp_sub.add_parser(
+        "test",
+        help="Run adequacy-gated lagged Spearman association test on an indicator hypothesis.",
+    )
+    p_h_test.add_argument("key_or_id", help="Hypothesis key or UUID.")
+    p_h_test.add_argument(
+        "--lags", default="0,1,2,3", help="Comma-separated non-negative integer lags."
+    )
+    p_h_test.add_argument(
+        "--permutations", type=int, default=500, help="Permutation null iterations."
+    )
+    p_h_test.add_argument("--seed", type=int, default=42, help="Random seed.")
+    p_h_test.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
     return parser
 
@@ -579,6 +716,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         )
         try:
             report = ctx.analysis_manager.run_full_report()
+            try:
+                from analysis.diversity import compare_matrix_before_and_after
+                from parameter_engine.consistency_matrix import load_consistency_matrix
+
+                matrix = load_consistency_matrix()
+                report["matrix_coverage"] = matrix.compute_coverage(
+                    existing_scenarios=ctx.scenarios.get_all()
+                )
+                report["diversity_before_after"] = compare_matrix_before_and_after(
+                    list(range(1000, 1015)),
+                    n_bootstrap=60,
+                    seed=42,
+                )
+            except Exception as _exc:
+                report["diversity_before_after_error"] = str(_exc)
             snap_id = (
                 str(ctx.active_snapshot["id"])
                 if getattr(ctx, "active_snapshot", None)
@@ -924,6 +1076,140 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     )
                 )
                 return 0
+            if args.indicators_command == "adequacy":
+                from analysis.adequacy import (
+                    evaluate_all_indicators,
+                    evaluate_indicator_adequacy,
+                )
+
+                ctx.indicators.sync_from_config(args.indicators_config)
+                if args.indicator:
+                    res = evaluate_indicator_adequacy(
+                        ctx.indicators,
+                        args.indicator,
+                        config_path=args.config_path,
+                    )
+                    print(json.dumps(res, indent=2, default=str))
+                    return 0
+                if not args.all:
+                    parser.error("indicators adequacy requires --indicator ID or --all")
+                rows = evaluate_all_indicators(
+                    ctx.indicators, config_path=args.config_path
+                )
+                print(
+                    json.dumps(
+                        {"count": len(rows), "evaluations": rows}, indent=2, default=str
+                    )
+                )
+                return 0
+            if args.indicators_command == "backfill":
+                from signal_intelligence.indicator_collector import backfill_indicator
+
+                ctx.indicators.sync_from_config(args.indicators_config)
+                res = backfill_indicator(
+                    indicator_repository=ctx.indicators,
+                    indicator_id=args.indicator,
+                )
+                print(json.dumps(res, indent=2, default=str))
+                return 0
+        finally:
+            ctx.close()
+    if args.command == "hypotheses":
+        ctx = open_services(db_path=args.db_path, with_ollama=False)
+        try:
+            if args.hypotheses_command == "list":
+                rows = ctx.hypotheses.list_hypotheses(status=args.status)
+                print(
+                    json.dumps(
+                        {"count": len(rows), "hypotheses": rows}, indent=2, default=str
+                    )
+                )
+                return 0
+            if args.hypotheses_command == "show":
+                row = ctx.hypotheses.get_hypothesis(args.key_or_id)
+                if row is None:
+                    print(
+                        json.dumps(
+                            {"error": f"Hypothesis not found: {args.key_or_id}"}
+                        ),
+                        file=sys.stderr,
+                    )
+                    return 1
+                print(json.dumps(row, indent=2, default=str))
+                return 0
+            if args.hypotheses_command == "add":
+                row = ctx.hypotheses.create_hypothesis(
+                    hypothesis_key=args.key,
+                    title=args.title,
+                    cause_type=args.cause_type,
+                    cause_ref=args.cause_ref,
+                    effect_type=args.effect_type,
+                    effect_ref=args.effect_ref,
+                    direction=args.direction,
+                    evidence_basis=args.evidence_basis,
+                    author=args.author,
+                    status="proposed",
+                    mechanism=args.mechanism,
+                    rationale=args.rationale,
+                    expected_lag_value=args.expected_lag_value,
+                    expected_lag_unit=args.expected_lag_unit,
+                    source_citation=args.source_citation,
+                )
+                print(json.dumps(row, indent=2, default=str))
+                return 0
+            if args.hypotheses_command == "activate":
+                row = ctx.hypotheses.activate_hypothesis(
+                    args.key_or_id,
+                    author=args.author,
+                    mechanism=args.mechanism,
+                    rationale=args.rationale,
+                )
+                print(json.dumps(row, indent=2, default=str))
+                return 0
+            if args.hypotheses_command == "retire":
+                row = ctx.hypotheses.retire_hypothesis(
+                    args.key_or_id,
+                    author=args.author,
+                    rationale=args.rationale,
+                )
+                print(json.dumps(row, indent=2, default=str))
+                return 0
+            if args.hypotheses_command == "link":
+                latest = ctx.hypotheses.get_latest_version(args.key_or_id)
+                if latest is None:
+                    print(
+                        json.dumps(
+                            {"error": f"Hypothesis not found: {args.key_or_id}"}
+                        ),
+                        file=sys.stderr,
+                    )
+                    return 1
+                lnk = ctx.hypotheses.add_link(
+                    hypothesis_id=str(latest["id"]),
+                    linked_type=args.linked_type,
+                    linked_ref=args.linked_ref,
+                    note=args.note,
+                )
+                print(json.dumps(lnk, indent=2, default=str))
+                return 0
+            if args.hypotheses_command == "test":
+                from analysis.hypothesis_tests import run_hypothesis_association_test
+
+                lags = [int(x.strip()) for x in str(args.lags).split(",") if x.strip()]
+                results = run_hypothesis_association_test(
+                    ctx.hypotheses,
+                    ctx.indicators,
+                    args.key_or_id,
+                    lags=lags,
+                    n_permutations=args.permutations,
+                    seed=args.seed,
+                )
+                print(
+                    json.dumps(
+                        {"count": len(results), "tests": results}, indent=2, default=str
+                    )
+                )
+                return 0
         finally:
             ctx.close()
 
@@ -962,6 +1248,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 max_signals=args.max_signals,
                 population_size=args.population_size,
                 generations=args.generations,
+                consistency_matrix=args.consistency_matrix,
             )
             print(
                 json.dumps(

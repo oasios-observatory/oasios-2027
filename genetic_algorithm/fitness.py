@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional, Sequence
 
+
 _DEFAULT_NUMERIC_BOUNDS: dict[tuple[str, str], tuple[float, float]] = {
     ("ai_capability_progression", "recursive_self_improvement_rate"): (0.0, 1.0),
     ("ai_capability_progression", "horizon_years"): (1.0, 50.0),
@@ -58,6 +59,8 @@ class FitnessEvaluator:
         numeric_bounds: Optional[dict[tuple[str, str], tuple[float, float]]] = None,
         empty_regions: Optional[Sequence[dict[str, str]]] = None,
         exploration_weight: float = 0.0,
+        matrix_consistency_weight: float = 0.0,
+        consistency_matrix: Optional[Any] = None,
     ) -> None:
         self.weights = weights if weights is not None else FitnessWeights()
         self.numeric_bounds = (
@@ -67,6 +70,10 @@ class FitnessEvaluator:
         )
         self.empty_regions = list(empty_regions or [])
         self.exploration_weight = max(0.0, min(0.5, float(exploration_weight)))
+        self.matrix_consistency_weight = max(
+            0.0, min(0.5, float(matrix_consistency_weight))
+        )
+        self.consistency_matrix = consistency_matrix
 
     def _normalize_numeric(self, section: str, field_name: str, value: float) -> float:
         low, high = self.numeric_bounds.get((section, field_name), (0.0, 1.0))
@@ -257,7 +264,7 @@ class FitnessEvaluator:
             total = (
                 1.0 - self.exploration_weight
             ) * total + self.exploration_weight * bonus
-        return {
+        out = {
             "novelty": novelty,
             "diversity": diversity,
             "consistency": consistency,
@@ -265,6 +272,15 @@ class FitnessEvaluator:
             "strategic_significance": strategic,
             "fitness": round(min(1.0, max(0.0, total)), 6),
         }
+        if self.consistency_matrix is not None and self.matrix_consistency_weight > 0.0:
+            m_ev = self.consistency_matrix.evaluate_parameters(individual)
+            m_score = float(m_ev["score"])
+            blended = (
+                1.0 - self.matrix_consistency_weight
+            ) * total + self.matrix_consistency_weight * m_score
+            out["matrix_consistency_score"] = m_score
+            out["fitness"] = round(min(1.0, max(0.0, blended)), 6)
+        return out
 
     def evaluate_population(
         self,
