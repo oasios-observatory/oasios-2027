@@ -626,6 +626,40 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "network calls."
         ],
     },
+    "multi_asi": {
+        "purpose": "Explore Multi-ASI strata coverage, dry-run stratified sampling, parent "
+        "composition plans, and three-way method comparisons.",
+        "how_to_read": "Compare strata counts against minimum quotas and inspect "
+        "cell/method comparisons only when n >= 30 and controls match.",
+        "limits": "Exploratory Multi-ASI counts and archetype alignments are not "
+        "probabilities; parent composition here is dry-run only.",
+        "related_terms": [
+            "Indicator alignment",
+            "Well-formed",
+            "Snapshot",
+            "Influence model",
+        ],
+        "workflow": "Scenarios -> Multi-ASI (Strata & Composition Dry-Run) -> Simulation / "
+        "Analysis.",
+        "elements": [
+            "**Strata Quota Coverage Table**: Observed vs. minimum counts per "
+            "Multi-ASI stratum.",
+            "**Parent Composition (Dry-Run)**: Previews compatible parent groups "
+            "and composed profiles without writing to SQLite.",
+            "**Three-Way Comparison**: Compares `direct`, `perturbed`, and "
+            "`composed` cohorts when `n >= 30` and controls match.",
+        ],
+        "filters": [
+            "**Parent Arity / Max Groups / Seed**: Controls dry-run parent "
+            "composition and stratified sampling previews."
+        ],
+        "active_guidelines": [
+            "**Preview Stratified Plan / Preview Composition Plan "
+            "(Dry-Run)**: Read-only previews; writes require "
+            "human-approved `config/composition.yaml` and explicit "
+            "experiment execution."
+        ],
+    },
 }
 
 

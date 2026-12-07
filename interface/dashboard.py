@@ -29,6 +29,7 @@ from interface import (
     hypotheses_view,
     indicators_view,
     knowledge_graph_view,
+    multi_asi_view,
     open_services,
     scenario_view,
     setup_view,
@@ -206,6 +207,7 @@ def run_app(db_path: Optional[str] = None) -> None:
             "Knowledge Graph",
             "Backtesting",
             "Simulation",
+            "Multi-ASI",
             "Help & Docs",
         ],
         key="oasios_nav",
@@ -253,6 +255,8 @@ def run_app(db_path: Optional[str] = None) -> None:
             backtesting_view.render(ctx)
         elif page == "Simulation":
             simulation_view.render(ctx)
+        elif page == "Multi-ASI":
+            multi_asi_view.render(ctx)
         elif page == "Help & Docs":
             help_view.render(ctx)
         with st.sidebar.expander("PDF Report Export", expanded=False):

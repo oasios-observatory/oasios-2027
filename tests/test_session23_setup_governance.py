@@ -797,6 +797,7 @@ def test_views_contain_no_sql():
         ROOT / "interface" / "triggers_view.py",
         ROOT / "interface" / "dashboard.py",
         ROOT / "interface" / "safeguards.py",
+        ROOT / "interface" / "multi_asi_view.py",
     ]
     sql_markers = (
         "SELECT ",

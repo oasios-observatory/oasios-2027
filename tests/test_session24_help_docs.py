@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from interface import banners, docs_helper, help_view, open_services
+from interface import banners, docs_helper, help_view, multi_asi_view, open_services
 from interface.ui_guides import PAGE_GUIDES
 from tools.check_docs import run_docs_check
 
@@ -37,6 +37,7 @@ NAV_TO_GUIDE_KEY: dict[str, str] = {
     "Knowledge Graph": "knowledge_graph",
     "Backtesting": "backtesting",
     "Simulation": "simulation",
+    "Multi-ASI": "multi_asi",
     "Help & Docs": "help",
 }
 
@@ -276,3 +277,26 @@ def test_banners_appear_when_conditions_hold_and_not_otherwise():
         == banners.BANNER_ALIGNMENT_NOT_PROBABILITY
     )
     assert banners.evaluate_alignment_banner(False) is None
+
+
+def test_multi_asi_view_overview_and_smoke_render(tmp_path: Path, monkeypatch):
+    ctx = open_services(db_path=tmp_path / "masi.db", with_ollama=False)
+    try:
+        ov = multi_asi_view.load_multi_asi_overview(ctx)
+        assert "exploration" in ov
+        assert "three_way" in ov
+        assert ov["three_way"]["status"] == "blocked"
+
+        fake_st = MagicMock()
+        fake_st.columns.side_effect = lambda n: [MagicMock() for _ in range(n)]
+        fake_st.tabs.side_effect = lambda labels: [MagicMock() for _ in labels]
+        fake_st.selectbox.side_effect = lambda label, options, **kw: (
+            options[0] if options else None
+        )
+        fake_st.number_input.return_value = 4
+        fake_st.button.return_value = False
+        monkeypatch.setitem(sys.modules, "streamlit", fake_st)
+        multi_asi_view.render(ctx)
+        assert fake_st.header.called
+    finally:
+        ctx.close()
