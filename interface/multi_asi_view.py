@@ -181,10 +181,21 @@ def render(ctx: ServiceContext) -> None:
                     key="masi_comp_seed",
                 )
             )
+        comp_digest = st.text_input(
+            "Pinned model digest (required)",
+            value="",
+            placeholder="e.g., sha256:...",
+            help="Pinned Ollama model digest (cannot be empty or 'latest').",
+            key="masi_comp_digest",
+        )
         if st.button("Preview Composition Plan (Dry-Run)", key="masi_comp_btn"):
             try:
                 plan = plan_composition_dry_run(
-                    ctx.db_path, arity=arity, limit=limit, seed=comp_seed
+                    ctx.db_path,
+                    model_digest=comp_digest.strip() or None,
+                    arity=arity,
+                    limit=limit,
+                    seed=comp_seed,
                 )
                 st.json(plan)
             except Exception as exc:
