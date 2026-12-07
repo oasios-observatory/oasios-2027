@@ -80,15 +80,17 @@ def render(ctx: ServiceContext) -> None:
                     key="hyp_add_dir",
                 )
                 h_auth = st.text_input("Author", key="hyp_add_auth")
-            h_ev = st.text_input(
-                "Evidence basis", value="exploratory observation", key="hyp_add_ev"
+            h_ev = st.selectbox(
+                "Evidence basis",
+                ["empirical_association", "literature", "assumption"],
+                key="hyp_add_ev",
             )
             if st.button("Add Proposed Hypothesis", key="hyp_add_btn"):
                 if not h_key.strip() or not h_title.strip() or not h_auth.strip():
                     st.warning("Key, Title, and Author are required.")
                 else:
                     try:
-                        ctx.hypotheses.add_hypothesis(
+                        ctx.hypotheses.create_hypothesis(
                             hypothesis_key=h_key.strip(),
                             title=h_title.strip(),
                             cause_type=h_ctype,
@@ -96,7 +98,7 @@ def render(ctx: ServiceContext) -> None:
                             effect_type=h_etype,
                             effect_ref=h_eref.strip(),
                             direction=h_dir,
-                            evidence_basis=h_ev.strip(),
+                            evidence_basis=h_ev,
                             author=h_auth.strip(),
                         )
                         st.success("Added proposed hypothesis.")
@@ -115,25 +117,42 @@ def render(ctx: ServiceContext) -> None:
                     "Select hypothesis", list(h_map.keys()), key="hyp_act_sel"
                 )
                 h_rev = st.text_input("Human reviewer", key="hyp_act_rev")
+                h_mech = st.text_input(
+                    "Mechanism (required to activate)", key="hyp_act_mech"
+                )
+                h_rat = st.text_input(
+                    "Rationale (required to activate/retire)", key="hyp_act_rat"
+                )
                 ca, cr = st.columns(2)
                 with ca:
                     if st.button("Activate Hypothesis", key="hyp_act_btn"):
                         if not h_rev.strip():
                             st.warning("Human reviewer name is required.")
                         else:
-                            ctx.hypotheses.set_status(
-                                h_map[sel_h], "active", reviewer=h_rev.strip()
-                            )
-                            st.rerun()
+                            try:
+                                ctx.hypotheses.activate_hypothesis(
+                                    h_map[sel_h],
+                                    author=h_rev.strip(),
+                                    mechanism=h_mech.strip() or None,
+                                    rationale=h_rat.strip() or None,
+                                )
+                                st.rerun()
+                            except Exception as exc:
+                                st.error(str(exc))
                 with cr:
                     if st.button("Retire Hypothesis", key="hyp_ret_btn"):
                         if not h_rev.strip():
                             st.warning("Human reviewer name is required.")
                         else:
-                            ctx.hypotheses.set_status(
-                                h_map[sel_h], "retired", reviewer=h_rev.strip()
-                            )
-                            st.rerun()
+                            try:
+                                ctx.hypotheses.retire_hypothesis(
+                                    h_map[sel_h],
+                                    author=h_rev.strip(),
+                                    rationale=h_rat.strip() or "Retired via UI",
+                                )
+                                st.rerun()
+                            except Exception as exc:
+                                st.error(str(exc))
         with t_tst:
             if hyps:
                 h_tmap = {
