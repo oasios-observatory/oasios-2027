@@ -21,6 +21,7 @@ def load_scenarios_list(
     max_horizon: Optional[int] = None,
     min_signals: int = 0,
     seed_filter: Optional[int] = None,
+    multi_asi_filter: Optional[str] = None,
 ) -> list[dict[str, Any]]:
     """Load scenario summaries enriched with horizon, narrative depth, and signal counts."""
     if experiment_id and experiment_id != "all":
@@ -51,9 +52,25 @@ def load_scenarios_list(
 
         assembled = (sc.get("assembled_data") or {}).get("scenario") or {}
         structured = sc.get("structured_data") or {}
-        pset_params = (pset_cache.get(str(sc.get("parameter_set_id") or "")) or {}).get(
-            "parameters"
-        ) or {}
+        pset_row = pset_cache.get(str(sc.get("parameter_set_id") or "")) or {}
+        pset_params = pset_row.get("parameters") or {}
+        schema_ver = str(
+            sc.get("schema_version") or pset_row.get("schema_version") or "1.0"
+        )
+        m_block = (
+            pset_params.get("multi_asi")
+            if isinstance(pset_params, dict)
+            and isinstance(pset_params.get("multi_asi"), dict)
+            else {}
+        )
+        num_asis = m_block.get("number_of_asis") if isinstance(m_block, dict) else None
+        is_multi_asi = bool(
+            schema_ver == "2.0" or num_asis in ("one", "two_to_three", "many")
+        )
+        if multi_asi_filter == "multi_asi_only" and not is_multi_asi:
+            continue
+        if multi_asi_filter == "single_asi_only" and is_multi_asi:
+            continue
         horizon = assembled.get("target_horizon_years") or structured.get(
             "target_horizon_years"
         )
@@ -119,6 +136,9 @@ def load_scenarios_list(
                 "parameter_set_id": sc.get("parameter_set_id"),
                 "title": sc.get("title") or "(untitled)",
                 "generation_method": sc.get("generation_method") or "unknown",
+                "is_multi_asi": is_multi_asi,
+                "schema_version": schema_ver,
+                "number_of_asis": num_asis or "single",
                 "status": sc_status,
                 "validation_status": sc_status,
                 "random_seed": sc.get("random_seed"),
@@ -288,7 +308,7 @@ def render(ctx: ServiceContext) -> None:
     experiments = ctx.experiments.get_all()
     exp_options = ["all"] + [str(e["id"]) for e in experiments]
 
-    c1, c2, c3 = st.columns(3)
+    c1, c2, c3, c4 = st.columns(4)
     with c1:
         exp_filter = st.selectbox("Experiment", exp_options, key="sc_exp_filter")
     with c2:
@@ -302,6 +322,12 @@ def render(ctx: ServiceContext) -> None:
             "Validation status",
             ["all", "validated", "rejected", "draft", "archived"],
             key="sc_status_filter",
+        )
+    with c4:
+        multi_asi_filter = st.selectbox(
+            "Multi-ASI Scope",
+            ["all", "multi_asi_only", "single_asi_only"],
+            key="sc_multi_asi_filter",
         )
 
     with st.expander("More Search Parameters", expanded=False):
@@ -370,6 +396,7 @@ def render(ctx: ServiceContext) -> None:
         max_horizon=max_horizon if max_horizon < 50 else None,
         min_signals=min_signals,
         seed_filter=seed_filter,
+        multi_asi_filter=multi_asi_filter,
     )
 
     if not rows:

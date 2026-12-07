@@ -10,7 +10,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from interface import banners, docs_helper, help_view, multi_asi_view, open_services
+from interface import (
+    banners,
+    docs_helper,
+    help_view,
+    multi_asi_view,
+    open_services,
+    scenario_view,
+)
 from interface.ui_guides import PAGE_GUIDES
 from tools.check_docs import run_docs_check
 
@@ -298,5 +305,81 @@ def test_multi_asi_view_overview_and_smoke_render(tmp_path: Path, monkeypatch):
         monkeypatch.setitem(sys.modules, "streamlit", fake_st)
         multi_asi_view.render(ctx)
         assert fake_st.header.called
+    finally:
+        ctx.close()
+
+
+def test_scenario_view_multi_asi_filter_and_columns(tmp_path: Path):
+    from core.config_manager import ConfigManager
+    from parameter_engine.speculative_generator import SpeculativeParameterGenerator
+
+    ctx = open_services(db_path=tmp_path / "sc_masi.db", with_ollama=False)
+    try:
+        exp = ctx.experiment_manager.create_experiment(
+            name="MASI Filter Exp", generation_method="speculative", random_seed=10
+        )
+        gen = SpeculativeParameterGenerator(
+            config=ConfigManager(load_environment=False)
+        )
+        p_single = gen.generate_parameters(random_seed=10)
+        p_multi = dict(p_single)
+        p_multi["multi_asi"] = {
+            "number_of_asis": "two_to_three",
+            "coordination_regime": "competitive_arms_race",
+            "capability_distribution": "asymmetric_leader",
+            "governance_scope": "bilateral_treaty",
+        }
+        ps1 = ctx.parameters.create(
+            experiment_id=exp["id"],
+            generation_method="speculative",
+            parameters=p_single,
+            random_seed=10,
+        )
+        ps2 = ctx.parameters.create(
+            experiment_id=exp["id"],
+            generation_method="speculative",
+            parameters=p_multi,
+            random_seed=11,
+        )
+        ctx.scenarios.create(
+            experiment_id=exp["id"],
+            parameter_set_id=ps1["id"],
+            generation_method="speculative",
+            title="Single ASI Scenario",
+            summary="Summary 1",
+            narrative="Narrative 1",
+            assembled_data={"scenario": {"title": "Single ASI Scenario"}},
+            random_seed=10,
+        )
+        ctx.scenarios.create(
+            experiment_id=exp["id"],
+            parameter_set_id=ps2["id"],
+            generation_method="speculative",
+            title="Multi ASI Scenario",
+            summary="Summary 2",
+            narrative="Narrative 2",
+            assembled_data={"scenario": {"title": "Multi ASI Scenario"}},
+            schema_version="2.0",
+            random_seed=11,
+        )
+
+        all_rows = scenario_view.load_scenarios_list(ctx, multi_asi_filter="all")
+        assert len(all_rows) == 2
+        by_title = {r["title"]: r for r in all_rows}
+        assert by_title["Single ASI Scenario"]["is_multi_asi"] is False
+        assert by_title["Single ASI Scenario"]["number_of_asis"] == "single"
+        assert by_title["Multi ASI Scenario"]["is_multi_asi"] is True
+        assert by_title["Multi ASI Scenario"]["schema_version"] == "2.0"
+        assert by_title["Multi ASI Scenario"]["number_of_asis"] == "two_to_three"
+
+        only_m = scenario_view.load_scenarios_list(
+            ctx, multi_asi_filter="multi_asi_only"
+        )
+        assert [r["title"] for r in only_m] == ["Multi ASI Scenario"]
+
+        only_s = scenario_view.load_scenarios_list(
+            ctx, multi_asi_filter="single_asi_only"
+        )
+        assert [r["title"] for r in only_s] == ["Single ASI Scenario"]
     finally:
         ctx.close()
