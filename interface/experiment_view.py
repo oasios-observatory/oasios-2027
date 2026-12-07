@@ -125,18 +125,28 @@ def create_and_run_experiment(
     min_relevance: Optional[float] = None,
     max_signals: Optional[int] = None,
     classification: Optional[str] = None,
+    multi_asi: bool = False,
+    consistency_matrix: Optional[str] = None,
     require_ollama: bool = True,
 ) -> dict[str, Any]:
     """Create an experiment and execute it through ExecutionManager."""
     if require_ollama:
         _ensure_ollama_client(ctx, model=model, cold=cold)
 
+    eff_matrix = consistency_matrix or (
+        "config/consistency_matrix_v2.yaml" if multi_asi else None
+    )
     exp = ctx.experiment_manager.create_experiment(
         name=name,
         generation_method=generation_method,
         description=description,
         random_seed=random_seed,
-        configuration={"cold": cold, "ui": True},
+        configuration={
+            "cold": cold,
+            "ui": True,
+            "multi_asi": bool(multi_asi),
+            "consistency_matrix": eff_matrix,
+        },
     )
     executor = ExecutionManager(ctx.experiment_manager)
     result = executor.run_experiment(
@@ -149,6 +159,7 @@ def create_and_run_experiment(
         min_relevance=min_relevance,
         max_signals=max_signals,
         classification=classification,
+        consistency_matrix=eff_matrix,
     )
     return {
         "experiment_id": str(exp["id"]),
@@ -217,6 +228,12 @@ def render(ctx: ServiceContext) -> None:
             )
         with m2:
             cold = st.checkbox("Cold start (keep_alive=0)", value=True)
+            multi_asi_opt = st.checkbox(
+                "Multi-ASI (schema v2.0, consistency_matrix_v2)",
+                value=False,
+                help="Opt in to schema v2.0 Multi-ASI consistency matrix (config/consistency_matrix_v2.yaml).",
+                key="exp_new_multi_asi",
+            )
 
         description = st.text_area("Description (optional)", value="")
 
@@ -255,6 +272,7 @@ def render(ctx: ServiceContext) -> None:
                         description=description or None,
                         model=model_name.strip() or None,
                         cold=bool(cold),
+                        multi_asi=bool(multi_asi_opt),
                         population_size=pop_size,
                         generations=gens,
                         min_relevance=min_rel,
@@ -269,3 +287,142 @@ def render(ctx: ServiceContext) -> None:
                     )
                 except Exception as exc:
                     st.error(f"Execution failed: {exc}")
+
+    with st.expander(
+        "Ablations, Step 19 Confirmatory Runner & Model Check", expanded=False
+    ):
+        st.caption(
+            "Run a local Ollama model smoke test, a single cold-start signal ablation cell, "
+            "or a digest-pinned Step 19 confirmatory condition."
+        )
+        t_mod, t_abl, t_s19 = st.tabs(
+            ["Model Smoke Test", "Cold-Start Ablation", "Pinned Step 19"]
+        )
+        with t_mod:
+            chk_model = st.text_input(
+                "Model name to smoke-test",
+                value=str(ctx.config.get("ollama.model", "Gemma3:4b")),
+                key="exp_chk_model",
+            )
+            if st.button("Run Model Smoke Test", key="exp_chk_model_btn"):
+                from select_model import default_smoke_test
+
+                ok, msg = default_smoke_test(ctx.config, chk_model.strip())
+                if ok:
+                    st.success(msg)
+                else:
+                    st.error(msg)
+
+        with t_abl:
+            from interface.safeguards import (
+                assert_writable_db,
+                is_demo_db,
+                require_acting_person,
+                require_confirmation,
+            )
+
+            abl_actor = st.text_input(
+                "Acting person's name (required)", value="", key="exp_abl_actor"
+            )
+            abl_cls = st.text_input(
+                "Signal classification filter (optional)", value="", key="exp_abl_cls"
+            )
+            abl_rel = st.number_input(
+                "Min relevance",
+                min_value=0.0,
+                max_value=1.0,
+                value=0.0,
+                step=0.05,
+                key="exp_abl_rel",
+            )
+            abl_max = st.number_input(
+                "Max signals (0 = unlimited)",
+                min_value=0,
+                max_value=100,
+                value=0,
+                key="exp_abl_max",
+            )
+            abl_seed = st.number_input(
+                "Seed", min_value=0, max_value=100000, value=200, key="exp_abl_seed"
+            )
+            abl_cnt = st.number_input(
+                "Count", min_value=1, max_value=50, value=1, key="exp_abl_cnt"
+            )
+            abl_confirm = st.checkbox(
+                "Confirm: run cold-start ablation cell and persist to DB",
+                key="exp_abl_confirm",
+            )
+            if st.button(
+                "Run Ablation Cell (--cold)",
+                key="exp_abl_btn",
+                disabled=is_demo_db(ctx.db_path),
+            ):
+                try:
+                    from ablation_suite import AblationCell, run_cell
+
+                    assert_writable_db(ctx.db_path)
+                    require_acting_person(abl_actor, "running an ablation cell")
+                    require_confirmation(abl_confirm, "running an ablation cell")
+                    cell = AblationCell(
+                        name=f"ui_ablate_s{int(abl_seed)}",
+                        signal_classification=abl_cls.strip() or None,
+                        min_relevance=float(abl_rel) if float(abl_rel) > 0 else None,
+                        max_signals=int(abl_max) if int(abl_max) > 0 else None,
+                    )
+                    run_cell(
+                        cell,
+                        db_path=ctx.db_path,
+                        seed=int(abl_seed),
+                        count=int(abl_cnt),
+                    )
+                    st.success(f"Completed ablation cell '{cell.name}'.")
+                except Exception as exc:
+                    st.error(str(exc))
+
+        with t_s19:
+            s19_actor = st.text_input(
+                "Acting person's name (required unless dry-run)",
+                value="",
+                key="exp_s19_actor",
+            )
+            s19_cond = st.selectbox(
+                "Step 19 condition",
+                ["speculative", "evidence_based", "genetic"],
+                key="exp_s19_cond",
+            )
+            s19_model = st.text_input(
+                "Pinned model name",
+                value=str(ctx.config.get("ollama.model", "Gemma3:4b")),
+                key="exp_s19_model",
+            )
+            s19_dry = st.checkbox(
+                "Dry-run only (plan without running Ollama)",
+                value=True,
+                key="exp_s19_dry",
+            )
+            s19_confirm = st.checkbox(
+                "Confirm: execute pinned Step 19 condition", key="exp_s19_confirm"
+            )
+            if st.button(
+                "Run Step 19 Condition",
+                key="exp_s19_btn",
+                disabled=(not s19_dry and is_demo_db(ctx.db_path)),
+            ):
+                try:
+                    from tools.run_pinned_step19 import run_step19_condition
+
+                    if not s19_dry:
+                        assert_writable_db(ctx.db_path)
+                        require_acting_person(s19_actor, "running Step 19")
+                        require_confirmation(s19_confirm, "running Step 19")
+                    res = run_step19_condition(
+                        s19_cond,
+                        db_path=ctx.db_path,
+                        model_name=s19_model.strip() or "Gemma3:4b",
+                        cold=True,
+                        resume=True,
+                        dry_run=bool(s19_dry),
+                    )
+                    st.json(res)
+                except Exception as exc:
+                    st.error(str(exc))

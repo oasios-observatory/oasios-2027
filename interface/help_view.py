@@ -63,6 +63,9 @@ def render(ctx: ServiceContext) -> None:
     st.header("Help & Docs")
     render_security_banner(ctx)
     render_page_guide("help")
+    st.caption(
+        "Offline documentation viewer, local section search, glossary definitions, page guides, and version metadata."
+    )
 
     query = st.text_input(
         "Search documentation",

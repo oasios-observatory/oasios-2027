@@ -154,6 +154,24 @@ def render(ctx: ServiceContext) -> None:
             "No adequacy evaluations recorded yet. Run `python main.py indicators adequacy --all`."
         )
 
+    with st.expander("Backfill Indicator History", expanded=False):
+        ind_ids = [str(r["id"]) for r in rows]
+        sel_bf = st.selectbox("Indicator to backfill", ind_ids, key="ind_bf_sel")
+        if st.button("Backfill Indicator", key="ind_bf_btn", disabled=is_demo):
+            try:
+                from signal_intelligence.indicator_collector import backfill_indicator
+
+                assert_writable_db(ctx.db_path)
+                require_acting_person(ind_actor, "backfilling indicator")
+                require_confirmation(ind_confirm, "backfilling indicator")
+                bf_res = backfill_indicator(
+                    indicator_repository=ctx.indicators,
+                    indicator_id=sel_bf,
+                )
+                st.json(bf_res)
+            except Exception as exc:
+                st.error(str(exc))
+
     for r in rows:
         series = r.get("series") or []
         if series:

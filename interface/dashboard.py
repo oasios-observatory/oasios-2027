@@ -177,6 +177,57 @@ def render_overview(ctx: ServiceContext) -> None:
     else:
         st.success("No open collection alerts.")
 
+    with st.expander("Database Integrity Report & Cleanup", expanded=False):
+        from interface.safeguards import (
+            assert_writable_db,
+            is_demo_db,
+            require_acting_person,
+            require_confirmation,
+        )
+        from tools.integrity_report import (
+            collect_integrity_summary,
+            run_integrity_cleanup,
+        )
+
+        if st.button("Inspect Database Integrity", key="dash_int_btn"):
+            st.json(collect_integrity_summary(ctx.database))
+
+        int_actor = st.text_input(
+            "Acting person's name (required for cleanup)",
+            value="",
+            key="dash_int_actor",
+        )
+        int_cancel = st.checkbox(
+            "Cancel stale pending runs", value=False, key="dash_int_cancel"
+        )
+        int_apply = st.checkbox(
+            "Apply changes (unchecked = dry-run; creates .bak backup when applied)",
+            value=False,
+            key="dash_int_apply",
+        )
+        int_confirm = st.checkbox(
+            "Confirm: run integrity cleanup", key="dash_int_confirm"
+        )
+        if st.button(
+            "Run Integrity Cleanup",
+            key="dash_int_clean_btn",
+            disabled=(int_apply and is_demo_db(ctx.db_path)),
+        ):
+            try:
+                if int_apply:
+                    assert_writable_db(ctx.db_path)
+                    require_acting_person(int_actor, "running integrity cleanup")
+                    require_confirmation(int_confirm, "running integrity cleanup")
+                st.json(
+                    run_integrity_cleanup(
+                        ctx.db_path,
+                        cancel_pending=bool(int_cancel),
+                        apply=bool(int_apply),
+                    )
+                )
+            except Exception as exc:
+                st.error(str(exc))
+
 
 def run_app(db_path: Optional[str] = None) -> None:
     """Run the multi-view Streamlit application."""

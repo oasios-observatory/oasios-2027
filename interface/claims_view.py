@@ -611,3 +611,102 @@ def render(ctx: ServiceContext) -> None:
         st.dataframe(cal["external_forecasts"], width="stretch")
     else:
         st.info("No external probabilities ingested yet.")
+
+    with st.expander("Ingest External Probability or Approve Match", expanded=False):
+        from database.repositories.external_forecast_repository import (
+            ExternalForecastRepository,
+        )
+
+        ef_repo = ExternalForecastRepository(ctx.database)
+        t_efi, t_efm = st.tabs(
+            ["Ingest External Probability", "Approve Suggested Match"]
+        )
+        with t_efi:
+            ef_src = st.text_input(
+                "Reviewed source_id (e.g., metaculus)", value="", key="ef_ing_src"
+            )
+            ef_q = st.text_input("Question text", value="", key="ef_ing_q")
+            ef_p = st.text_input("Probability (0.0-1.0)", value="", key="ef_ing_p")
+            ef_asof = st.text_input(
+                "As-of date (YYYY-MM-DD)", value="", key="ef_ing_asof"
+            )
+            ef_url = st.text_input("Source URL", value="", key="ef_ing_url")
+            ef_lic = st.text_input("Licence note", value="", key="ef_ing_lic")
+            ef_actor = st.text_input(
+                "Acting person's name (required)", value="", key="ef_ing_actor"
+            )
+            ef_confirm = st.checkbox(
+                "Confirm: ingest external probability", key="ef_ing_confirm"
+            )
+            if st.button(
+                "Ingest External Probability", key="ef_ing_btn", disabled=is_demo
+            ):
+                try:
+                    assert_writable_db(ctx.db_path)
+                    require_acting_person(ef_actor, "ingesting an external probability")
+                    require_confirmation(
+                        ef_confirm, "ingesting an external probability"
+                    )
+                    row = ef_repo.ingest_external_forecast(
+                        source_id=ef_src.strip(),
+                        question_text=ef_q.strip(),
+                        probability=float(ef_p),
+                        as_of=ef_asof.strip(),
+                        url=ef_url.strip(),
+                        licence_note=ef_lic.strip(),
+                    )
+                    st.success(f"Ingested external probability {str(row['id'])[:8]}")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(str(exc))
+
+        with t_efm:
+            all_ef = ef_repo.list_external_forecasts()
+            all_cl = (
+                overview["open_claims"]
+                + overview["due_claims"]
+                + overview["resolved_claims"]
+            )
+            if all_ef and all_cl:
+                ef_opts = {
+                    f"{str(e['id'])[:8]} | {str(e['question_text'])[:50]}": str(e["id"])
+                    for e in all_ef
+                }
+                cl_opts = {
+                    f"{str(c['id'])[:8]} | {str(c['title'])[:50]}": str(c["id"])
+                    for c in all_cl
+                }
+                sel_ef = st.selectbox(
+                    "External probability", list(ef_opts.keys()), key="ef_m_ef"
+                )
+                sel_cl = st.selectbox("Claim", list(cl_opts.keys()), key="ef_m_cl")
+                m_qual = st.selectbox(
+                    "Match quality", ["exact", "close", "partial"], key="ef_m_qual"
+                )
+                m_actor = st.text_input(
+                    "Acting person's name (required)", value="", key="ef_m_actor"
+                )
+                m_confirm = st.checkbox(
+                    "Confirm: link external probability to claim", key="ef_m_confirm"
+                )
+                if st.button("Approve Match", key="ef_m_btn", disabled=is_demo):
+                    try:
+                        assert_writable_db(ctx.db_path)
+                        actor = require_acting_person(
+                            m_actor, "approving an external match"
+                        )
+                        require_confirmation(m_confirm, "approving an external match")
+                        ef_repo.link_to_claim(
+                            external_forecast_id=ef_opts[sel_ef],
+                            claim_id=cl_opts[sel_cl],
+                            match_quality=m_qual,
+                            matched_by=actor,
+                        )
+                        st.success("Match approved.")
+                        st.rerun()
+                    except Exception as exc:
+                        st.error(str(exc))
+            else:
+                st.info(
+                    "Requires at least one external probability and one claim to match."
+                )

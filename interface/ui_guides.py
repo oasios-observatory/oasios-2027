@@ -46,6 +46,8 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "**Tool Health (Weekly Coverage & Open Alerts)**: Operational "
             "scraper/collector diagnostics kept strictly separate from empirical "
             "World Indicators.",
+            "**Database Integrity Report & Cleanup**: Checks for stale "
+            "pending/running runs and orphaned records.",
         ],
         "filters": [
             "**Sidebar Navigation & Database/Model Controls**: Switch pages, inspect "
@@ -54,7 +56,11 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
         "active_guidelines": [
             "**Refresh Overview / Check Health**: Read-only diagnostics; "
             "Refresh reloads counts/telemetry and Check Health verifies "
-            "database counts and local Ollama connectivity."
+            "database counts and local Ollama connectivity.",
+            "**Inspect Database Integrity / Run Integrity Cleanup**: "
+            "Inspect is read-only; Cleanup defaults to dry-run and creates "
+            "a `.bak` backup before modifying SQLite when `Apply changes` "
+            "is checked (requires acting person and confirmation).",
         ],
         "how_to_read": "Compare tool-health coverage and open alerts separately from "
         "scenario counts.",
@@ -70,7 +76,9 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "**Experiments Table**: One row per experiment showing "
             "`generation_method` (`speculative`, `evidence_based`, `genetic`), "
             "`status`, `random_seed`, `parameter_sets`, `scenarios_total`, "
-            "`scenarios_validated`, and `scenarios_rejected`."
+            "`scenarios_validated`, and `scenarios_rejected`.",
+            "**Ablations, Step 19 Confirmatory Runner & Model Check**: Tabs for "
+            "`Model Smoke Test`, `Cold-Start Ablation`, and `Pinned Step 19`.",
         ],
         "filters": [
             "**Filter by method**: Narrows the table to a single generation "
@@ -85,7 +93,12 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "well-formed/rejected scenarios to SQLite. Keep `Cold start "
             "(keep_alive=0)` checked for reproducible CPU-only memory "
             "cleanup, and fix `Base random seed` when comparing "
-            "methods."
+            "methods.",
+            "**Run Model Smoke Test**: Verifies local Ollama model "
+            "availability without writing to SQLite.",
+            "**Run Ablation Cell (--cold) / Run Step 19 Condition**: "
+            "Step 19 defaults to dry-run; live writes require acting "
+            "person's name and confirmation (disabled on demo DB).",
         ],
         "how_to_read": "Compare generation_method, random_seed, and well-formed vs. "
         "rejected counts per experiment.",
@@ -224,7 +237,13 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
         "elements": [
             "**Governance Metrics & Source Registry Table**: Displays every "
             "configured source's `access_class`, `reviewed` status, `license`, "
-            "`metadata_allowed`, `full_text_allowed`, and `rate_limit_seconds`."
+            "`metadata_allowed`, `full_text_allowed`, and `rate_limit_seconds`.",
+            "**Registry Audit Panel (Read-Only)**: Lists reviewed sources with "
+            "missing `terms_url`, empty `notes`, or contradictory `OPEN` / "
+            "conditional-or-non-commercial licenses, with CSV export.",
+            "**Collection Control Panel**: Shows last run time and days since "
+            "last run per source (banner after >8 days) plus copyable `cron` and "
+            "Windows Task Scheduler commands.",
         ],
         "filters": [
             "**Select Source**: Chooses which source entry to inspect or sign off "
@@ -233,12 +252,16 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
         "active_guidelines": [
             "**Human Source Review -> Save Human Review**: Persists a "
             "signed review to `config/source_registry.json`, "
-            "`config/sources.yaml`, and SQLite. Requires a named "
-            "`Reviewer`, an `Access class`, and all three "
-            "ToS/scope/rate-limit checklist boxes checked.",
+            "`config/sources.yaml`, and SQLite. Requires acting reviewer "
+            "name, valid `http(s)` `terms_url`, `license`, "
+            "`rate_limit_seconds > 0`, `notes`, all three checklist "
+            "boxes, and confirmation.",
             "**Reset to Unreviewed**: Reverts the selected source to "
-            "unreviewed status, immediately blocking automated "
-            "collection from it.",
+            "unreviewed status (requires acting person and "
+            "confirmation).",
+            "**Run all reviewed now**: Executes collection strictly on "
+            "reviewed `OPEN` sources (no `allow_unreviewed` option; "
+            "requires acting person and confirmation).",
         ],
         "how_to_read": "Verify every reviewed source has a valid http(s) Terms URL, "
         "license, rate limit, and review note.",
@@ -288,16 +311,18 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "MDC power (`adequate`, `marginal`, `insufficient`).",
             "**Time-Series Line Charts**: Plotted automatically for indicators "
             "with recorded observations.",
+            "**Backfill Indicator History**: Backfills historical observations "
+            "from reviewed indicator sources.",
         ],
         "filters": [
             "All configured indicators are shown; indicators with unreviewed "
             "sources or `defined_by: pending` stay `blocked_until_reviewed`."
         ],
         "active_guidelines": [
-            "**Collect Active Indicators / Evaluate Adequacy & MDC**: "
-            "Collects observations only from active, reviewed sources "
-            "(never `blocked_until_reviewed`) and recomputes "
-            "adequacy/MDC metrics."
+            "**Collect Active Indicators / Evaluate Adequacy & MDC / "
+            "Backfill Indicator**: Operates only on active, reviewed "
+            "sources (never `blocked_until_reviewed`) and requires "
+            "acting person's name and confirmation."
         ],
         "how_to_read": "Check observation count, freshness, and adequacy status (adequate "
         "/ marginal / insufficient) plus MDC.",
@@ -403,6 +428,8 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "corpus diffs, generator settings diffs, and three-part uncertainty.",
             "**Unified Review Queue & Corpus Snapshots / Export**: Pending human "
             "reviews and immutable snapshot IDs.",
+            "**Snapshot Verify/Export, Bundle Verify & Release Refresh**: Integrity "
+            "verification, JSON/PROV/RO-Crate export, and scheduled refresh.",
         ],
         "filters": [
             "**Select Release / Comparison Selectors**: Choose which release or pair "
@@ -411,8 +438,11 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
         "active_guidelines": [
             "**Trigger, Snapshot & Export Actions**: Evaluate open review "
             "triggers, create a frozen corpus snapshot, or export a "
-            "verifiable PROV-JSON provenance bundle for the latest "
-            "release."
+            "PROV-JSON bundle (requires acting person and confirmation).",
+            "**Verify / Export Snapshot, Verify Bundle & Run Release "
+            "Refresh**: Verify snapshot/bundle checksums read-only; "
+            "Release Refresh defaults to dry-run and requires a frozen "
+            "snapshot plus confirmation when writing.",
         ],
         "how_to_read": "Inspect open review triggers, frozen corpus snapshots, and release "
         "diffs.",
@@ -520,13 +550,19 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "**External Probabilities & Assisted Match Review**: Matches against "
             "external forecasting platforms (Metaculus/Manifold) requiring human "
             "confirmation.",
+            "**CSV / YAML Batch Import**: Dry-run preview validates all structured "
+            "fields per row before committing.",
         ],
         "filters": ["Automatically separates due, open, and resolved claims."],
         "active_guidelines": [
-            "**Add or Resolve Claim (Interactive)**: Register new "
-            "short-horizon claims before outcomes are known, or append an "
-            "observed outcome (`occurred`, `did_not_occur`, `ambiguous`, "
-            "`unresolvable`) with evidence URL and recorder."
+            "**Register, Import, or Resolve Claim**: All structured fields "
+            "are required with no pre-filled defaults; CSV/YAML import "
+            "previews validation per row without writing in dry-run mode. "
+            "Claims and resolutions are immutable after saving.",
+            "**Ingest External Probability or Approve Match**: Ingests "
+            "external probabilities from reviewed sources or links a "
+            "suggested match to a claim (requires acting person and "
+            "confirmation).",
         ],
         "how_to_read": "Separate open, due, and resolved claims; compare calibration scores "
         "against baselines.",
@@ -648,6 +684,8 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "and composed profiles without writing to SQLite.",
             "**Three-Way Comparison**: Compares `direct`, `perturbed`, and "
             "`composed` cohorts when `n >= 30` and controls match.",
+            "**Narrative Audit**: Compares LLM narrative Multi-ASI classifications "
+            "against parameter labels and optional human label samples.",
         ],
         "filters": [
             "**Parent Arity / Max Groups / Seed**: Controls dry-run parent "
@@ -655,9 +693,10 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
         ],
         "active_guidelines": [
             "**Preview Stratified Plan / Preview Composition Plan "
-            "(Dry-Run)**: Read-only previews; writes require "
-            "human-approved `config/composition.yaml` and explicit "
-            "experiment execution."
+            "(Dry-Run)**: Read-only previews; Parent Composition requires "
+            "a pinned `model_digest` (cannot be empty or `'latest'`).",
+            "**Run Multi-ASI Narrative Audit / Evaluate Human Label "
+            "Sample**: Read-only diagnostic checks.",
         ],
     },
 }

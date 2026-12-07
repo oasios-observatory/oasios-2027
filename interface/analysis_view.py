@@ -464,7 +464,11 @@ def render(ctx: ServiceContext) -> None:
                 (
                     int(v.get("scenario_count") or v.get("count") or 0)
                     if isinstance(v, dict)
-                    else int(v)
+                    else (
+                        len(v)
+                        if isinstance(v, (list, tuple, set))
+                        else (int(v) if isinstance(v, (int, float)) else 0)
+                    )
                 )
                 for v in cohorts.values()
             ]
@@ -649,3 +653,25 @@ def render(ctx: ServiceContext) -> None:
         st.dataframe(claim_rep["claims"], width="stretch")
     except Exception as exc:
         st.info(f"Claim registry unavailable: {exc}")
+
+    with st.expander(
+        "Claim Registry Confirmatory Gate & Descriptive Stats", expanded=False
+    ):
+        from analysis.claim_registry import evaluate_claim_registry
+
+        gate = evaluate_claim_registry(db_path=ctx.db_path)
+        st.caption(
+            f"Evaluates epistemic claims against confirmatory thresholds (n >= 30 per condition, reviewed signals). "
+            f"Eligible: {sum(1 for c in gate.get('claims', []) if c.get('eligible_for_confirmatory'))}/{gate.get('total_claims', 0)}"
+        )
+        if gate.get("claims"):
+            st.dataframe(gate["claims"], width="stretch")
+        st.subheader("Descriptive Summary Stats")
+        st.json(
+            {
+                "total_record_count": diversity.get("total_record_count"),
+                "diversity": diversity,
+                "novelty": novelty,
+                "parameter_summary": report.get("parameter_summary"),
+            }
+        )

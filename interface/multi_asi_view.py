@@ -66,6 +66,10 @@ def render(ctx: ServiceContext) -> None:
     render_security_banner(ctx)
     render_page_guide("multi_asi")
     render_term_help("Indicator alignment")
+    st.caption(
+        "Explore Multi-ASI strata coverage, dry-run parent composition, three-way method comparisons, "
+        "actor-count sensitivity, and narrative audits."
+    )
 
     ov = load_multi_asi_overview(ctx)
     exp = ov["exploration"]
@@ -85,12 +89,13 @@ def render(ctx: ServiceContext) -> None:
     c3.metric("Consistency Matrix", str(exp.get("matrix_status") or "unknown"))
     c4.metric("Three-Way Status", str(three_way.get("status") or "blocked"))
 
-    t_exp, t_comp, t_three, t_sim = st.tabs(
+    t_exp, t_comp, t_three, t_sim, t_aud = st.tabs(
         [
             "Exploration & Strata",
             "Parent Composition (Dry-Run)",
             "Three-Way Comparison",
             "Actor Sensitivity & Alignment",
+            "Narrative Audit",
         ]
     )
 
@@ -230,3 +235,26 @@ def render(ctx: ServiceContext) -> None:
             st.dataframe(alignment["archetypes"], width="stretch")
         else:
             st.info("No active discriminating signpost alignment data.")
+
+    with t_aud:
+        st.subheader("Multi-ASI Narrative Audit")
+        from pathlib import Path as _Path
+
+        from tools.audit_multi_asi import run_multi_asi_audit
+        from tools.evaluate_multi_asi_audit import evaluate_multi_asi_labels
+
+        if st.button("Run Multi-ASI Narrative Audit", key="masi_audit_btn"):
+            try:
+                aud_res = run_multi_asi_audit(db_path=ctx.db_path)
+                st.json(aud_res)
+            except Exception as exc:
+                st.error(str(exc))
+
+        sample_csv = _Path("data/multi_asi_label_sample.csv")
+        if sample_csv.exists() and st.button(
+            "Evaluate Human Label Sample", key="masi_eval_lbl_btn"
+        ):
+            try:
+                st.json(evaluate_multi_asi_labels(sample_csv))
+            except Exception as exc:
+                st.error(str(exc))
