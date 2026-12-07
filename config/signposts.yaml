@@ -23,3 +23,25 @@ signposts:
     claim_id: ""
     defined_by: ""
     status: "example_only_draft"
+
+# Multi-ASI Archetype Signpost Templates (HUMAN AUTHORSHIP REQUIRED)
+# Reports describe "indicator alignment", never probability.
+# Every signpost requires an `active` hypothesis written by a human (Session 6).
+multi_asi_archetype_templates:
+  multi_asi_unified: "Unified | single_system | human_definition_pending"
+  multi_asi_multipolar_competitive: "Multiple independent systems | two_to_three | competitive | human_definition_pending"
+  multi_asi_many_mixed: "Multiple independent systems | many | mixed | human_definition_pending"
+
+multi_asi_signposts:
+  - signpost_key: "example_multi_asi_frontier_orgs"
+    archetype_id: "multi_asi_multipolar_competitive"
+    indicator_id: "organizations_near_frontier_count"
+    direction: "supports"
+    condition_type: "threshold"
+    threshold_operator: ">="
+    threshold_value: 3.0
+    rationale: "Example only: multiple organizations near the frontier aligns with multipolar competition."
+    hypothesis_id: ""
+    claim_id: ""
+    defined_by: "pending"
+    status: "example_only_draft"

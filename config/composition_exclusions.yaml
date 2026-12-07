@@ -1,0 +1,20 @@
+# OASIOS Multi-ASI Composition Exclusions (TEMPLATE — 2 CLEARLY MARKED EXAMPLES)
+# Replace or extend with human-authored exclusions for parent assumptions that conflict with multiple systems.
+
+status: "example_template_replace_with_human_exclusions"
+exclusions:
+  - id: "ex_example_1_single_asi"
+    description: "Example 1: Reject parent already fixed to number_of_asis=one."
+    author: "example_template"
+    status: "example_only"
+    path: "multi_asi.number_of_asis"
+    value: "one"
+    reason: "Example exclusion: parent explicitly assumes a single ASI system."
+
+  - id: "ex_example_2_monopoly_market"
+    description: "Example 2: Reject parent assuming a strict single-actor monopoly."
+    author: "example_template"
+    status: "example_only"
+    path: "technological_concentration.market_structure"
+    value: "monopoly"
+    reason: "Example exclusion: strict monopoly conflicts with multiple independent systems."

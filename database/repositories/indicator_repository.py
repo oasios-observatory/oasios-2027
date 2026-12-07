@@ -120,12 +120,19 @@ class IndicatorRepository:
                 reg.assert_allowed(
                     src_id, allow_conditional_if_reviewed=False, allow_unreviewed=False
                 )
-                status = str(item.get("status") or "active")
-                if status == "blocked_until_reviewed":
-                    status = "active"
-                blocked_reason = (
-                    item.get("blocked_reason") if status != "active" else None
-                )
+                if str(item.get("defined_by") or "").strip().lower() == "pending":
+                    status = "blocked_until_reviewed"
+                    item["active"] = False
+                    blocked_reason = item.get("blocked_reason") or (
+                        "Candidate indicator awaiting human completion (defined_by: pending)."
+                    )
+                else:
+                    status = str(item.get("status") or "active")
+                    if status == "blocked_until_reviewed":
+                        status = "active"
+                    blocked_reason = (
+                        item.get("blocked_reason") if status != "active" else None
+                    )
             except SourceAccessError as exc:
                 status = "blocked_until_reviewed"
                 blocked_reason = str(exc)

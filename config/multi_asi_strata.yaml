@@ -1,0 +1,34 @@
+# OASIOS Multi-ASI Stratified Sampling Quota Template
+# Ships as a template with one example stratum marked example: true.
+# Adjust strata and min_count before running opt-in --multi-asi generation.
+
+strata:
+  - id: example_multipolar_competitive
+    example: true
+    min_count: 2
+    values:
+      number_of_asis: two_to_three
+      capability_distribution: roughly_equal
+      inter_asi_alignment: partial
+      inter_asi_interaction: competitive
+      control_structure: independent
+
+  - id: single_system_baseline
+    example: false
+    min_count: 1
+    values:
+      number_of_asis: one
+      capability_distribution: not_applicable
+      inter_asi_alignment: not_applicable
+      inter_asi_interaction: not_applicable
+      control_structure: not_applicable
+
+  - id: many_mixed_ecosystem
+    example: false
+    min_count: 1
+    values:
+      number_of_asis: many
+      capability_distribution: power_law
+      inter_asi_alignment: misaligned
+      inter_asi_interaction: mixed
+      control_structure: independent

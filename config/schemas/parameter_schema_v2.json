@@ -1,0 +1,400 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://oasios.local/schemas/parameter_schema_v2.json",
+  "title": "OASIOS ASI Trajectory Parameter Configuration v2.0",
+  "description": "Extends v1.0 with an optional multi_asi parameter block.",
+  "schema_version": "2.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ai_capability_progression",
+    "technological_development",
+    "ai_architecture",
+    "economic_transformation",
+    "governance_regime",
+    "alignment_and_control",
+    "geopolitical_competition",
+    "human_ai_relationship",
+    "technological_concentration",
+    "asi_emergence"
+  ],
+  "properties": {
+    "ai_capability_progression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pace",
+        "recursive_self_improvement_rate",
+        "horizon_years"
+      ],
+      "properties": {
+        "pace": {
+          "type": "string",
+          "enum": [
+            "gradual",
+            "steady",
+            "rapid",
+            "discontinuous"
+          ]
+        },
+        "recursive_self_improvement_rate": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "horizon_years": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      }
+    },
+    "technological_development": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compute_scaling",
+        "algorithmic_efficiency_gain",
+        "hardware_bottleneck"
+      ],
+      "properties": {
+        "compute_scaling": {
+          "type": "string",
+          "enum": [
+            "plateauing",
+            "linear",
+            "exponential",
+            "paradigm_shift"
+          ]
+        },
+        "algorithmic_efficiency_gain": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "hardware_bottleneck": {
+          "type": "string",
+          "enum": [
+            "none",
+            "energy",
+            "semiconductor_supply",
+            "memory_bandwidth"
+          ]
+        }
+      }
+    },
+    "ai_architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "paradigm",
+        "agentic_autonomy",
+        "interpretability_level"
+      ],
+      "properties": {
+        "paradigm": {
+          "type": "string",
+          "enum": [
+            "scaled_transformers",
+            "neuro_symbolic",
+            "world_model_agents",
+            "hybrid_collective",
+            "novel_non_transformer"
+          ]
+        },
+        "agentic_autonomy": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "interpretability_level": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        }
+      }
+    },
+    "economic_transformation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "automation_displacement",
+        "productivity_multiplier",
+        "distribution_model"
+      ],
+      "properties": {
+        "automation_displacement": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "productivity_multiplier": {
+          "type": "number",
+          "minimum": 1.0,
+          "maximum": 20.0
+        },
+        "distribution_model": {
+          "type": "string",
+          "enum": [
+            "market_concentrated",
+            "universal_basic_income",
+            "public_compute_dividends",
+            "post_scarcity_commons"
+          ]
+        }
+      }
+    },
+    "governance_regime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "regulatory_model",
+        "enforcement_capacity",
+        "international_coordination"
+      ],
+      "properties": {
+        "regulatory_model": {
+          "type": "string",
+          "enum": [
+            "laissez_faire",
+            "industry_self_regulation",
+            "national_licensing",
+            "international_treaty",
+            "compute_cap_regime"
+          ]
+        },
+        "enforcement_capacity": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "international_coordination": {
+          "type": "string",
+          "enum": [
+            "fragmented",
+            "bilateral",
+            "multilateral_partial",
+            "global_consensus"
+          ]
+        }
+      }
+    },
+    "alignment_and_control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alignment_maturity",
+        "corrigibility",
+        "deception_risk"
+      ],
+      "properties": {
+        "alignment_maturity": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "corrigibility": {
+          "type": "string",
+          "enum": [
+            "verified_corrigible",
+            "conditionally_stable",
+            "fragile",
+            "unaligned"
+          ]
+        },
+        "deception_risk": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        }
+      }
+    },
+    "geopolitical_competition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "race_intensity",
+        "polarity",
+        "espionage_and_proliferation"
+      ],
+      "properties": {
+        "race_intensity": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "polarity": {
+          "type": "string",
+          "enum": [
+            "unipolar",
+            "bipolar",
+            "multipolar",
+            "non_state_dominated"
+          ]
+        },
+        "espionage_and_proliferation": {
+          "type": "string",
+          "enum": [
+            "contained",
+            "moderate_leakage",
+            "open_weights_diffusion",
+            "uncontrolled"
+          ]
+        }
+      }
+    },
+    "human_ai_relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "integration_mode",
+        "human_agency_preservation",
+        "societal_trust"
+      ],
+      "properties": {
+        "integration_mode": {
+          "type": "string",
+          "enum": [
+            "tool_assistance",
+            "cognitive_augmentation",
+            "delegated_governance",
+            "marginalization",
+            "symbiotic_coevolution"
+          ]
+        },
+        "human_agency_preservation": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "societal_trust": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        }
+      }
+    },
+    "technological_concentration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "market_structure",
+        "open_source_viability",
+        "frontier_actor_count"
+      ],
+      "properties": {
+        "market_structure": {
+          "type": "string",
+          "enum": [
+            "monopoly",
+            "oligopoly",
+            "competitive_ecosystem",
+            "decentralized_mesh"
+          ]
+        },
+        "open_source_viability": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "frontier_actor_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "asi_emergence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "emergence_mode",
+        "takeoff_speed",
+        "strategic_decisiveness"
+      ],
+      "properties": {
+        "emergence_mode": {
+          "type": "string",
+          "enum": [
+            "single_system_breakout",
+            "distributed_collective_intelligence",
+            "institutional_cyborg_network",
+            "constrained_oracle_architecture"
+          ]
+        },
+        "takeoff_speed": {
+          "type": "string",
+          "enum": [
+            "soft_multi_decade",
+            "moderate_years",
+            "hard_months",
+            "acute_days"
+          ]
+        },
+        "strategic_decisiveness": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        }
+      }
+    },
+    "multi_asi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "number_of_asis",
+        "capability_distribution",
+        "inter_asi_alignment",
+        "inter_asi_interaction",
+        "control_structure"
+      ],
+      "properties": {
+        "number_of_asis": {
+          "type": "string",
+          "enum": [
+            "one",
+            "two_to_three",
+            "many",
+            "not_specified"
+          ]
+        },
+        "capability_distribution": {
+          "type": "string",
+          "enum": [
+            "one_dominant",
+            "roughly_equal",
+            "power_law",
+            "not_applicable"
+          ]
+        },
+        "inter_asi_alignment": {
+          "type": "string",
+          "enum": [
+            "aligned",
+            "partial",
+            "misaligned",
+            "not_applicable"
+          ]
+        },
+        "inter_asi_interaction": {
+          "type": "string",
+          "enum": [
+            "cooperative",
+            "competitive",
+            "mixed",
+            "isolated",
+            "not_applicable"
+          ]
+        },
+        "control_structure": {
+          "type": "string",
+          "enum": [
+            "independent",
+            "nested",
+            "not_applicable"
+          ]
+        }
+      }
+    }
+  }
+}

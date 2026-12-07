@@ -8,6 +8,7 @@ from typing import Any, Optional
 from analysis.archetype_analysis import analyze_archetypes
 from analysis.evidence_sensitivity import run_evidence_sensitivity_study
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 from parameter_engine.evidence_generator import (
     _CLASSIFICATION_DELTAS,
     _UNIT_FLOAT_PATHS,
@@ -438,6 +439,7 @@ def render(ctx: ServiceContext) -> None:
         px = None
 
     st.header("Comparative & Statistical Analysis")
+    render_page_guide("analysis")
     st.caption(
         "Read-only comparisons of parameter distributions, diversity, novelty, and signal-to-scenario provenance across cohorts."
     )
@@ -612,6 +614,9 @@ def render(ctx: ServiceContext) -> None:
             st.dataframe(sens["dead_signals"], width="stretch")
 
     st.subheader("Epistemic Claim Registry Audit")
+    st.caption(
+        "Audits whether registered claims are grounded in empirical observations or linked hypotheses, flagging ungrounded claims."
+    )
     try:
         from analysis.claim_registry import evaluate_claim_registry
 

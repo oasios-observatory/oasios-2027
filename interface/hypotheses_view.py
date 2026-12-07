@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 from tools.import_influence_hypotheses import extract_influence_model_assumptions
 
 
@@ -31,6 +32,7 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Causal Hypothesis Registry")
+    render_page_guide("hypotheses")
     st.caption(
         "Every assumed relationship (influence deltas, signposts, claims, simulation parameters) is a named, "
         "versioned hypothesis. Association tests are labeled 'association, not causation'."
@@ -43,6 +45,113 @@ def render(ctx: ServiceContext) -> None:
     c2.metric("Active", sum(1 for h in hyps if h["status"] == "active"))
     c3.metric("Unreviewed Influence Deltas", len(ov["unreviewed_deltas"]))
     c4.metric("Unlinked Claims", len(ov["unlinked_claims"]))
+
+    with st.expander("Manage Hypotheses (Add, Activate, Test)", expanded=False):
+        st.caption(
+            "Guideline: New hypotheses start as 'proposed'. Only human-activated ('active') hypotheses authorize influence deltas or signpost evaluations."
+        )
+        t_add, t_act, t_tst = st.tabs(
+            ["Add Proposed Hypothesis", "Activate / Retire", "Run Association Test"]
+        )
+        with t_add:
+            h_key = st.text_input("Hypothesis key (unique)", key="hyp_add_key")
+            h_title = st.text_input("Title", key="hyp_add_title")
+            c1, c2, c3 = st.columns(3)
+            with c1:
+                h_ctype = st.selectbox(
+                    "Cause type",
+                    ["indicator", "signal_category", "parameter", "event"],
+                    key="hyp_add_ct",
+                )
+                h_cref = st.text_input("Cause ref", key="hyp_add_cr")
+            with c2:
+                h_etype = st.selectbox(
+                    "Effect type",
+                    ["parameter", "indicator", "signal_category", "event"],
+                    key="hyp_add_et",
+                )
+                h_eref = st.text_input("Effect ref", key="hyp_add_er")
+            with c3:
+                h_dir = st.selectbox(
+                    "Direction",
+                    ["increases", "decreases", "shifts", "unclear"],
+                    key="hyp_add_dir",
+                )
+                h_auth = st.text_input("Author", key="hyp_add_auth")
+            h_ev = st.text_input(
+                "Evidence basis", value="exploratory observation", key="hyp_add_ev"
+            )
+            if st.button("Add Proposed Hypothesis", key="hyp_add_btn"):
+                if not h_key.strip() or not h_title.strip() or not h_auth.strip():
+                    st.warning("Key, Title, and Author are required.")
+                else:
+                    try:
+                        ctx.hypotheses.add_hypothesis(
+                            hypothesis_key=h_key.strip(),
+                            title=h_title.strip(),
+                            cause_type=h_ctype,
+                            cause_ref=h_cref.strip(),
+                            effect_type=h_etype,
+                            effect_ref=h_eref.strip(),
+                            direction=h_dir,
+                            evidence_basis=h_ev.strip(),
+                            author=h_auth.strip(),
+                        )
+                        st.success("Added proposed hypothesis.")
+                        st.rerun()
+                    except Exception as exc:
+                        st.error(str(exc))
+        with t_act:
+            if hyps:
+                h_map = {
+                    f"{h['hypothesis_key']} (v{h['version']}, {h['status']})": str(
+                        h["id"]
+                    )
+                    for h in hyps
+                }
+                sel_h = st.selectbox(
+                    "Select hypothesis", list(h_map.keys()), key="hyp_act_sel"
+                )
+                h_rev = st.text_input("Human reviewer", key="hyp_act_rev")
+                ca, cr = st.columns(2)
+                with ca:
+                    if st.button("Activate Hypothesis", key="hyp_act_btn"):
+                        if not h_rev.strip():
+                            st.warning("Human reviewer name is required.")
+                        else:
+                            ctx.hypotheses.set_status(
+                                h_map[sel_h], "active", reviewer=h_rev.strip()
+                            )
+                            st.rerun()
+                with cr:
+                    if st.button("Retire Hypothesis", key="hyp_ret_btn"):
+                        if not h_rev.strip():
+                            st.warning("Human reviewer name is required.")
+                        else:
+                            ctx.hypotheses.set_status(
+                                h_map[sel_h], "retired", reviewer=h_rev.strip()
+                            )
+                            st.rerun()
+        with t_tst:
+            if hyps:
+                h_tmap = {
+                    f"{h['hypothesis_key']} (v{h['version']})": str(h["id"])
+                    for h in hyps
+                }
+                sel_ht = st.selectbox(
+                    "Hypothesis to test", list(h_tmap.keys()), key="hyp_tst_sel"
+                )
+                if st.button("Run Association Test", key="hyp_tst_btn"):
+                    from analysis.hypothesis_tests import (
+                        run_hypothesis_association_test,
+                    )
+
+                    res = run_hypothesis_association_test(
+                        ctx.hypotheses,
+                        h_tmap[sel_ht],
+                        indicator_repository=ctx.indicators,
+                    )
+                    st.json(res)
 
     st.subheader("Registered Hypotheses")
     if hyps:

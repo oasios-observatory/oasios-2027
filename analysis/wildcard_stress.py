@@ -19,6 +19,8 @@ from parameter_engine.parameter_validator import ParameterValidator
 
 def load_wildcards(
     config_path: str | Path = Path("config/wildcards.yaml"),
+    *,
+    section: str = "wildcards",
 ) -> list[dict[str, Any]]:
     """Load wild-card perturbation definitions from YAML (with stdlib fallback)."""
     path = Path(config_path)
@@ -29,24 +31,31 @@ def load_wildcards(
         import yaml  # type: ignore
 
         raw = yaml.safe_load(text) or {}
-        return list(raw.get("wildcards") or [])
+        return list(raw.get(section) or [])
     except ImportError:
         pass
 
     stripped = text.strip()
     if stripped.startswith("{"):
-        return list(json.loads(stripped).get("wildcards") or [])
+        return list(json.loads(stripped).get(section) or [])
 
     wildcards: list[dict[str, Any]] = []
     cur_wc: Optional[dict[str, Any]] = None
     cur_change: Optional[dict[str, Any]] = None
     in_changes = False
+    in_target_section = False
     for raw_line in text.splitlines():
         if not raw_line.strip() or raw_line.strip().startswith("#"):
             continue
         indent = len(raw_line) - len(raw_line.lstrip(" "))
         line = raw_line.strip()
         if indent == 0:
+            if line.endswith(":"):
+                in_target_section = line[:-1].strip() == section
+            else:
+                in_target_section = False
+            continue
+        if not in_target_section:
             continue
         if indent == 2 and line.startswith("- "):
             if cur_change is not None and cur_wc is not None:

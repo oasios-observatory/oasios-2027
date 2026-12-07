@@ -17,6 +17,39 @@ from parameter_engine.consistency_matrix import load_consistency_matrix
 from parameter_engine.speculative_generator import SpeculativeParameterGenerator
 
 
+def filter_scenarios_by_schema(
+    scenarios: Sequence[dict[str, Any]],
+    *,
+    schema_version: str = "1.0",
+    include_multi_asi: bool = False,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Filter scenarios to a single schema_version unless include_multi_asi=True."""
+    if include_multi_asi:
+        versions = sorted({str(s.get("schema_version") or "1.0") for s in scenarios})
+        return list(scenarios), {
+            "include_multi_asi": True,
+            "excluded_other_schema_count": 0,
+            "schema_versions_present": versions,
+            "mixed_schema_warning": len(versions) > 1,
+            "header_note": "Including all schema_versions (--include-multi-asi enabled).",
+        }
+    kept = [
+        s for s in scenarios if str(s.get("schema_version") or "1.0") == schema_version
+    ]
+    excluded_cnt = len(scenarios) - len(kept)
+    return kept, {
+        "include_multi_asi": False,
+        "target_schema_version": schema_version,
+        "excluded_other_schema_count": excluded_cnt,
+        "schema_versions_present": [schema_version] if kept else [],
+        "mixed_schema_warning": False,
+        "header_note": (
+            f"Excluding schema_version != {schema_version!r} by default "
+            f"({excluded_cnt} excluded; pass --include-multi-asi to include)."
+        ),
+    }
+
+
 def _extract_params(sc: dict[str, Any]) -> dict[str, Any]:
     for key in ("parameters", "structured_data", "assembled_data"):
         val = sc.get(key)
@@ -43,7 +76,7 @@ def _vectorize_params(param_dicts: Sequence[dict[str, Any]]) -> np.ndarray:
             for fld, val in sec_obj.items():
                 if isinstance(val, (int, float)) and not isinstance(val, bool):
                     num_paths.add((sec, fld))
-                elif isinstance(val, str):
+                elif isinstance(val, str) and val != "not_specified":
                     cat_vals.setdefault((sec, fld), set()).add(val)
 
     sorted_nums = sorted(num_paths)

@@ -6,6 +6,7 @@ from collections import Counter
 from typing import Any, Optional
 
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 
 
 def load_scenarios_list(
@@ -282,6 +283,7 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Scenarios")
+    render_page_guide("scenarios")
 
     experiments = ctx.experiments.get_all()
     exp_options = ["all"] + [str(e["id"]) for e in experiments]

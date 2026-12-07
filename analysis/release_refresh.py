@@ -280,6 +280,7 @@ def compare_releases(
     *,
     n_bootstrap: int = 80,
     seed: int = 42,
+    include_multi_asi: bool = False,
 ) -> dict[str, Any]:
     """Compare two scenario releases, separating corpus changes from generator settings changes."""
     prev = ctx.triggers.get_release(prev_release_id)
@@ -336,8 +337,30 @@ def compare_releases(
         "open_triggers_count": len(open_triggers),
     }
 
-    prev_psets = prev.get("parameter_sets") or []
-    curr_psets = curr.get("parameter_sets") or []
+    raw_prev_psets = prev.get("parameter_sets") or []
+    raw_curr_psets = curr.get("parameter_sets") or []
+
+    def _pset_schema(p: dict[str, Any]) -> str:
+        params = p.get("parameters") or {}
+        if p.get("schema_version"):
+            return str(p["schema_version"])
+        if isinstance(params, dict) and params.get("multi_asi") is not None:
+            return "2.0"
+        return "1.0"
+
+    prev_versions = sorted({_pset_schema(p) for p in raw_prev_psets})
+    curr_versions = sorted({_pset_schema(p) for p in raw_curr_psets})
+    mixed_schema_versions = (len(prev_versions) > 1) or (len(curr_versions) > 1)
+    if include_multi_asi:
+        prev_psets = list(raw_prev_psets)
+        curr_psets = list(raw_curr_psets)
+        excluded_prev = 0
+        excluded_curr = 0
+    else:
+        prev_psets = [p for p in raw_prev_psets if _pset_schema(p) == "1.0"]
+        curr_psets = [p for p in raw_curr_psets if _pset_schema(p) == "1.0"]
+        excluded_prev = len(raw_prev_psets) - len(prev_psets)
+        excluded_curr = len(raw_curr_psets) - len(curr_psets)
     prev_means = _extract_unit_means(prev_psets)
     curr_means = _extract_unit_means(curr_psets)
     mean_deltas = {k: round(curr_means[k] - prev_means[k], 4) for k in prev_means}
@@ -421,6 +444,23 @@ def compare_releases(
     return {
         "previous_release_id": prev_release_id,
         "current_release_id": curr_release_id,
+        "schema_comparability": {
+            "include_multi_asi": bool(include_multi_asi),
+            "previous_schema_versions": prev_versions,
+            "current_schema_versions": curr_versions,
+            "excluded_other_schema_count": excluded_prev + excluded_curr,
+            "mixed_schema_versions": mixed_schema_versions,
+            "mixed_schema_warning": (
+                "One or both releases mix schema versions."
+                if mixed_schema_versions
+                else None
+            ),
+            "header_note": (
+                "Including all schema_versions (--include-multi-asi enabled)."
+                if include_multi_asi
+                else f"Excluding schema_version != '1.0' by default ({excluded_prev + excluded_curr} excluded; pass --include-multi-asi to include)."
+            ),
+        },
         "settings_changed": settings_changed,
         "attribution_warning": attribution_warning,
         "generator_settings_changes": settings_diff,

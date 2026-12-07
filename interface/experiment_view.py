@@ -7,6 +7,7 @@ from typing import Any, Optional
 from core.execution_manager import ExecutionManager
 from core.ollama_client import OllamaClient
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 
 
 def load_experiments_overview(
@@ -163,6 +164,7 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Experiments")
+    render_page_guide("experiments")
 
     col1, col2 = st.columns(2)
     with col1:
@@ -186,6 +188,9 @@ def render(ctx: ServiceContext) -> None:
     st.dataframe(rows, width="stretch")
 
     with st.expander("Create & Run Experiment"):
+        st.caption(
+            "Guideline: Requires local Ollama running. Keep Cold start checked for reproducible CPU memory cleanup and fix the random seed when comparing methods."
+        )
         name = st.text_input("Experiment name", value="UI Experiment")
         c1, c2, c3 = st.columns(3)
         with c1:

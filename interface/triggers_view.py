@@ -6,6 +6,7 @@ from typing import Any
 
 from analysis.release_refresh import compare_releases
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 
 
 def load_triggers_and_releases_overview(ctx: ServiceContext) -> dict[str, Any]:
@@ -36,7 +37,6 @@ def load_triggers_and_releases_overview(ctx: ServiceContext) -> dict[str, Any]:
     }
 
 
-
 def load_review_and_export_overview(
     ctx: ServiceContext, *, include_rejected: bool = False
 ) -> dict[str, Any]:
@@ -61,10 +61,44 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Review Triggers & Scenario Releases")
+    render_page_guide("triggers")
     st.caption(
         "Review triggers are proposals for human review—they never start generation automatically. "
         "Scheduled refreshes require a pinned model digest and a frozen corpus snapshot."
     )
+
+    with st.expander("Trigger, Snapshot & Export Actions", expanded=False):
+        st.caption(
+            "Guideline: Triggers flag changes for human review; snapshots freeze the reviewed corpus; provenance exports exclude restricted full text."
+        )
+        ca, cb, cc = st.columns(3)
+        with ca:
+            if st.button("Evaluate Review Triggers", key="trg_eval_btn"):
+                from analysis.review_triggers import evaluate_review_triggers
+
+                res = evaluate_review_triggers(ctx)
+                st.success(f"Checked triggers ({len(res.get('triggered', []))} fired).")
+                st.rerun()
+        with cb:
+            snap_lbl = st.text_input("Snapshot label (optional)", key="trg_snap_lbl")
+            if st.button("Create Corpus Snapshot", key="trg_snap_btn"):
+                snap = ctx.snapshots.create_snapshot(label=snap_lbl.strip() or None)
+                st.success(f"Created snapshot {str(snap['id'])[:8]}")
+                st.rerun()
+        with cc:
+            if st.button("Export Latest Release (PROV)", key="trg_exp_btn"):
+                rels = ctx.triggers.list_releases()
+                if not rels:
+                    st.warning("No scenario releases found to export.")
+                else:
+                    from analysis.provenance_export import export_release_bundle
+
+                    out = export_release_bundle(
+                        ctx.database,
+                        release_id=str(rels[0]["release_id"]),
+                        fmt="prov",
+                    )
+                    st.success(f"Exported bundle to {out['bundle_dir']}")
 
     ov = load_triggers_and_releases_overview(ctx)
     c1, c2, c3 = st.columns(3)

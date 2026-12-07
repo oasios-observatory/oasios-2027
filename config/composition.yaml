@@ -1,0 +1,69 @@
+# OASIOS Multi-ASI Composition Configuration (v2 Draft)
+# Composition is REFUSED until a human completes and approves:
+#   - world_level_rule.method (matrix_constrained_selection | conservative_combination | copy_designated_parent)
+#   - parameter_classification (complete 5-class mapping with zero 'unclear' entries)
+#   - approved_by, approved_at, approved_config_hash, approval_status: "approved"
+
+approval_status: "pending"
+approved_by: ""
+approved_at: ""
+approved_config_hash: ""
+approval_scope: ""
+approval_revoked_at: ""
+
+rule_version: "comp_v2.0_draft"
+classification_version: "class_v2.0_draft"
+
+world_level_rule:
+  method: ""
+  designated_parent_index: 0
+  justification: ""
+  bias_warning_acknowledged: false
+
+# Left empty until human approval (see docs/COMPOSITION_RULES.md for 5-class model:
+# per_system, world_level, relational, derived, unclear)
+parameter_classification: {}
+
+contradiction_handling:
+  policy: "reject"  # reject | preserve_both | branch | human_adjudication
+
+uncertainty_propagation:
+  method: "preserve_parent_bounds"
+
+parent_selection:
+  horizon_window_years: 3
+  require_same_schema_version: true
+  require_pinned_model_digest: true
+  require_status: "well-formed"
+  exclude_unreviewed_import: true
+  max_signal_overlap: 0.50
+  max_source_overlap: 0.60
+  require_distinct_model_lineage: false
+  max_parent_reuse: 3
+  parents_per_composition: [2, 3]
+
+emergence_timing:
+  peers_offset_years: 2
+  narrative_extraction_enabled: false
+
+system_names:
+  - "Aether"
+  - "Borealis"
+  - "Calypso"
+  - "Daedalus"
+  - "Erebus"
+  - "Fornax"
+
+interaction_grid:
+  inter_asi_alignment:
+    - "aligned"
+    - "partial"
+    - "misaligned"
+  inter_asi_interaction:
+    - "cooperative"
+    - "competitive"
+    - "mixed"
+    - "isolated"
+  control_structure:
+    - "independent"
+    - "nested"

@@ -230,10 +230,17 @@ class ParameterValidator:
                 errors=["Parameters must be a dictionary."],
             )
 
+        base_params = parameters
+        if "multi_asi" in parameters:
+            from parameter_engine.multi_asi import validate_multi_asi_block
+
+            errors.extend(validate_multi_asi_block(parameters["multi_asi"]))
+            base_params = {k: v for k, v in parameters.items() if k != "multi_asi"}
+
         # 1. JSON Schema validation (when schema file is populated)
         if self._json_validator is not None:
             for err in sorted(
-                self._json_validator.iter_errors(parameters),
+                self._json_validator.iter_errors(base_params),
                 key=lambda e: list(e.path),
             ):
                 location = ".".join(str(p) for p in err.path) if err.path else "<root>"
@@ -243,9 +250,9 @@ class ParameterValidator:
         model_instance: Optional[ASIParameterConfiguration] = None
         try:
             if hasattr(ASIParameterConfiguration, "model_validate"):
-                model_instance = ASIParameterConfiguration.model_validate(parameters)
+                model_instance = ASIParameterConfiguration.model_validate(base_params)
             else:
-                model_instance = ASIParameterConfiguration.parse_obj(parameters)
+                model_instance = ASIParameterConfiguration.parse_obj(base_params)
         except ValidationError as exc:
             for item in exc.errors():
                 loc = ".".join(str(part) for part in item["loc"])

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 
 
 def load_indicators_overview(ctx: ServiceContext) -> dict[str, Any]:
@@ -27,10 +28,33 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("World Indicators")
+    render_page_guide("indicators")
     st.caption(
         "Structured, time-stamped empirical indicators of the world (kept separate from Tool Health). "
         "Indicators from unreviewed sources remain blocked until human review."
     )
+
+    c_act1, c_act2 = st.columns(2)
+    with c_act1:
+        if st.button("Collect Active Indicators", key="ind_collect_btn"):
+            from signal_intelligence.indicator_collector import collect_indicators
+
+            res = collect_indicators(indicator_repository=ctx.indicators)
+            st.success(
+                f"Collected: {res.get('collected', 0)}, skipped: {res.get('skipped', 0)}"
+            )
+            st.rerun()
+    with c_act2:
+        if st.button("Evaluate Adequacy & MDC", key="ind_adeq_btn"):
+            from analysis.adequacy import evaluate_indicator_adequacy
+
+            inds = ctx.indicators.list_indicators()
+            for ind in inds:
+                evaluate_indicator_adequacy(
+                    ctx.indicators, str(ind["id"]), persist=True
+                )
+            st.success(f"Evaluated adequacy for {len(inds)} indicator(s).")
+            st.rerun()
 
     overview = load_indicators_overview(ctx)
     c1, c2, c3 = st.columns(3)

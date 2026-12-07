@@ -11,6 +11,9 @@ from typing import Any, Optional, Sequence
 
 
 VALID_RATINGS = frozenset({"consistent", "conditional", "inconsistent"})
+ALL_TEMPLATE_RATINGS = frozenset(
+    {"consistent", "conditional", "inconsistent", "unrated"}
+)
 
 _SCHEMA_PATH = (
     Path(__file__).resolve().parents[1] / "config" / "schemas" / "parameter_schema.json"
@@ -87,7 +90,7 @@ def _parse_yaml_or_json(text: str) -> dict[str, Any]:
             continue
         indent = len(raw_line) - len(raw_line.lstrip(" "))
         line = raw_line.strip()
-        if indent == 0 and ":" in line:
+        if indent == 0 and ":" in line and not line.startswith("- "):
             k, v = line.split(":", 1)
             k = k.strip()
             v = v.strip().strip('"').strip("'")
@@ -319,6 +322,7 @@ def load_consistency_matrix(
     path: str | Path = Path("config/consistency_matrix.yaml"),
     *,
     expected_version: Optional[str] = None,
+    allow_unrated: bool = False,
 ) -> ConsistencyMatrix:
     """Load and strictly validate a morphological consistency matrix."""
     fpath = Path(path)
@@ -369,7 +373,11 @@ def load_consistency_matrix(
         rating = str(item.get("rating") or "").strip()
         reason = str(item.get("reason") or "").strip()
 
-        if rating not in VALID_RATINGS:
+        if rating == "unrated" and not allow_unrated:
+            raise ConsistencyMatrixError(
+                f"Consistency matrix contains unrated pair ({pa}={va}, {pb}={vb}) and cannot be used in generation."
+            )
+        if rating not in ALL_TEMPLATE_RATINGS:
             raise ConsistencyMatrixError(
                 f"Invalid or missing rating {rating!r} for pair ({pa}={va}, {pb}={vb})."
             )

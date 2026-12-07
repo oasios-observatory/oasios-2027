@@ -277,6 +277,51 @@ class ConsistencyValidator:
                 )
             )
 
+        multi_asi = parameters.get("multi_asi")
+        if isinstance(multi_asi, dict):
+            num_asi = multi_asi.get("number_of_asis")
+            if num_asi and num_asi != "not_specified":
+                from tools.audit_multi_asi import classify_narrative_multi_asi
+
+                full_text = " ".join(
+                    part
+                    for part in [
+                        str(scenario.get("title") or ""),
+                        str(scenario.get("summary") or ""),
+                        narrative,
+                    ]
+                    if part
+                )
+                cls_res = classify_narrative_multi_asi(full_text)
+                lbl = cls_res["label"]
+                if lbl == "contradictory":
+                    issues.append(
+                        ValidationIssue(
+                            "MULTI_ASI_CONTRADICTION",
+                            f"Contradictory polarity/cardinality terms in narrative ({cls_res['all_rules']}).",
+                            "narrative",
+                        )
+                    )
+                elif num_asi == "one" and lbl == "multiple":
+                    issues.append(
+                        ValidationIssue(
+                            "MULTI_ASI_CARDINALITY_MISMATCH",
+                            "multi_asi.number_of_asis='one' but narrative describes multiple independent systems.",
+                            "narrative",
+                        )
+                    )
+                elif num_asi in ("two_to_three", "many") and lbl in (
+                    "single",
+                    "unclear",
+                ):
+                    issues.append(
+                        ValidationIssue(
+                            "MULTI_ASI_CARDINALITY_MISMATCH",
+                            f"multi_asi.number_of_asis={num_asi!r} requires at least two independent systems in narrative (got {lbl!r}).",
+                            "narrative",
+                        )
+                    )
+
         return issues
 
     @staticmethod

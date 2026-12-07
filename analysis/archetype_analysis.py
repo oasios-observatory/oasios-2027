@@ -37,6 +37,48 @@ def embed_parameters(params: dict[str, Any]) -> dict[str, float]:
     return vec
 
 
+_MULTI_ASI_CATS: dict[str, tuple[str, ...]] = {
+    "number_of_asis": ("one", "two_to_three", "many"),
+    "capability_distribution": (
+        "one_dominant",
+        "roughly_equal",
+        "power_law",
+        "not_applicable",
+    ),
+    "inter_asi_alignment": ("aligned", "partial", "misaligned", "not_applicable"),
+    "inter_asi_interaction": (
+        "cooperative",
+        "competitive",
+        "mixed",
+        "isolated",
+        "not_applicable",
+    ),
+    "control_structure": ("independent", "nested", "not_applicable"),
+}
+
+
+def has_specified_multi_asi(params: dict[str, Any]) -> bool:
+    """Return True iff params includes a multi_asi block with number_of_asis != 'not_specified'."""
+    m = params.get("multi_asi")
+    if not isinstance(m, dict):
+        return False
+    num = m.get("number_of_asis")
+    return isinstance(num, str) and num in ("one", "two_to_three", "many")
+
+
+def embed_multi_asi_features(params: dict[str, Any]) -> dict[str, float]:
+    """One-hot encode specified multi_asi fields for archetype clustering."""
+    m = params.get("multi_asi")
+    if not isinstance(m, dict) or not has_specified_multi_asi(params):
+        return {}
+    vec: dict[str, float] = {}
+    for fld, opts in _MULTI_ASI_CATS.items():
+        val = str(m.get(fld) or "")
+        for opt in opts:
+            vec[f"multi_asi.{fld}={opt}"] = 1.0 if val == opt else 0.0
+    return vec
+
+
 def _euclidean(a: dict[str, float], b: dict[str, float]) -> float:
     keys = sorted(set(a.keys()) & set(b.keys()))
     if not keys:
@@ -68,10 +110,20 @@ def _label_archetype(flat_records: Sequence[dict[str, Any]]) -> str:
     speed_tag = (
         "Fast" if mean_h <= 10 else ("Gradual" if mean_h >= 22 else "Medium-Horizon")
     )
-    return (
+    base = (
         f"{speed_tag} | {takeoffs.most_common(1)[0][0]} | "
         f"{markets.most_common(1)[0][0]} | {govs.most_common(1)[0][0]}"
     )
+    multi_vals = [
+        str(r.get("multi_asi.number_of_asis"))
+        for r in flat_records
+        if r.get("multi_asi.number_of_asis") in ("one", "two_to_three", "many")
+    ]
+    if multi_vals:
+        top_multi = Counter(multi_vals).most_common(1)[0][0]
+        asi_tag = "unified" if top_multi == "one" else "multiple independent systems"
+        return f"{base} | {asi_tag}"
+    return base
 
 
 def compute_space_coverage(
@@ -222,6 +274,9 @@ def analyze_archetypes(
     }
     items: list[dict[str, Any]] = []
 
+    multi_asi_items: list[dict[str, Any]] = []
+    excluded_from_multi_asi: list[str] = []
+
     for sc in scenarios:
         if not isinstance(sc, dict):
             continue
@@ -232,29 +287,152 @@ def analyze_archetypes(
             or {}
         )
         if isinstance(params, dict) and params:
-            items.append(
+            sid = str(sc.get("id") or "")
+            if has_specified_multi_asi(params):
+                vec = {**embed_parameters(params), **embed_multi_asi_features(params)}
+                multi_asi_items.append(
+                    {
+                        "scenario_id": sid,
+                        "title": sc.get("title") or "Untitled",
+                        "generation_method": sc.get("generation_method") or "unknown",
+                        "parameters": params,
+                        "vec": vec,
+                        "flat": _flatten_params(params),
+                    }
+                )
+            else:
+                excluded_from_multi_asi.append(sid)
+                items.append(
+                    {
+                        "scenario_id": sid,
+                        "title": sc.get("title") or "Untitled",
+                        "generation_method": sc.get("generation_method") or "unknown",
+                        "parameters": params,
+                        "vec": embed_parameters(params),
+                        "flat": _flatten_params(params),
+                    }
+                )
+
+    def _cluster_cohort(
+        cohort_items: list[dict[str, Any]], *, is_multi: bool
+    ) -> dict[str, Any]:
+        if not cohort_items:
+            return {
+                "method": (
+                    "k-means (normalized [0,1] + multi_asi features)"
+                    if is_multi
+                    else "k-means (normalized [0,1] parameter space)"
+                ),
+                "k": 0,
+                "k_selection": "n=0 (no scenarios)",
+                "silhouette_score": 0.0,
+                "silhouette_by_k": {},
+                "archetype_note": "No scenarios available for clustering.",
+                "cluster_count": 0,
+                "archetypes": [],
+                "points": [],
+                "coverage": compute_space_coverage([]),
+            }
+        cn = len(cohort_items)
+        csil_by_k: dict[int, float] = {}
+        if k is not None:
+            ck_eff = max(1, min(int(k), cn))
+            cassign, cbest_sil = _run_kmeans(cohort_items, ck_eff, seed)
+            csil_by_k[ck_eff] = cbest_sil
+            ck_sel = f"fixed k={ck_eff}"
+        elif cn < 3:
+            ck_eff = 1
+            cassign, cbest_sil = _run_kmeans(cohort_items, ck_eff, seed)
+            csil_by_k[ck_eff] = cbest_sil
+            ck_sel = "single cluster (n < 3)"
+        else:
+            cmax_k = min(6, cn - 1)
+            cbest_k = 2
+            cbest_sil = -2.0
+            cbest_assign = [0] * cn
+            for ck in range(2, cmax_k + 1):
+                ca, cs = _run_kmeans(cohort_items, ck, seed)
+                csil_by_k[ck] = cs
+                if cs > cbest_sil:
+                    cbest_sil = cs
+                    cbest_k = ck
+                    cbest_assign = ca
+            ck_eff = cbest_k
+            cassign = cbest_assign
+            ck_sel = f"silhouette maximization over k=2..{cmax_k}"
+
+        cclusters: dict[int, list[dict[str, Any]]] = defaultdict(list)
+        for cidx, cit in enumerate(cohort_items):
+            cclusters[cassign[cidx]].append(cit)
+        carchetypes: list[dict[str, Any]] = []
+        cpoints: list[dict[str, Any]] = []
+        for ccid, cmembers in sorted(cclusters.items()):
+            clabel = _label_archetype([cm["flat"] for cm in cmembers])
+            carchetypes.append(
                 {
-                    "scenario_id": str(sc.get("id") or ""),
-                    "title": sc.get("title") or "Untitled",
-                    "generation_method": sc.get("generation_method") or "unknown",
-                    "parameters": params,
-                    "vec": embed_parameters(params),
-                    "flat": _flatten_params(params),
+                    "cluster_id": ccid,
+                    "label": clabel,
+                    "count": len(cmembers),
+                    "methods": dict(
+                        Counter(cm["generation_method"] for cm in cmembers)
+                    ),
                 }
             )
+            for cm in cmembers:
+                cflat = cm["flat"]
+                cpoints.append(
+                    {
+                        "scenario_id": cm["scenario_id"],
+                        "title": cm["title"],
+                        "generation_method": cm["generation_method"],
+                        "archetype": clabel,
+                        "horizon_years": cflat.get(
+                            "ai_capability_progression.horizon_years", 15
+                        ),
+                        "productivity_multiplier": cflat.get(
+                            "economic_transformation.productivity_multiplier", 3.5
+                        ),
+                        "alignment_maturity": cflat.get(
+                            "alignment_and_control.alignment_maturity", 0.5
+                        ),
+                    }
+                )
+        return {
+            "method": (
+                "k-means (normalized [0,1] + multi_asi features)"
+                if is_multi
+                else "k-means (normalized [0,1] parameter space)"
+            ),
+            "k": ck_eff,
+            "k_selection": ck_sel,
+            "silhouette_score": cbest_sil,
+            "silhouette_by_k": csil_by_k,
+            "archetype_note": None,
+            "cluster_count": len(carchetypes),
+            "archetypes": carchetypes,
+            "points": cpoints,
+            "coverage": compute_space_coverage(
+                [it["parameters"] for it in cohort_items]
+            ),
+        }
+
+    multi_asi_res = _cluster_cohort(multi_asi_items, is_multi=True)
+    multi_asi_res["excluded_legacy_count"] = len(excluded_from_multi_asi)
+    multi_asi_res["excluded_legacy_ids"] = excluded_from_multi_asi
 
     if not items:
         return {
             "method": "k-means (normalized [0,1] parameter space)",
             "k": 0,
-            "k_selection": "n=0 (no scenarios)",
+            "k_selection": "n=0 (no legacy scenarios)",
             "silhouette_score": 0.0,
             "silhouette_by_k": {},
-            "archetype_note": "No scenarios available for clustering.",
+            "archetype_note": "No legacy scenarios available for clustering.",
             "cluster_count": 0,
             "archetypes": [],
             "points": [],
             "coverage": compute_space_coverage([]),
+            "multi_asi_clustering": multi_asi_res,
         }
 
     n = len(items)
@@ -354,4 +532,5 @@ def analyze_archetypes(
         "archetypes": archetypes,
         "points": points,
         "coverage": coverage,
+        "multi_asi_clustering": multi_asi_res,
     }

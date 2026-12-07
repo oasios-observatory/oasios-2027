@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from interface import ServiceContext, experiment_view
+from interface.ui_guides import render_page_guide
 
 
 def load_evolution_overview(
@@ -81,6 +82,7 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Evolutionary Populations")
+    render_page_guide("evolution")
     st.caption(
         "Explore how genetic parameter populations evolve across generations—tracking "
         "best/mean fitness, individual rankings, and parent-child lineage—or launch a new genetic run."

@@ -7,6 +7,7 @@ from typing import Any
 from database.repositories.indicator_repository import IndicatorRepository
 from database.repositories.simulation_repository import SimulationRepository
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 from simulation import (
     audit_hypothesis_links,
     audit_parameter_provenance,
@@ -59,6 +60,7 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Quantitative Simulation & Sensitivity")
+    render_page_guide("simulation")
     st.caption(
         "Exploratory numeric trajectories from explicit, versioned models (not statements about guaranteed future outcomes)."
     )
@@ -74,7 +76,9 @@ def render(ctx: ServiceContext) -> None:
     st.subheader("Commands")
     col1, col2 = st.columns(2)
     with col1:
-        seed = st.number_input("Random Seed", min_value=0, value=42, step=1, key="sim_seed")
+        seed = st.number_input(
+            "Random Seed", min_value=0, value=42, step=1, key="sim_seed"
+        )
         st.caption(
             "**Dry-Run Trajectory:** Generates deterministic trajectory and compares against adequate/marginal indicators without saving."
         )
@@ -82,12 +86,22 @@ def render(ctx: ServiceContext) -> None:
             cfg = load_simulation_config()
             specs = cfg[model_name]["parameters"]
             params = extract_default_params(specs)
-            fn = run_system_dynamics if model_name == "system_dynamics" else run_agent_race
+            fn = (
+                run_system_dynamics
+                if model_name == "system_dynamics"
+                else run_agent_race
+            )
             traj = fn(params, seed=int(seed), model_version=ov["model_version"])
             comp = compare_trajectory_to_indicators(
                 traj, IndicatorRepository(ctx.database), calibrated=False
             )
-            st.json({"calibration_label": "uncalibrated", "indicator_comparison": comp, "trajectory": traj})
+            st.json(
+                {
+                    "calibration_label": "uncalibrated",
+                    "indicator_comparison": comp,
+                    "trajectory": traj,
+                }
+            )
     with col2:
         st.caption(
             "**Persist Simulation Run:** Saves an uncalibrated simulation run with config_hash, model_version, and provenance audits."
@@ -96,7 +110,11 @@ def render(ctx: ServiceContext) -> None:
             cfg = load_simulation_config()
             specs = cfg[model_name]["parameters"]
             params = extract_default_params(specs)
-            fn = run_system_dynamics if model_name == "system_dynamics" else run_agent_race
+            fn = (
+                run_system_dynamics
+                if model_name == "system_dynamics"
+                else run_agent_race
+            )
             traj = fn(params, seed=int(seed), model_version=ov["model_version"])
             comp = compare_trajectory_to_indicators(
                 traj, IndicatorRepository(ctx.database), calibrated=False
@@ -118,7 +136,7 @@ def render(ctx: ServiceContext) -> None:
 
     st.subheader("Parameter Provenance & Hypothesis Links")
     st.caption(
-        "Audits config/simulation_models.yaml for missing source_note/author fields and parameters without causal hypothesis links."
+        "Audits config/simulation_models.yaml: every parameter must cite a source or 'assumption' with an author (missing_source_notes), and unlinked_parameters flags assumptions not yet tied to an active causal hypothesis."
     )
     st.write(
         {
@@ -141,7 +159,9 @@ def render(ctx: ServiceContext) -> None:
     st.dataframe(ov["morris"]["rankings"], width="stretch")
 
     st.subheader("Persisted Simulation Runs")
-    st.caption("Stored simulation runs showing model_version, config_hash, seed, and calibration_label.")
+    st.caption(
+        "Stored simulation runs showing model_version, config_hash, seed, and calibration_label."
+    )
     if ov["runs"]:
         st.dataframe(
             [

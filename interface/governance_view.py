@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 from signal_intelligence.connectors.source_registry import (
     VALID_ACCESS_CLASSES,
     SourceRegistry,
@@ -164,6 +165,7 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Source Governance & Human Review")
+    render_page_guide("governance")
     st.caption(
         "Only a human reviewer may mark a source reviewed after checking its Terms of Service, "
         "metadata/full-text scope, and rate limits. Changes sync to config/source_registry.json, "
@@ -182,6 +184,9 @@ def render(ctx: ServiceContext) -> None:
         st.dataframe(rows, width="stretch")
 
     st.subheader("Human Source Review")
+    st.caption(
+        "Guideline: Verify ToS, scope, and rate limits before saving. All three checkboxes and a Reviewer name are required."
+    )
     source_ids = [r["source_id"] for r in rows]
     if not source_ids:
         st.info("No sources registered.")

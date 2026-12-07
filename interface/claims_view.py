@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 
 
 def load_claims_overview(ctx: ServiceContext) -> dict[str, Any]:
@@ -43,7 +44,6 @@ def _summarize_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             }
         )
     return out
-
 
 
 def load_claims_calibration(
@@ -91,6 +91,7 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Short-Horizon Claim Registry")
+    render_page_guide("claims")
     st.caption(
         "Immutable short-horizon claims registered before outcomes are known. "
         "Scoring is deferred until sufficient resolutions accumulate."
@@ -104,19 +105,111 @@ def render(ctx: ServiceContext) -> None:
     c3.metric("Due Claims", counts["due"])
     c4.metric("Resolved Claims", counts["resolved"])
 
+    with st.expander("Add or Resolve Claim (Interactive)", expanded=False):
+        st.caption(
+            "Claims appear here when registered via this form or `python main.py claims add`. "
+            "Resolutions are append-only and never overwrite prior outcomes."
+        )
+        t_add, t_res = st.tabs(["Register New Claim", "Resolve Due/Open Claim"])
+        with t_add:
+            cl_text = st.text_input("Claim text", key="cl_add_text")
+            c_a1, c_a2, c_a3 = st.columns(3)
+            with c_a1:
+                cl_date = st.text_input(
+                    "Resolution date (YYYY-MM-DD)",
+                    value="2027-06-01",
+                    key="cl_add_date",
+                )
+            with c_a2:
+                cl_prob = st.number_input(
+                    "Probability (0.0-1.0)",
+                    min_value=0.0,
+                    max_value=1.0,
+                    value=0.5,
+                    step=0.05,
+                    key="cl_add_prob",
+                )
+            with c_a3:
+                cl_auth = st.text_input(
+                    "Author", value="human_analyst", key="cl_add_auth"
+                )
+            if st.button("Register Claim", key="cl_add_btn"):
+                if not cl_text.strip() or not cl_auth.strip():
+                    st.warning("Claim text and Author are required.")
+                else:
+                    try:
+                        created = ctx.claims.create_claim(
+                            claim_text=cl_text.strip(),
+                            resolution_date=cl_date.strip(),
+                            predicted_probability=float(cl_prob),
+                            author=cl_auth.strip(),
+                            assessed_by="human",
+                        )
+                        st.success(f"Registered claim {str(created['id'])[:8]}")
+                        st.rerun()
+                    except Exception as exc:
+                        st.error(str(exc))
+        with t_res:
+            resolvable = overview["due_claims"] + overview["open_claims"]
+            if resolvable:
+                r_map = {
+                    f"{str(c['id'])[:8]} | {str(c.get('claim_text') or '')[:60]}": str(
+                        c["id"]
+                    )
+                    for c in resolvable
+                }
+                sel_c = st.selectbox(
+                    "Select claim", list(r_map.keys()), key="cl_res_sel"
+                )
+                c_r1, c_r2, c_r3 = st.columns(3)
+                with c_r1:
+                    r_out = st.selectbox(
+                        "Outcome",
+                        ["occurred", "did_not_occur", "ambiguous", "unresolvable"],
+                        key="cl_res_out",
+                    )
+                with c_r2:
+                    r_url = st.text_input("Evidence URL or dataset", key="cl_res_url")
+                with c_r3:
+                    r_by = st.text_input("Recorded by", key="cl_res_by")
+                if st.button("Append Resolution", key="cl_res_btn"):
+                    if not r_url.strip() or not r_by.strip():
+                        st.warning("Evidence URL and Recorded by are required.")
+                    else:
+                        try:
+                            ctx.claims.resolve_claim(
+                                r_map[sel_c],
+                                outcome=r_out,
+                                source_url=r_url.strip(),
+                                recorded_by=r_by.strip(),
+                            )
+                            st.success("Resolution appended.")
+                            st.rerun()
+                        except Exception as exc:
+                            st.error(str(exc))
+            else:
+                st.info("No open or due claims to resolve.")
+
     st.subheader("Due Claims (Awaiting Resolution)")
+    st.caption(
+        "Claims whose resolution_date has passed and still have no recorded outcome."
+    )
     if overview["due_claims"]:
         st.dataframe(_summarize_rows(overview["due_claims"]), width="stretch")
     else:
         st.info("No claims are currently due for resolution.")
 
     st.subheader("Open Claims")
+    st.caption("Active claims whose resolution_date is still in the future.")
     if overview["open_claims"]:
         st.dataframe(_summarize_rows(overview["open_claims"]), width="stretch")
     else:
         st.info("No open claims registered.")
 
     st.subheader("Resolved Claims")
+    st.caption(
+        "Claims with an append-only observed outcome, evidence source URL, and recorder."
+    )
     if overview["resolved_claims"]:
         st.dataframe(_summarize_rows(overview["resolved_claims"]), width="stretch")
     else:

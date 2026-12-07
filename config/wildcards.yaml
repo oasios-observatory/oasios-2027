@@ -39,3 +39,66 @@ wildcards:
       - op: "shift"
         path: "technological_concentration.open_source_viability"
         delta: 0.20
+
+# Multi-ASI Perturbation Templates (3 CLEARLY MARKED EXAMPLES — replace with human-authored perturbations)
+multi_asi_status: "example_template_replace_with_human_perturbations"
+multi_asi_wildcards:
+  - id: "wc_multi_asi_ex_1_gap_closes"
+    description: "Example 1 (Multi-ASI): Capability gap between leading systems closes."
+    rationale: "Example only: shifts capability distribution from asymmetric to roughly equal."
+    author: "example_template"
+    status: "example_only"
+    changes:
+      - op: "set"
+        path: "multi_asi.capability_distribution"
+        value: "roughly_equal"
+
+  - id: "wc_multi_asi_ex_2_system_defects"
+    description: "Example 2 (Multi-ASI): One independent system defects from shared alignment."
+    rationale: "Example only: shifts inter-ASI alignment to misaligned and interaction to competitive."
+    author: "example_template"
+    status: "example_only"
+    changes:
+      - op: "set"
+        path: "multi_asi.inter_asi_alignment"
+        value: "misaligned"
+      - op: "set"
+        path: "multi_asi.inter_asi_interaction"
+        value: "competitive"
+
+  - id: "wc_multi_asi_ex_3_coordination_collapses"
+    description: "Example 3 (Multi-ASI): Coordination between systems collapses under weak enforcement."
+    rationale: "Example only: tests coherence when interaction becomes competitive and enforcement drops."
+    author: "example_template"
+    status: "example_only"
+    changes:
+      - op: "set"
+        path: "multi_asi.inter_asi_interaction"
+        value: "competitive"
+      - op: "shift"
+        path: "governance_regime.enforcement_capacity"
+        delta: -0.20
+
+# Composition Perturbation Template (1 CLEARLY MARKED EXAMPLE — replace with human-authored perturbation)
+composition_wildcards:
+  - id: "wc_ex_add_peer_system"
+    description: "Example only: Perturb a single-system scenario by introducing a peer ASI system."
+    rationale: "Example only: used by the 'perturbed' method in the three-way comparison."
+    author: "example_template"
+    status: "example_only"
+    changes:
+      - op: "set"
+        path: "multi_asi.number_of_asis"
+        value: "two_to_three"
+      - op: "set"
+        path: "multi_asi.capability_distribution"
+        value: "roughly_equal"
+      - op: "set"
+        path: "multi_asi.inter_asi_alignment"
+        value: "partial"
+      - op: "set"
+        path: "multi_asi.inter_asi_interaction"
+        value: "competitive"
+      - op: "set"
+        path: "multi_asi.control_structure"
+        value: "independent"

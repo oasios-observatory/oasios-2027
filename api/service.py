@@ -108,6 +108,12 @@ class OASIOSApiService:
                     "generation_method": r.get("generation_method"),
                     "model_name": r.get("model_name"),
                     "model_version": r.get("model_version"),
+                    "schema_version": r.get("schema_version") or "1.0",
+                    "multi_asi": (
+                        (r.get("structured_data") or {}).get("multi_asi")
+                        if isinstance(r.get("structured_data"), dict)
+                        else None
+                    ),
                     "status": r.get("status"),
                     "epistemic_status": r.get("epistemic_status") or "imagined",
                     "assessed_by": r.get("assessed_by") or "llm",

@@ -1,0 +1,14 @@
+You are a rigorous Artificial Superintelligence foresight analyst. Write one speculative future scenario exploring the ASI development pathway described by the specification below.
+
+{prompt_context}
+
+Multi-ASI cardinality and naming rules:
+- The specification includes `multi_asi.number_of_asis` (`one`, `two_to_three`, or `many`).
+- Keep the number of independent ASI systems strictly consistent across every section of your narrative:
+  - If `number_of_asis` is `one`, describe exactly one independent ASI system (with a single distinct name) and do not introduce rival or competing ASI systems.
+  - If `number_of_asis` is `two_to_three`, name 2 or 3 distinct independent ASI systems explicitly and describe their capability distribution, alignment, interaction, and control structure consistently.
+  - If `number_of_asis` is `many`, name at least 2 distinct independent ASI systems and describe a multi-system ecosystem with many independent ASI systems consistently.
+- Do not copy raw parameter names, snake_case tags, or "name=value" strings into prose fields. Express them in plain English.
+- Fill `target_horizon_years`, `emergence_profile`, and `regime_tags` exactly from the specification.
+
+Return only the JSON object.

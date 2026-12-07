@@ -8,6 +8,7 @@ from typing import Any
 from analysis.elicitation import aggregate_round_question, export_round_results
 from database.repositories.elicitation_repository import ElicitationRepository
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 
 
 def load_elicitation_overview(ctx: ServiceContext) -> dict[str, Any]:
@@ -31,6 +32,7 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Expert Elicitation & Delphi Rounds")
+    render_page_guide("elicitation")
     st.caption(
         "Anonymous, append-only local elicitation. "
         "Human and LLM responses are reported separately; LLM panelists are not independent confirmation."
@@ -64,7 +66,48 @@ def render(ctx: ServiceContext) -> None:
     rounds = repo.list_rounds(panel_id)
     questions = repo.list_questions(panel_id)
 
+    with st.expander(
+        "Panel Setup: Add Members, Questions & Rounds",
+        expanded=not (members and questions and rounds),
+    ):
+        st.caption(
+            "Guideline: Register pseudonymous panelists (`human` vs. `llm` kept separate), add probability questions, and open a round before collecting responses."
+        )
+        t_m, t_q, t_r = st.tabs(["Add Member", "Add Question", "Open / Close Round"])
+        with t_m:
+            m_pseudo = st.text_input(
+                "Pseudonymous ID (e.g., Expert-A)", key="elicit_m_pseudo"
+            )
+            m_type = st.selectbox("Member type", ["human", "llm"], key="elicit_m_type")
+            if st.button("Add Member", key="elicit_add_m_btn") and m_pseudo.strip():
+                repo.add_member(
+                    panel_id=panel_id,
+                    pseudonymous_id=m_pseudo.strip(),
+                    member_type=m_type,
+                )
+                st.success(f"Added member {m_pseudo.strip()}.")
+                st.rerun()
+        with t_q:
+            q_text = st.text_input(
+                "Question text (binary/probability)", key="elicit_q_text"
+            )
+            if st.button("Add Question", key="elicit_add_q_btn") and q_text.strip():
+                repo.add_question(panel_id=panel_id, question_text=q_text.strip())
+                st.success("Added question.")
+                st.rerun()
+        with t_r:
+            next_num = (
+                max((int(r.get("round_number") or 0) for r in rounds), default=0) + 1
+            )
+            if st.button(f"Open Round {next_num}", key="elicit_open_r_btn"):
+                repo.create_round(panel_id=panel_id, round_number=next_num)
+                st.success(f"Opened Round {next_num}.")
+                st.rerun()
+
     st.subheader("Submit Response (Append-Only)")
+    st.caption(
+        "Guideline: Select an open round, question, and pseudonymous respondent. Submitted probabilities and rationales are append-only."
+    )
     open_rounds = [r for r in rounds if r.get("status") == "open"]
     if open_rounds and questions and members:
         r_map = {f"Round {r['round_number']}": r for r in open_rounds}

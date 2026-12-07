@@ -37,6 +37,7 @@ from interface import (
     scenario_view,
     signal_view,
 )
+from interface.ui_guides import render_page_guide
 
 
 def load_dashboard_overview(ctx: ServiceContext) -> dict[str, Any]:
@@ -98,6 +99,7 @@ def render_overview(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("OASIOS Observatory Overview")
+    render_page_guide("overview")
     st.markdown(
         "The **Open Artificial Superintelligence Ontologies and Scenarios Observatory (OASIOS)** "
         "is a modular, experiment-driven research platform for exploring alternative trajectories of "
@@ -117,6 +119,15 @@ def render_overview(ctx: ServiceContext) -> None:
     st.caption(
         f"Database: `{overview['db_path']}` | Default Model: `{overview['model']}`"
     )
+    b1, b2 = st.columns(2)
+    with b1:
+        if st.button("Refresh Overview", key="dash_refresh_btn"):
+            st.rerun()
+    with b2:
+        if st.button("Check Health", key="dash_health_btn"):
+            from main import _cmd_health
+
+            st.json(_cmd_health(str(ctx.db_path), check_ollama=True))
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Experiments", counts["experiments"])

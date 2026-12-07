@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 from parameter_engine.consistency_matrix import (
     ConsistencyMatrixError,
     load_consistency_matrix,
@@ -44,6 +45,7 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Morphological Consistency Matrix")
+    render_page_guide("consistency")
     st.caption(
         "Inspectable, versioned pairwise parameter ratings (consistent, conditional, inconsistent) "
         "and their share of excluded parameter space."
@@ -80,3 +82,79 @@ def render(ctx: ServiceContext) -> None:
         rows = [r for r in rows if reason_query in str(r.get("reason") or "").lower()]
 
     st.dataframe(rows, width="stretch")
+
+    with st.expander(
+        "Edit Consistency Matrix Rating (Human Authorship)", expanded=False
+    ):
+        st.caption(
+            "Guideline: Updates `config/consistency_matrix.yaml` with a named human `rated_by` and date. "
+            "`conditional` and `inconsistent` ratings require a non-empty `reason`."
+        )
+        all_pairs = ov["pairs"]
+        if all_pairs:
+            pair_labels = {
+                f"{p['param_a']}={p['value_a']} + {p['param_b']}={p['value_b']} [{p['rating']}]": p
+                for p in all_pairs
+            }
+            sel_p = st.selectbox(
+                "Select pair", list(pair_labels.keys()), key="cm_edit_pair"
+            )
+            cur_p = pair_labels[sel_p]
+            c_r1, c_r2 = st.columns(2)
+            with c_r1:
+                new_rating = st.selectbox(
+                    "New rating",
+                    ["consistent", "conditional", "inconsistent"],
+                    index=["consistent", "conditional", "inconsistent"].index(
+                        cur_p["rating"]
+                        if cur_p["rating"]
+                        in ("consistent", "conditional", "inconsistent")
+                        else "consistent"
+                    ),
+                    key="cm_edit_rating",
+                )
+            with c_r2:
+                rated_by = st.text_input("Rated by (human author)", key="cm_edit_by")
+            new_reason = st.text_input(
+                "Reason / rationale",
+                value=str(cur_p.get("reason") or ""),
+                key="cm_edit_reason",
+            )
+            if st.button("Save Matrix Rating", key="cm_save_btn"):
+                if not rated_by.strip():
+                    st.warning("Human `rated_by` author name is required.")
+                elif (
+                    new_rating in ("conditional", "inconsistent")
+                    and not new_reason.strip()
+                ):
+                    st.warning(f"Rating '{new_rating}' requires a non-empty reason.")
+                else:
+                    from datetime import datetime, timezone
+                    from parameter_engine.consistency_matrix import _parse_yaml_or_json
+
+                    mpath = Path("config/consistency_matrix.yaml")
+                    raw = _parse_yaml_or_json(mpath.read_text(encoding="utf-8"))
+                    raw["rated_by"] = rated_by.strip()
+                    raw["rated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                    for item in raw.get("pairs") or []:
+                        if (
+                            item.get("param_a") == cur_p["param_a"]
+                            and item.get("value_a") == cur_p["value_a"]
+                            and item.get("param_b") == cur_p["param_b"]
+                            and item.get("value_b") == cur_p["value_b"]
+                        ):
+                            item["rating"] = new_rating
+                            item["reason"] = new_reason.strip()
+                            break
+                    try:
+                        import yaml  # type: ignore
+
+                        mpath.write_text(
+                            yaml.safe_dump(raw, sort_keys=False), encoding="utf-8"
+                        )
+                    except ImportError:
+                        import json
+
+                        mpath.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+                    st.success("Saved consistency matrix rating.")
+                    st.rerun()

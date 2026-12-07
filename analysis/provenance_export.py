@@ -302,6 +302,41 @@ def export_release_bundle(
         "consistency_matrix_version": release.get("consistency_matrix_version"),
         "snapshot_id": release.get("snapshot_id"),
         "snapshot_content_hash": snapshot.get("content_hash") if snapshot else None,
+        "schema_versions": sorted(
+            {str(ps.get("schema_version") or "1.0") for ps in inputs["parameter_sets"]}
+            | {str(sc.get("schema_version") or "1.0") for sc in inputs["scenarios"]}
+        ),
+        "multi_asi_blocks": [
+            {
+                "parameter_set_id": ps.get("id"),
+                "schema_version": ps.get("schema_version") or "1.0",
+                "multi_asi": (
+                    json.loads(ps["multi_asi_json"])
+                    if ps.get("multi_asi_json")
+                    else json.loads(ps.get("parameters_json") or "{}").get("multi_asi")
+                ),
+            }
+            for ps in inputs["parameter_sets"]
+        ],
+        "multi_asi_exploration_summary": {
+            "schema_versions_count": len(
+                {
+                    str(ps.get("schema_version") or "1.0")
+                    for ps in inputs["parameter_sets"]
+                }
+            ),
+            "specified_multi_asi_count": sum(
+                1
+                for ps in inputs["parameter_sets"]
+                if (
+                    json.loads(ps["multi_asi_json"])
+                    if ps.get("multi_asi_json")
+                    else json.loads(ps.get("parameters_json") or "{}").get("multi_asi")
+                    or {}
+                ).get("number_of_asis")
+                in ("one", "two_to_three", "many")
+            ),
+        },
         "code_revision": _git_revision(),
         "files": file_hashes,
     }

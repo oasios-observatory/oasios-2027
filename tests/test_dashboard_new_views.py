@@ -29,7 +29,9 @@ def test_new_dashboard_view_loaders(tmp_path: Path) -> None:
         assert bt_ov["plan_hash"]
         assert "runs" in bt_ov
 
-        sim_ov = simulation_view.load_simulation_overview(ctx, model_name="system_dynamics")
+        sim_ov = simulation_view.load_simulation_overview(
+            ctx, model_name="system_dynamics"
+        )
         assert sim_ov["model_version"] == "sd_v1.0"
         assert sim_ov["one_at_a_time"]["n_parameters"] > 0
         assert sim_ov["morris"]["n_trajectories"] == 6

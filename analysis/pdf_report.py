@@ -63,6 +63,7 @@ REPORT_SECTIONS: tuple[str, ...] = (
     "signposts",
     "releases",
     "stress_test",
+    "multi_asi_exploration",
 )
 
 
@@ -2126,7 +2127,100 @@ def _build_stress_test_section(
         )
 
 
+def _build_multi_asi_exploration_section(
+    story: list[Any], ctx: ServiceContext, styles: dict[str, ParagraphStyle]
+) -> None:
+    from analysis.multi_asi_exploration import build_multi_asi_exploration_data
+
+    data = build_multi_asi_exploration_data(ctx)
+    story.append(Paragraph("Multi-ASI Exploration", styles["SectionHeader"]))
+    story.append(Paragraph(data["epistemic_label"], styles["Caption"]))
+    story.append(Paragraph(data["sampling_note"], styles["Caption"]))
+
+    # Quota coverage
+    q_rows = [["Stratum", "Min Quota", "Observed"]]
+    for sid, info in sorted((data.get("quota_coverage") or {}).items()):
+        q_rows.append([sid, str(info["min_count"]), str(info["observed_count"])])
+    story.append(Paragraph("Coverage vs. Quotas", styles["SubSectionHeader"]))
+    story.append(_styled_table(q_rows, col_widths=[220, 100, 100]))
+
+    # Contradiction rate, matrix coherence, archetype split, comparison
+    comp = data.get("comparison") or {}
+    comp_text = (
+        f"Multi-ASI scenarios: {data.get('multi_asi_scenario_count', 0)}; "
+        f"contradiction rate: {data.get('contradiction_rate')}; "
+        f"matrix coherence: {data.get('matrix_coherence')}; "
+        f"comparison status: {comp.get('status', 'ok')} ({comp.get('reason', 'matched')})."
+    )
+    story.append(Paragraph(comp_text, styles["BodyTextClean"]))
+
+    # Signpost indicator alignment
+    sa = data.get("signpost_alignment") or {}
+    story.append(Paragraph("Signpost Indicator Alignment", styles["SubSectionHeader"]))
+    story.append(
+        Paragraph(
+            f"Defined archetype alignment entries: {len(sa.get('archetypes') or {})}.",
+            styles["BodyTextClean"],
+        )
+    )
+
+    # Simulation outputs
+    story.append(
+        Paragraph(
+            "Simulation Outputs (model output under assumptions)",
+            styles["SubSectionHeader"],
+        )
+    )
+    sim_rows = [
+        ["Configuration", "One Dominant", "Stable Multiple", "No Stable Outcome"]
+    ]
+    for cfg in (data.get("simulation_outputs") or {}).get("configurations") or []:
+        sh = cfg.get("outcome_shares") or {}
+        sim_rows.append(
+            [
+                str(cfg.get("configuration")),
+                str(sh.get("one_dominant", 0.0)),
+                str(sh.get("stable_multiple", 0.0)),
+                str(sh.get("no_stable_outcome", 0.0)),
+            ]
+        )
+    story.append(_styled_table(sim_rows, col_widths=[180, 90, 90, 100]))
+
+    # Composition subsection
+    comp_sub = data.get("composition") or {}
+    story.append(Paragraph("Composition", styles["SubSectionHeader"]))
+    story.append(
+        Paragraph(
+            f"Composed scenarios: {comp_sub.get('composed_scenario_count', 0)}. "
+            f"{comp_sub.get('independence_note', '')}",
+            styles["BodyTextClean"],
+        )
+    )
+
+    # Separate subsection: World Indicators
+    story.append(
+        Paragraph("World Indicators (Multi-ASI Candidates)", styles["SubSectionHeader"])
+    )
+    story.append(
+        Paragraph(
+            f"Candidate indicators tracked (blocked_until_reviewed): {len(data.get('world_indicators') or [])}.",
+            styles["BodyTextClean"],
+        )
+    )
+
+    # Separate subsection: Tool Diagnostics
+    story.append(Paragraph("Tool Diagnostics", styles["SubSectionHeader"]))
+    td = data.get("tool_diagnostics") or {}
+    story.append(
+        Paragraph(
+            f"Matrix v2: {td.get('consistency_matrix_v2')}; Validator: {td.get('validator_multi_asi_rules')}.",
+            styles["BodyTextClean"],
+        )
+    )
+
+
 _SECTION_BUILDERS = {
+    "multi_asi_exploration": _build_multi_asi_exploration_section,
     "stress_test": _build_stress_test_section,
     "dashboard": _build_dashboard_section,
     "experiments": _build_experiments_section,

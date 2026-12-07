@@ -17,6 +17,63 @@ indicators:
     status: blocked_until_reviewed
     blocked_reason: "Source 'epoch_ai' is unreviewed in source_registry."
 
+  # Multi-ASI Candidate Indicators (human review & completion required before activation)
+  - id: frontier_lab_capability_gap
+    name: "Capability Gap Between Top Two or Three Labs"
+    definition: "Pending human completion: score or compute-equivalent gap separating the top 2-3 frontier AI organizations."
+    unit: "pending_unit"
+    proposed_source: "pending_human_selection (e.g., Epoch AI / public evaluation leaderboards)"
+    source_id: epoch_ai
+    defined_by: pending
+    update_frequency: quarterly
+    expected_next_update: "2027-04-01"
+    grace_days: 14
+    active: false
+    status: blocked_until_reviewed
+    blocked_reason: "Candidate indicator awaiting human definition, source selection, and source_registry review."
+
+  - id: organizations_near_frontier_count
+    name: "Organizations Within Stated Distance of Frontier"
+    definition: "Pending human completion: count of independent organizations training models within a human-specified threshold of frontier capability."
+    unit: "organizations"
+    proposed_source: "pending_human_selection (e.g., Epoch AI Notable Models)"
+    source_id: epoch_ai
+    defined_by: pending
+    update_frequency: quarterly
+    expected_next_update: "2027-04-01"
+    grace_days: 14
+    active: false
+    status: blocked_until_reviewed
+    blocked_reason: "Candidate indicator awaiting human definition, source selection, and source_registry review."
+
+  - id: largest_cluster_compute_concentration
+    name: "Compute Concentration Across Largest Clusters"
+    definition: "Pending human completion: share of top-cluster accelerator capacity held by the largest k clusters or operators."
+    unit: "share_0_to_1"
+    proposed_source: "pending_human_selection (e.g., Epoch AI Compute Clusters)"
+    source_id: epoch_ai
+    defined_by: pending
+    update_frequency: quarterly
+    expected_next_update: "2027-04-01"
+    grace_days: 14
+    active: false
+    status: blocked_until_reviewed
+    blocked_reason: "Candidate indicator awaiting human definition, source selection, and source_registry review."
+
+  - id: open_weights_frontier_lag
+    name: "Open-Weights Lag Behind Frontier"
+    definition: "Pending human completion: time or benchmark lag between top closed-weights frontier release and closest open-weights release."
+    unit: "months"
+    proposed_source: "pending_human_selection (e.g., Epoch AI / open benchmark logs)"
+    source_id: epoch_ai
+    defined_by: pending
+    update_frequency: monthly
+    expected_next_update: "2027-02-01"
+    grace_days: 14
+    active: false
+    status: blocked_until_reviewed
+    blocked_reason: "Candidate indicator awaiting human definition, source selection, and source_registry review."
+
   - id: notable_models_per_quarter
     name: "Notable Models Released per Quarter"
     definition: "Count of newly released notable AI systems per calendar quarter."

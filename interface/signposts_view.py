@@ -6,6 +6,7 @@ from typing import Any
 
 from analysis.signpost_evaluator import ALIGNMENT_DISCLAIMER, compute_alignment_summary
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 
 
 def load_signposts_overview(ctx: ServiceContext) -> dict[str, Any]:
@@ -36,16 +37,34 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Signposts & Indicator Alignment")
+    render_page_guide("signposts")
     ov = load_signposts_overview(ctx)
     st.info(ov["disclaimer"])
+    if st.button("Evaluate Active Signposts", key="sp_eval_btn"):
+        from analysis.signpost_evaluator import evaluate_all_signposts
+
+        res = evaluate_all_signposts(
+            signpost_repository=ctx.signposts,
+            indicator_repository=ctx.indicators,
+            trend_repository=ctx.trends,
+            signal_repository=ctx.signals,
+        )
+        st.success(f"Evaluated {len(res)} active signpost(s).")
+        st.rerun()
 
     st.subheader("Indicator Alignment by Archetype")
+    st.caption(
+        "Independent evidence-alignment counts per archetype; never normalized into probabilities."
+    )
     if ov["archetypes"]:
         st.dataframe(ov["archetypes"], width="stretch")
     else:
         st.info("No active discriminating signposts evaluated yet.")
 
     st.subheader("Signpost Statuses")
+    st.caption(
+        "Latest deterministic evaluation (`triggered`, `not_triggered`, `uncertain`, or `insufficient_data`) for each registered signpost."
+    )
     if ov["signposts"]:
         rows = [
             {
@@ -76,4 +95,7 @@ def render(ctx: ServiceContext) -> None:
 
     if ov["non_discriminating_signposts"]:
         st.subheader("Non-Discriminating Signposts (Excluded from Alignment Summary)")
+        st.caption(
+            "Signposts that point identically to multiple archetypes and therefore cannot distinguish between them."
+        )
         st.dataframe(ov["non_discriminating_signposts"], width="stretch")

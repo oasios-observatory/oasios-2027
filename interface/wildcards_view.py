@@ -6,6 +6,7 @@ from typing import Any
 
 from analysis.wildcard_stress import compute_robustness_profile
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 
 
 def load_wildcards_overview(ctx: ServiceContext) -> dict[str, Any]:
@@ -26,10 +27,18 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Stress Test of Assumptions (Wild-Card Perturbations)")
+    render_page_guide("wildcards")
     st.caption(
         "Applies documented perturbations to existing scenarios and checks coherence under the consistency matrix "
         "and parameter validator. No narratives are generated and no perturbations are invented automatically."
     )
+
+    if st.button("Run Wild-Card Stress Test", key="wc_run_btn"):
+        from analysis.wildcard_stress import run_wildcard_stress_test
+
+        res = run_wildcard_stress_test(ctx, persist=True)
+        st.success(f"Completed stress test run {res['run_id'][:8]} ({res.get('n_runs', len(res.get('runs') or []))} evaluations).")
+        st.rerun()
 
     ov = load_wildcards_overview(ctx)
     if not ov["runs"]:

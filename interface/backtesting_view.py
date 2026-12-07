@@ -11,6 +11,7 @@ from analysis.backtesting import (
 )
 from database.repositories.backtest_repository import BacktestRepository
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 
 
 def load_backtesting_overview(ctx: ServiceContext) -> dict[str, Any]:
@@ -33,6 +34,7 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("As-Of Backtesting")
+    render_page_guide("backtesting")
     st.caption(
         "Replays stored snapshots at past as-of dates using fetched_at (excluding backfilled=1 rows) "
         "to check trend and signpost flags against later observations without future leakage."
@@ -66,7 +68,7 @@ def render(ctx: ServiceContext) -> None:
 
     st.subheader("Persisted Backtest Runs")
     st.caption(
-        "Summary of stored backtest runs showing plan_hash, evaluated count (n), hit rate, false-alarm rate, and excluded backfilled count."
+        "Summary of stored backtest runs: plan_hash locks the pre-registered cutoffs; hit_rate is the share of true shifts flagged on time; false_alarm_rate is flags without a later shift; excluded_backfilled prevents look-ahead leakage."
     )
     if ov["runs"]:
         st.dataframe(
@@ -78,7 +80,9 @@ def render(ctx: ServiceContext) -> None:
                     "excluded_backfilled": r["excluded_backfilled_count"],
                     "n_evaluated": (r.get("summary") or {}).get("n_evaluated"),
                     "hit_rate": (r.get("summary") or {}).get("hit_rate"),
-                    "false_alarm_rate": (r.get("summary") or {}).get("false_alarm_rate"),
+                    "false_alarm_rate": (r.get("summary") or {}).get(
+                        "false_alarm_rate"
+                    ),
                     "created_at": r["created_at"],
                 }
                 for r in ov["runs"]

@@ -75,6 +75,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Load signals from corpus snapshot ID.",
     )
     p_analyze.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    p_analyze.add_argument(
+        "--include-multi-asi",
+        action="store_true",
+        default=False,
+        help="Include schema v2.0 multi_asi scenarios (excluded by default).",
+    )
 
     # stats
     p_stats = sub.add_parser(
@@ -82,6 +88,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Run statistical comparison (CIs, effect sizes, permutation tests).",
     )
     p_stats.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    p_stats.add_argument(
+        "--include-multi-asi",
+        action="store_true",
+        default=False,
+        help="Include schema v2.0 multi_asi scenarios (excluded by default).",
+    )
     p_stats.add_argument(
         "--baseline", default="speculative", help="Baseline generation method."
     )
@@ -199,6 +211,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Load signals from corpus snapshot ID.",
     )
     p_report.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    p_report.add_argument(
+        "--include-multi-asi",
+        action="store_true",
+        default=False,
+        help="Include schema v2.0 multi_asi scenarios (excluded by default).",
+    )
 
     # run
     p_run = sub.add_parser("run", help="Create and execute an OASIOS experiment.")
@@ -241,6 +259,23 @@ def _build_parser() -> argparse.ArgumentParser:
         dest="snapshot_id",
         default=None,
         help="Load signals from corpus snapshot ID.",
+    )
+    p_run.add_argument(
+        "--multi-asi",
+        action="store_true",
+        default=False,
+        help="Opt-in to schema v2.0 multi_asi stratified parameter block (default off).",
+    )
+    p_run.add_argument(
+        "--strata",
+        default="config/multi_asi_strata.yaml",
+        help="Stratified Multi-ASI sampling template YAML.",
+    )
+    p_run.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=False,
+        help="Print generation plan without running LLM calls or mutating DB.",
     )
     p_run.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
@@ -785,6 +820,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_rcmp = sub.add_parser("release-compare", help="Compare two scenario releases.")
     p_rcmp.add_argument("prev_release_id", help="Previous release ID.")
     p_rcmp.add_argument("curr_release_id", help="Current release ID.")
+    p_rcmp.add_argument(
+        "--include-multi-asi",
+        action="store_true",
+        default=False,
+        help="Include schema v2.0 multi_asi scenarios (excluded by default).",
+    )
     p_rcmp.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
     # wildcards
@@ -1105,6 +1146,37 @@ def _build_parser() -> argparse.ArgumentParser:
     p_exp.add_argument("--out", default=None, help="Output bundle directory.")
     p_exp.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
+    # compose (Session 22)
+    p_comp = sub.add_parser(
+        "compose",
+        help="Plan or compose Multi-ASI scenarios from parent scenarios.",
+    )
+    p_comp.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=True,
+        help="Print planned parent sets, rejections, and count without writing (default).",
+    )
+    p_comp.add_argument(
+        "--apply",
+        action="store_true",
+        default=False,
+        help="Execute composition (requires approved config/composition.yaml and pinned digest).",
+    )
+    p_comp.add_argument(
+        "--model-digest",
+        required=True,
+        help="Pinned model digest (cannot be empty or 'latest').",
+    )
+    p_comp.add_argument("--config-path", default="config/composition.yaml")
+    p_comp.add_argument(
+        "--exclusions-path", default="config/composition_exclusions.yaml"
+    )
+    p_comp.add_argument("--arity", type=int, default=2, choices=[2, 3])
+    p_comp.add_argument("--limit", type=int, default=10)
+    p_comp.add_argument("--seed", type=int, default=42)
+    p_comp.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
     return parser
 
 
@@ -1194,14 +1266,24 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             db_path=args.db_path, with_ollama=False, snapshot_id=args.snapshot_id
         )
         try:
+            from analysis.diversity import (
+                compare_matrix_before_and_after,
+                filter_scenarios_by_schema,
+            )
+
+            all_scenarios = ctx.scenarios.get_all()
+            filtered_scenarios, schema_meta = filter_scenarios_by_schema(
+                all_scenarios,
+                include_multi_asi=bool(getattr(args, "include_multi_asi", False)),
+            )
             report = ctx.analysis_manager.run_full_report()
+            report["schema_comparability"] = schema_meta
             try:
-                from analysis.diversity import compare_matrix_before_and_after
                 from parameter_engine.consistency_matrix import load_consistency_matrix
 
                 matrix = load_consistency_matrix()
                 report["matrix_coverage"] = matrix.compute_coverage(
-                    existing_scenarios=ctx.scenarios.get_all()
+                    existing_scenarios=filtered_scenarios
                 )
                 report["diversity_before_after"] = compare_matrix_before_and_after(
                     list(range(1000, 1015)),
@@ -1231,6 +1313,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.command == "stats":
         ctx = open_services(db_path=args.db_path, with_ollama=False)
         try:
+            from analysis.diversity import filter_scenarios_by_schema
+
+            _, schema_meta = filter_scenarios_by_schema(
+                ctx.scenarios.get_all(),
+                include_multi_asi=bool(getattr(args, "include_multi_asi", False)),
+            )
             report = run_statistical_comparison(
                 ctx.experiments,
                 ctx.parameters,
@@ -1238,6 +1326,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 ctx.scenarios,
                 baseline_method=args.baseline,
             )
+            report["schema_comparability"] = schema_meta
             print(json.dumps(report, indent=2, default=str))
             return 0
         finally:
@@ -1849,7 +1938,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
         ctx = open_services(db_path=args.db_path, with_ollama=False)
         try:
-            res = compare_releases(ctx, args.prev_release_id, args.curr_release_id)
+            res = compare_releases(
+                ctx,
+                args.prev_release_id,
+                args.curr_release_id,
+                include_multi_asi=bool(getattr(args, "include_multi_asi", False)),
+            )
             print(json.dumps(res, indent=2, default=str))
             return 0
         finally:
@@ -2320,7 +2414,44 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         finally:
             ctx.close()
 
+    if args.command == "compose":
+        from composition.composer import plan_composition_dry_run
+
+        dbp = args.db_path or "data/oasios.db"
+        if getattr(args, "apply", False):
+            print(
+                json.dumps(
+                    {
+                        "status": "blocked",
+                        "reason": "compose --apply requires human-approved config/composition.yaml and explicit experiment execution.",
+                    },
+                    indent=2,
+                )
+            )
+            return 1
+        res = plan_composition_dry_run(
+            dbp,
+            model_digest=args.model_digest,
+            config_path=args.config_path,
+            exclusions_path=args.exclusions_path,
+            arity=args.arity,
+            limit=args.limit,
+            seed=args.seed,
+        )
+        print(json.dumps(res, indent=2, default=str))
+        return 0
+
     if args.command == "run":
+        if getattr(args, "dry_run", False) and getattr(args, "multi_asi", False):
+            from parameter_engine.multi_asi import plan_multi_asi_run
+
+            plan = plan_multi_asi_run(
+                count=int(args.count),
+                seed=int(args.seed),
+                strata_path=args.strata,
+            )
+            print(json.dumps(plan, indent=2, default=str))
+            return 0
         ctx = open_services(
             db_path=args.db_path, with_ollama=True, snapshot_id=args.snapshot_id
         )

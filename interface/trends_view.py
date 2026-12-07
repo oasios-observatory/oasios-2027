@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 
 
 def load_trends_overview(ctx: ServiceContext) -> dict[str, Any]:
@@ -50,10 +51,55 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Trend Detection & Safeguards")
+    render_page_guide("trends")
     st.caption(
         "All uncertainty intervals are conditional on the model structure. "
         "Insufficient indicators return 'insufficient data'; changes below MDC are labeled 'below detectable change'."
     )
+
+    with st.expander("Run Trend Detection", expanded=False):
+        st.caption(
+            "Guideline: Computes Mann-Kendall / Sen's slope and BH-FDR adjusted p-values across world indicators and tool health metrics."
+        )
+        t1, t2, t3 = st.columns(3)
+        with t1:
+            tr_min_len = int(
+                st.number_input(
+                    "Min series length",
+                    min_value=3,
+                    max_value=50,
+                    value=5,
+                    key="tr_min_len",
+                )
+            )
+        with t2:
+            tr_alpha = float(
+                st.number_input(
+                    "FDR alpha",
+                    min_value=0.01,
+                    max_value=0.25,
+                    value=0.05,
+                    step=0.01,
+                    key="tr_alpha",
+                )
+            )
+        with t3:
+            tr_seed = int(
+                st.number_input("Random seed", min_value=0, value=42, key="tr_seed")
+            )
+        if st.button("Run Trend Detection", key="tr_run_btn"):
+            from analysis.trend_detection import run_trend_detection
+
+            res = run_trend_detection(
+                indicator_repository=ctx.indicators,
+                collection_repository=ctx.collection,
+                trend_repository=ctx.trends,
+                min_length=tr_min_len,
+                alpha=tr_alpha,
+                seed=tr_seed,
+            )
+            st.success(f"Evaluated {res.get('evaluated', 0)} series.")
+            st.rerun()
 
     ov = load_trends_overview(ctx)
 

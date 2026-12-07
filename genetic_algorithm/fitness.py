@@ -104,6 +104,8 @@ class FitnessEvaluator:
                     nb = self._normalize_numeric(section, key, float(vb))
                     diffs.append(abs(na - nb))
                 elif isinstance(va, str) and isinstance(vb, str):
+                    if va == "not_specified" or vb == "not_specified":
+                        continue
                     diffs.append(0.0 if va == vb else 1.0)
                 elif isinstance(va, bool) and isinstance(vb, bool):
                     diffs.append(0.0 if va == vb else 1.0)

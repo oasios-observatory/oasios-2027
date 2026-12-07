@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 from signal_intelligence.knowledge_graph import KnowledgeGraphService
 
 
@@ -35,7 +36,6 @@ def load_kg_overview(
     }
 
 
-
 def build_kg_graph_data(
     ctx: ServiceContext,
     *,
@@ -47,7 +47,11 @@ def build_kg_graph_data(
     svc = KnowledgeGraphService(ctx.database)
     repo = svc.repository
     mentions = repo.list_mentions(
-        entity_id=(repo.get_entity(entity_query)["id"] if entity_query and repo.get_entity(entity_query) else None),
+        entity_id=(
+            repo.get_entity(entity_query)["id"]
+            if entity_query and repo.get_entity(entity_query)
+            else None
+        ),
         verified_only=not include_pending,
     )
     relations = repo.list_relations()
@@ -78,7 +82,12 @@ def build_kg_graph_data(
             s_label = (sig.get("title") if sig else sid)[:40]
             nodes.setdefault(
                 f"signal:{sid}",
-                {"id": f"signal:{sid}", "kind": "signal", "entity_type": "signal", "label": s_label},
+                {
+                    "id": f"signal:{sid}",
+                    "kind": "signal",
+                    "entity_type": "signal",
+                    "label": s_label,
+                },
             )
             edges.append(
                 {
@@ -91,7 +100,9 @@ def build_kg_graph_data(
             )
 
     if entity_query:
-        for sc in svc.query_scenarios_for_entity(entity_query, include_pending=include_pending):
+        for sc in svc.query_scenarios_for_entity(
+            entity_query, include_pending=include_pending
+        ):
             sc_id = str(sc["scenario_id"])
             nodes.setdefault(
                 f"scenario:{sc_id}",
@@ -120,11 +131,21 @@ def build_kg_graph_data(
         tn = f"entity:{rel['to_entity_id']}"
         nodes.setdefault(
             fn,
-            {"id": fn, "kind": "entity", "entity_type": rel.get("from_type"), "label": rel.get("from_name") or fn},
+            {
+                "id": fn,
+                "kind": "entity",
+                "entity_type": rel.get("from_type"),
+                "label": rel.get("from_name") or fn,
+            },
         )
         nodes.setdefault(
             tn,
-            {"id": tn, "kind": "entity", "entity_type": rel.get("to_type"), "label": rel.get("to_name") or tn},
+            {
+                "id": tn,
+                "kind": "entity",
+                "entity_type": rel.get("to_type"),
+                "label": rel.get("to_name") or tn,
+            },
         )
         edges.append(
             {
@@ -156,7 +177,9 @@ def _render_kg_graph(graph_data: dict[str, Any]) -> None:
     nodes = graph_data.get("nodes") or []
     edges = graph_data.get("edges") or []
     if not nodes:
-        st.info("No graph nodes to display yet. Extract mentions or select an entity first.")
+        st.info(
+            "No graph nodes to display yet. Extract mentions or select an entity first."
+        )
         return
 
     # Deterministic circular layout grouped by kind
@@ -164,7 +187,11 @@ def _render_kg_graph(graph_data: dict[str, Any]) -> None:
     n_total = len(nodes)
     for idx, node in enumerate(nodes):
         angle = (2.0 * math.pi * idx) / max(1, n_total)
-        radius = 1.0 if node["kind"] == "entity" else (1.8 if node["kind"] == "signal" else 2.5)
+        radius = (
+            1.0
+            if node["kind"] == "entity"
+            else (1.8 if node["kind"] == "signal" else 2.5)
+        )
         pos[node["id"]] = (radius * math.cos(angle), radius * math.sin(angle))
 
     try:
@@ -200,7 +227,10 @@ def _render_kg_graph(graph_data: dict[str, Any]) -> None:
                     mode="markers+text",
                     text=[n["label"] for n in sub],
                     textposition="top center",
-                    marker={"size": 12 if kind == "entity" else 9, "color": kind_colors[kind]},
+                    marker={
+                        "size": 12 if kind == "entity" else 9,
+                        "color": kind_colors[kind],
+                    },
                     name=kind.capitalize(),
                 )
             )
@@ -218,7 +248,13 @@ def _render_kg_graph(graph_data: dict[str, Any]) -> None:
         for e in edges:
             x0, y0 = pos[e["source"]]
             x1, y1 = pos[e["target"]]
-            ax.plot([x0, x1], [y0, y1], linestyle="-" if e["verified"] else ":", color="gray", alpha=0.6)
+            ax.plot(
+                [x0, x1],
+                [y0, y1],
+                linestyle="-" if e["verified"] else ":",
+                color="gray",
+                alpha=0.6,
+            )
         for n in nodes:
             x, y = pos[n["id"]]
             ax.scatter([x], [y], s=50)
@@ -226,11 +262,13 @@ def _render_kg_graph(graph_data: dict[str, Any]) -> None:
         ax.axis("off")
         st.pyplot(fig)
 
+
 def render(ctx: ServiceContext) -> None:
     """Render the Knowledge Graph page with brief descriptions for every action and table."""
     import streamlit as st
 
     st.header("Knowledge Graph")
+    render_page_guide("knowledge_graph")
     st.caption(
         "Links labs, models, chips, laws, and benchmarks to signals, indicators, and scenarios."
     )
@@ -330,7 +368,9 @@ def render(ctx: ServiceContext) -> None:
             width="stretch",
         )
     else:
-        st.info("No entities seeded yet. Run `python main.py kg extract --apply` to seed from config/entities.yaml.")
+        st.info(
+            "No entities seeded yet. Run `python main.py kg extract --apply` to seed from config/entities.yaml."
+        )
 
     st.subheader("Cross-Source Co-Mentions")
     st.caption(
@@ -353,23 +393,37 @@ def render(ctx: ServiceContext) -> None:
             f"{m['entity_name']} | {m['matched_text']} ({m['id'][:8]})": m["id"]
             for m in ov["pending_mentions"][:50]
         }
-        sel_m = st.selectbox("Select pending mention", list(mention_opts.keys()), key="kg_pend_sel")
+        sel_m = st.selectbox(
+            "Select pending mention", list(mention_opts.keys()), key="kg_pend_sel"
+        )
         c_app, c_rej = st.columns(2)
         with c_app:
-            if st.button("Approve Mention", key="kg_app_btn") and reviewer.strip():
-                svc.review_mention(
-                    mention_id=mention_opts[sel_m],
-                    resolution_status="resolved",
-                    reviewer=reviewer.strip(),
-                )
-                st.rerun()
+            if st.button("Approve Mention", key="kg_app_btn"):
+                if not reviewer.strip():
+                    st.warning("Enter a Reviewer name before approving a mention.")
+                else:
+                    try:
+                        svc.review_mention(
+                            mention_id=mention_opts[sel_m],
+                            resolution_status="resolved",
+                            reviewer=reviewer.strip(),
+                        )
+                        st.rerun()
+                    except Exception as exc:
+                        st.error(str(exc))
         with c_rej:
-            if st.button("Reject Mention", key="kg_rej_btn") and reviewer.strip():
-                svc.review_mention(
-                    mention_id=mention_opts[sel_m],
-                    resolution_status="rejected",
-                    reviewer=reviewer.strip(),
-                )
-                st.rerun()
+            if st.button("Reject Mention", key="kg_rej_btn"):
+                if not reviewer.strip():
+                    st.warning("Enter a Reviewer name before rejecting a mention.")
+                else:
+                    try:
+                        svc.review_mention(
+                            mention_id=mention_opts[sel_m],
+                            resolution_status="rejected",
+                            reviewer=reviewer.strip(),
+                        )
+                        st.rerun()
+                    except Exception as exc:
+                        st.error(str(exc))
     else:
         st.info("No mentions in pending_review state.")

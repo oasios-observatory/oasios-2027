@@ -94,8 +94,8 @@ agent_race:
       author: "OASIOS Research Team"
     n_actors:
       value: 4
-      min: 2
-      max: 12
+      min: 1
+      max: 24
       unit: "actors"
       source_note: "assumption: stylized oligopoly actor count"
       author: "OASIOS Research Team"
@@ -126,4 +126,19 @@ agent_race:
       max: 1.0
       unit: "log10_multiplier/year"
       source_note: "Epoch AI algorithmic efficiency estimates"
+      author: "OASIOS Research Team"
+    capability_distribution:
+      value: "roughly_equal"
+      unit: "categorical"
+      source_note: "assumption: initial compute dispersion across N actors"
+      author: "OASIOS Research Team"
+    inter_actor_alignment:
+      value: "partial"
+      unit: "categorical"
+      source_note: "assumption: baseline goal alignment between independent actors"
+      author: "OASIOS Research Team"
+    interaction_regime:
+      value: "competitive"
+      unit: "categorical"
+      source_note: "assumption: baseline strategic interaction regime"
       author: "OASIOS Research Team"

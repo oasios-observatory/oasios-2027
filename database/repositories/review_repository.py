@@ -138,7 +138,9 @@ class ReviewRepository:
         latest = self.get_latest_decisions()
         queue: list[dict[str, Any]] = []
 
-        def _append(itype: str, iid: str, title: str, status: str, extra: dict[str, Any]) -> None:
+        def _append(
+            itype: str, iid: str, title: str, status: str, extra: dict[str, Any]
+        ) -> None:
             dec = latest.get((itype, iid))
             if not include_rejected and dec and dec.get("decision") == "rejected":
                 return
@@ -163,7 +165,10 @@ class ReviewRepository:
                     str(r["id"]),
                     str(r["title"] or ""),
                     str(r["status"] or ""),
-                    {"epistemic_status": r["epistemic_status"], "assessed_by": r["assessed_by"]},
+                    {
+                        "epistemic_status": r["epistemic_status"],
+                        "assessed_by": r["assessed_by"],
+                    },
                 )
 
         if item_type in (None, "entity_mention"):
