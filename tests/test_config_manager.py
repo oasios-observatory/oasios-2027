@@ -9,7 +9,12 @@ from core.config_manager import (
 
 
 @pytest.fixture
-def config_environment(tmp_path):
+def config_environment(tmp_path, monkeypatch):
+    for key in list(ConfigManager.ENVIRONMENT_MAPPING.keys()):
+        monkeypatch.delenv(key, raising=False)
+    for key in list(__import__("os").environ.keys()):
+        if key.startswith("OASIOS_"):
+            monkeypatch.delenv(key, raising=False)
 
     root = tmp_path / "OASIOS"
 

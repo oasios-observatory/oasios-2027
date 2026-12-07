@@ -11,7 +11,7 @@ import shutil
 import sqlite3
 import tempfile
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Optional, Sequence
 
 SINGLE_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (

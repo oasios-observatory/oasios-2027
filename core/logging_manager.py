@@ -253,6 +253,7 @@ class LoggingManager:
         full_logger_name = f"{self._logger_namespace}.{logger_name}"
 
         logger = logging.getLogger(full_logger_name)
+        logger.handlers.clear()
 
         logger.setLevel(self.log_level)
 

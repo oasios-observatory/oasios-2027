@@ -130,6 +130,7 @@ def render(ctx: ServiceContext) -> None:
                     st.warning(f"Rating '{new_rating}' requires a non-empty reason.")
                 else:
                     from datetime import datetime, timezone
+
                     from parameter_engine.consistency_matrix import _parse_yaml_or_json
 
                     mpath = Path("config/consistency_matrix.yaml")

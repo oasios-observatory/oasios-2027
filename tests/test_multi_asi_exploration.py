@@ -20,11 +20,11 @@ from analysis.wildcard_stress import (
     evaluate_perturbed_coherence,
     load_wildcards,
 )
+from database.database import Database
+from database.repositories.indicator_repository import IndicatorRepository
 from parameter_engine.consistency_matrix import load_consistency_matrix
 from parameter_engine.parameter_validator import ParameterValidator
 from parameter_engine.speculative_generator import SpeculativeParameterGenerator
-from database.database import Database
-from database.repositories.indicator_repository import IndicatorRepository
 from signal_intelligence.indicator_collector import collect_indicators
 from simulation.agent_race import (
     actor_count_sensitivity,

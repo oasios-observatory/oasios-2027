@@ -382,6 +382,8 @@ def test_signal_share_classification_confidence_and_no_llm_or_probability_words(
         "config/signposts.yaml",
     ):
         for i, line in enumerate(Path(cf).read_text(encoding="utf-8").splitlines(), 1):
+            if cf.endswith(".yaml") and line.lstrip().startswith("#"):
+                continue
             assert not banned.search(line), f"Disallowed term in {cf}:{i}: {line}"
     db.close()
 

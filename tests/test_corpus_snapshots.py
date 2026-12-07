@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
+import base64
 import gzip
 import json
-import shutil
-from pathlib import Path
-
-import base64
 import re
+import shutil
 import zlib
+from pathlib import Path
 
 from analysis.pdf_report import generate_pdf_report
 from database.database import Database

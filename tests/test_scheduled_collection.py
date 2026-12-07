@@ -162,7 +162,32 @@ def test_scheduled_collector_refuses_unreviewed_and_excluded_and_cli_rejects_fla
     db = _make_temp_db(tmp_path)
     sig_repo = SignalRepository(db)
     col_repo = CollectionRepository(db)
-    reg = SourceRegistry()
+    import json as _sc_json
+
+    reg_path = tmp_path / "sched_registry.json"
+    reg_path.write_text(
+        _sc_json.dumps(
+            {
+                "version": "1.0",
+                "sources": {
+                    "unreviewed_src": {
+                        "source_id": "unreviewed_src",
+                        "display_name": "Unreviewed",
+                        "access_class": "CONDITIONAL",
+                        "reviewed": False,
+                    },
+                    "metaculus": {
+                        "source_id": "metaculus",
+                        "display_name": "Metaculus",
+                        "access_class": "EXCLUDED",
+                        "reviewed": True,
+                    },
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    reg = SourceRegistry(registry_path=reg_path)
 
     # Unreviewed source must be refused
     unreviewed_sid = next(

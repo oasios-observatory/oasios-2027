@@ -63,6 +63,7 @@ class SpeculativeParameterGenerator(BaseParameterGenerator):
             )
 
         from pathlib import Path as _Path
+
         from parameter_engine.consistency_matrix import (
             ConsistencyMatrixError,
             load_consistency_matrix,

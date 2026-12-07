@@ -1542,11 +1542,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 )
                 return 0
             if args.claims_command == "score":
-                from forecasting.scoring import plot_calibration_curve, score_claims
-
                 from database.repositories.external_forecast_repository import (
                     ExternalForecastRepository,
                 )
+                from forecasting.scoring import plot_calibration_curve, score_claims
 
                 all_claims = ctx.claims.list_claims(status="all")
                 matched_ext = ExternalForecastRepository(
@@ -1608,6 +1607,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             ctx.close()
     if args.command == "indicators":
         from datetime import date as _date
+
         from signal_intelligence.indicator_collector import collect_indicators
 
         ctx = open_services(db_path=args.db_path, with_ollama=False)
@@ -2032,6 +2032,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.command == "backtest":
         import shutil
         from datetime import datetime, timezone
+
         from analysis.backtesting import run_backtest
         from database.repositories.backtest_repository import BacktestRepository
 
@@ -2234,6 +2235,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.command == "simulate":
         import shutil
         from datetime import datetime, timezone
+
         from database.repositories.indicator_repository import IndicatorRepository
         from database.repositories.simulation_repository import SimulationRepository
         from simulation import (

@@ -37,7 +37,9 @@ def render(ctx: ServiceContext) -> None:
         from analysis.wildcard_stress import run_wildcard_stress_test
 
         res = run_wildcard_stress_test(ctx, persist=True)
-        st.success(f"Completed stress test run {res['run_id'][:8]} ({res.get('n_runs', len(res.get('runs') or []))} evaluations).")
+        st.success(
+            f"Completed stress test run {res['run_id'][:8]} ({res.get('n_runs', len(res.get('runs') or []))} evaluations)."
+        )
         st.rerun()
 
     ov = load_wildcards_overview(ctx)

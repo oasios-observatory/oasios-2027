@@ -17,3 +17,11 @@ htmlcov/
 .ruff_cache/
 .venv/
 venv/
+*.test.db
+*.bak-*
+data/*.db*
+output/
+dist/
+*.png
+*.jpg
+*.jpeg

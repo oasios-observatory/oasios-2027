@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional, Sequence
 
-
 _DEFAULT_NUMERIC_BOUNDS: dict[tuple[str, str], tuple[float, float]] = {
     ("ai_capability_progression", "recursive_self_improvement_rate"): (0.0, 1.0),
     ("ai_capability_progression", "horizon_years"): (1.0, 50.0),

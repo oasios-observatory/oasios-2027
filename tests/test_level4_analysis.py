@@ -105,10 +105,40 @@ def test_first_wave_connectors_and_credibility_dedup():
     assert len(sec_items) == 1
     assert sec_items[0].metadata["source_credibility"] == 0.94
 
-    # Excluded (metaculus) and conditional/unreviewed (manifold) MUST fail at startup
+    # Explicit fixture registry: excluded and unreviewed sources MUST fail at startup
+    import json as _json
+    import tempfile as _tempfile
+
+    _td = _tempfile.TemporaryDirectory()
+    reg_fixture = Path(_td.name) / "test_registry.json"
+    reg_fixture.write_text(
+        _json.dumps(
+            {
+                "version": "1.0",
+                "sources": {
+                    "metaculus": {
+                        "source_id": "metaculus",
+                        "display_name": "Metaculus",
+                        "access_class": "EXCLUDED",
+                        "reviewed": True,
+                    },
+                    "manifold": {
+                        "source_id": "manifold",
+                        "display_name": "Manifold",
+                        "access_class": "CONDITIONAL",
+                        "reviewed": False,
+                    },
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    from signal_intelligence.connectors.source_registry import SourceRegistry
+
+    fixture_reg = SourceRegistry(registry_path=reg_fixture)
     for blocked_platform in ("metaculus", "manifold"):
         try:
-            ForecastingConnector(platform=blocked_platform)
+            ForecastingConnector(platform=blocked_platform, registry=fixture_reg)
             assert False, f"{blocked_platform} should have failed at startup"
         except SourceAccessError:
             pass

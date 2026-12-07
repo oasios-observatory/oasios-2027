@@ -9,7 +9,6 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
-
 VALID_RATINGS = frozenset({"consistent", "conditional", "inconsistent"})
 ALL_TEMPLATE_RATINGS = frozenset(
     {"consistent", "conditional", "inconsistent", "unrated"}

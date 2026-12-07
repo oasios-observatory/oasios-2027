@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import subprocess
 from collections import Counter
 from datetime import datetime, timezone
@@ -245,6 +246,23 @@ def _build_provenance_header(
             prov_rows, col_widths=[1.25 * inch, 1.9 * inch, 1.25 * inch, 1.9 * inch]
         )
     )
+    try:
+        from signal_intelligence.connectors.source_registry import (
+            audit_source_registry_warnings,
+        )
+
+        reg_warns = audit_source_registry_warnings()
+        if reg_warns:
+            story.append(
+                Paragraph(
+                    f"Registry Warning: {len(reg_warns)} reviewed source(s) have missing terms_url or conditional license mismatch ("
+                    + ", ".join(w["source_id"] for w in reg_warns[:10])
+                    + ").",
+                    styles["Caption"],
+                )
+            )
+    except Exception:
+        pass
     story.append(Spacer(1, 0.15 * inch))
 
 
@@ -2128,12 +2146,16 @@ def _build_stress_test_section(
 
 
 def _build_multi_asi_exploration_section(
-    story: list[Any], ctx: ServiceContext, styles: dict[str, ParagraphStyle]
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
 ) -> None:
     from analysis.multi_asi_exploration import build_multi_asi_exploration_data
 
     data = build_multi_asi_exploration_data(ctx)
-    story.append(Paragraph("Multi-ASI Exploration", styles["SectionHeader"]))
+    story.append(Paragraph("Multi-ASI Exploration", styles["SectionHeading"]))
     story.append(Paragraph(data["epistemic_label"], styles["Caption"]))
     story.append(Paragraph(data["sampling_note"], styles["Caption"]))
 
@@ -2141,7 +2163,7 @@ def _build_multi_asi_exploration_section(
     q_rows = [["Stratum", "Min Quota", "Observed"]]
     for sid, info in sorted((data.get("quota_coverage") or {}).items()):
         q_rows.append([sid, str(info["min_count"]), str(info["observed_count"])])
-    story.append(Paragraph("Coverage vs. Quotas", styles["SubSectionHeader"]))
+    story.append(Paragraph("Coverage vs. Quotas", styles["SubHeading"]))
     story.append(_styled_table(q_rows, col_widths=[220, 100, 100]))
 
     # Contradiction rate, matrix coherence, archetype split, comparison
@@ -2152,23 +2174,22 @@ def _build_multi_asi_exploration_section(
         f"matrix coherence: {data.get('matrix_coherence')}; "
         f"comparison status: {comp.get('status', 'ok')} ({comp.get('reason', 'matched')})."
     )
-    story.append(Paragraph(comp_text, styles["BodyTextClean"]))
+    story.append(Paragraph(comp_text, styles["Body"]))
 
     # Signpost indicator alignment
     sa = data.get("signpost_alignment") or {}
-    story.append(Paragraph("Signpost Indicator Alignment", styles["SubSectionHeader"]))
+    story.append(Paragraph("Signpost Indicator Alignment", styles["SubHeading"]))
     story.append(
         Paragraph(
             f"Defined archetype alignment entries: {len(sa.get('archetypes') or {})}.",
-            styles["BodyTextClean"],
+            styles["Body"],
         )
     )
 
     # Simulation outputs
     story.append(
         Paragraph(
-            "Simulation Outputs (model output under assumptions)",
-            styles["SubSectionHeader"],
+            "Simulation Outputs (model output under assumptions)", styles["SubHeading"]
         )
     )
     sim_rows = [
@@ -2188,33 +2209,33 @@ def _build_multi_asi_exploration_section(
 
     # Composition subsection
     comp_sub = data.get("composition") or {}
-    story.append(Paragraph("Composition", styles["SubSectionHeader"]))
+    story.append(Paragraph("Composition", styles["SubHeading"]))
     story.append(
         Paragraph(
             f"Composed scenarios: {comp_sub.get('composed_scenario_count', 0)}. "
             f"{comp_sub.get('independence_note', '')}",
-            styles["BodyTextClean"],
+            styles["Body"],
         )
     )
 
     # Separate subsection: World Indicators
     story.append(
-        Paragraph("World Indicators (Multi-ASI Candidates)", styles["SubSectionHeader"])
+        Paragraph("World Indicators (Multi-ASI Candidates)", styles["SubHeading"])
     )
     story.append(
         Paragraph(
             f"Candidate indicators tracked (blocked_until_reviewed): {len(data.get('world_indicators') or [])}.",
-            styles["BodyTextClean"],
+            styles["Body"],
         )
     )
 
     # Separate subsection: Tool Diagnostics
-    story.append(Paragraph("Tool Diagnostics", styles["SubSectionHeader"]))
+    story.append(Paragraph("Tool Diagnostics", styles["SubHeading"]))
     td = data.get("tool_diagnostics") or {}
     story.append(
         Paragraph(
             f"Matrix v2: {td.get('consistency_matrix_v2')}; Validator: {td.get('validator_multi_asi_rules')}.",
-            styles["BodyTextClean"],
+            styles["Body"],
         )
     )
 
@@ -2567,6 +2588,7 @@ def generate_scenarios_report(
     max_horizon: Optional[int] = None,
     takeoff_speed: Optional[str] = None,
     param_filters: Optional[Sequence[str]] = None,
+    snapshot_id: Optional[str] = None,
     allow_dirty: bool = False,
     title: str = "OASIOS Selected Scenarios Report",
 ) -> Path:
@@ -2580,7 +2602,9 @@ def generate_scenarios_report(
 
     owns_ctx = ctx is None
     active_ctx = (
-        ctx if ctx is not None else open_services(db_path=db_path, with_ollama=False)
+        ctx
+        if ctx is not None
+        else open_services(db_path=db_path, with_ollama=False, snapshot_id=snapshot_id)
     )
     try:
         selected = filter_scenarios_for_report(

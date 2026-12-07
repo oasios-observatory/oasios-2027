@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from interface import ServiceContext
+from interface.ui_guides import render_page_guide
 from signal_intelligence.connectors import (
     ArXivConnector,
     CAISIConnector,
@@ -637,8 +638,12 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Signal Intelligence")
+    render_page_guide("signals")
 
     with st.expander("Run Signal Scraper", expanded=False):
+        st.caption(
+            "Guideline: Only reviewed OPEN sources are scraped. Respect rate limits and verify new feed presets on the Governance page."
+        )
         s1, s2, s3 = st.columns(3)
         with s1:
             scrape_source = st.selectbox(
@@ -868,14 +873,23 @@ def render(ctx: ServiceContext) -> None:
         st.dataframe(wsa["ranked_topics"], width="stretch")
 
     st.subheader("Auditable Signal Strength Scores")
+    st.caption(
+        "Weighted breakdown of each signal's relevance, source credibility, recency, and corroboration score."
+    )
     if wsa.get("audited_signals"):
         st.dataframe(wsa["audited_signals"], width="stretch")
 
     if data.get("source_coverage"):
         st.subheader("Source Coverage & Corroboration Report")
+        st.caption(
+            "Counts signals per reviewed source and flags multi-source corroboration vs. single-source concentration."
+        )
         st.dataframe(data["source_coverage"], width="stretch")
 
     st.subheader("Signals Table")
+    st.caption(
+        "Individual collected signals matching the active filters above (title, source, classification, relevance, and confidence)."
+    )
     st.dataframe(data["signals"], width="stretch")
 
     st.subheader("Tool Health: Collection Coverage & Open Alerts")

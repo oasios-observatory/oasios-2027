@@ -9,7 +9,6 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-
 from database.database import Database
 from database.repositories.collection_repository import CollectionRepository
 from signal_intelligence.connectors.source_registry import (

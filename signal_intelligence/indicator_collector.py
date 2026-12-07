@@ -137,6 +137,10 @@ def backfill_indicator(
     if ind is None:
         raise ValueError(f"Unknown indicator: {indicator_id!r}")
 
+    if str(ind.get("status") or "") == "blocked_until_reviewed":
+        raise SourceAccessError(
+            f"Indicator {indicator_id!r} is blocked_until_reviewed."
+        )
     reg = registry or SourceRegistry()
     src = str(ind["source_id"]).strip().lower()
     entry = reg.assert_allowed(

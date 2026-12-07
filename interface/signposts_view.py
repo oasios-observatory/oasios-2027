@@ -54,7 +54,7 @@ def render(ctx: ServiceContext) -> None:
 
     st.subheader("Indicator Alignment by Archetype")
     st.caption(
-        "Independent evidence-alignment counts per archetype; never normalized into probabilities."
+        "Independent evidence-alignment counts per archetype; values are not normalized across archetypes."
     )
     if ov["archetypes"]:
         st.dataframe(ov["archetypes"], width="stretch")

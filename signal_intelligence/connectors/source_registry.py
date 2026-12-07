@@ -208,3 +208,39 @@ class SourceRegistry:
             )
             count += 1
         return count
+
+
+def audit_source_registry_warnings(
+    registry_path: Path | str | None = None,
+) -> list[dict[str, str]]:
+    """
+    Flag registry inconsistencies without mutating reviewed flags:
+      - reviewed source with missing/empty terms_url
+      - access_class == 'OPEN' with license == 'Conditional-Terms-Review'
+    """
+    reg = SourceRegistry(registry_path=Path(registry_path) if registry_path else None)
+    warnings: list[dict[str, str]] = []
+    for entry in sorted(reg.all_entries().values(), key=lambda e: e.source_id):
+        if entry.reviewed and not str(entry.terms_url or "").strip():
+            warnings.append(
+                {
+                    "source_id": entry.source_id,
+                    "code": "REVIEWED_MISSING_TERMS_URL",
+                    "message": f"Reviewed source {entry.source_id!r} has no terms_url.",
+                }
+            )
+        if (
+            entry.access_class == "OPEN"
+            and str(entry.license or "").strip() == "Conditional-Terms-Review"
+        ):
+            warnings.append(
+                {
+                    "source_id": entry.source_id,
+                    "code": "OPEN_CONDITIONAL_LICENSE",
+                    "message": (
+                        f"Source {entry.source_id!r} has access_class='OPEN' "
+                        "but license='Conditional-Terms-Review'."
+                    ),
+                }
+            )
+    return warnings

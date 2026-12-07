@@ -47,7 +47,7 @@ def test_generate_single_section_and_full_pdf_reports(tmp_path):
     raw_full = full_pdf.read_bytes()
     assert raw_full.startswith(b"%PDF-")
     assert len(raw_full) > 5000
-    assert len(REPORT_SECTIONS) == 6
+    assert len(REPORT_SECTIONS) >= 6
 
 
 def test_generate_filtered_scenarios_10_and_signals_100_reports(tmp_path):

@@ -172,6 +172,7 @@ def build_kg_graph_data(
 
 def _render_kg_graph(graph_data: dict[str, Any]) -> None:
     import math
+
     import streamlit as st
 
     nodes = graph_data.get("nodes") or []

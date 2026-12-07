@@ -95,14 +95,16 @@ def run_agent_race(
     seed: int = 42,
     model_version: str = AGENT_RACE_VERSION,
     param_specs: Optional[dict[str, dict[str, Any]]] = None,
+    allow_single_actor: bool = False,
 ) -> dict[str, Any]:
     """Run deterministic N-actor agent-based race trajectory (model output under assumptions)."""
     horizon = float(params.get("horizon_years", 10.0))
     dt = float(params.get("dt_years", 0.25))
     n_actors = int(params.get("n_actors", 4))
-    if horizon <= 0.0 or dt <= 0.0 or n_actors < 1:
+    min_actors = 1 if allow_single_actor else 2
+    if horizon <= 0.0 or dt <= 0.0 or n_actors < min_actors:
         raise SimulationValidationError(
-            "horizon_years > 0, dt_years > 0, and n_actors >= 1 required."
+            f"horizon_years > 0, dt_years > 0, and n_actors >= {min_actors} required."
         )
 
     cap_dist = str(params.get("capability_distribution") or "roughly_equal")
@@ -250,7 +252,9 @@ def run_multi_asi_simulation_batch(
         counts: Counter[str] = Counter()
         runs: list[dict[str, Any]] = []
         for s in seeds:
-            out = run_agent_race(params, seed=int(s), param_specs=param_specs)
+            out = run_agent_race(
+                params, seed=int(s), param_specs=param_specs, allow_single_actor=True
+            )
             counts[out["outcome_regime"]] += 1
             runs.append(out)
         n = max(1, len(seeds))
@@ -293,7 +297,9 @@ def actor_count_sensitivity(
         counts: Counter[str] = Counter()
         frontiers: list[float] = []
         for s in seeds:
-            res = run_agent_race(p, seed=int(s), param_specs=param_specs)
+            res = run_agent_race(
+                p, seed=int(s), param_specs=param_specs, allow_single_actor=True
+            )
             counts[res["outcome_regime"]] += 1
             frontiers.append(float(res["final_capability_index"]))
         sweep.append(
