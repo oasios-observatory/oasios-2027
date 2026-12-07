@@ -25,11 +25,13 @@ from interface import (
     evolution_view,
     experiment_view,
     governance_view,
+    help_view,
     hypotheses_view,
     indicators_view,
     knowledge_graph_view,
     open_services,
     scenario_view,
+    setup_view,
     signal_view,
     signposts_view,
     simulation_view,
@@ -37,6 +39,8 @@ from interface import (
     triggers_view,
     wildcards_view,
 )
+from interface.docs_helper import render_term_help
+from interface.safeguards import render_security_banner
 from interface.ui_guides import render_page_guide
 
 
@@ -99,7 +103,9 @@ def render_overview(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("OASIOS Observatory Overview")
+    render_security_banner(ctx)
     render_page_guide("overview")
+    render_term_help("Well-formed")
     st.markdown(
         "The **Open Artificial Superintelligence Ontologies and Scenarios Observatory (OASIOS)** "
         "is a modular, experiment-driven research platform for exploring alternative trajectories of "
@@ -107,11 +113,11 @@ def render_overview(ctx: ServiceContext) -> None:
         "OASIOS systematically maps the possibility space across technological, economic, geopolitical, "
         "governance, and alignment dimensions using local LLM inference (`Gemma3:4b` via Ollama) "
         "under reproducible CPU-only execution.\n\n"
-        "Scenarios are generated from validated structured parameter configurations produced through "
+        "Scenarios are generated from well-formed structured parameter configurations produced through "
         "three complementary pathways—**Speculative** (randomized sampling), **Evidence-Based** "
         "(shaped by collected weak signals with end-to-end provenance), and **Genetic** "
         "(multi-generation evolutionary search)—and must pass structural, semantic, and consistency "
-        "validation before entering the validated collection."
+        "validation before entering the well-formed collection."
     )
     overview = load_dashboard_overview(ctx)
     counts = overview["counts"]
@@ -131,7 +137,7 @@ def render_overview(ctx: ServiceContext) -> None:
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Experiments", counts["experiments"])
-    c2.metric("Validated Scenarios", counts["scenarios_validated"])
+    c2.metric("Well-Formed Scenarios", counts["scenarios_validated"])
     c3.metric("Signals", counts["signals"])
     c4.metric("Evolution Generations", counts["evolution_generations"])
 
@@ -181,6 +187,7 @@ def run_app(db_path: Optional[str] = None) -> None:
         "Navigation",
         [
             "Dashboard",
+            "Setup Checklist",
             "Experiments",
             "Scenarios",
             "Signals",
@@ -199,6 +206,7 @@ def run_app(db_path: Optional[str] = None) -> None:
             "Knowledge Graph",
             "Backtesting",
             "Simulation",
+            "Help & Docs",
         ],
         key="oasios_nav",
     )
@@ -207,6 +215,8 @@ def run_app(db_path: Optional[str] = None) -> None:
     try:
         if page == "Dashboard":
             render_overview(ctx)
+        elif page == "Setup Checklist":
+            setup_view.render(ctx)
         elif page == "Experiments":
             experiment_view.render(ctx)
         elif page == "Scenarios":
@@ -243,6 +253,8 @@ def run_app(db_path: Optional[str] = None) -> None:
             backtesting_view.render(ctx)
         elif page == "Simulation":
             simulation_view.render(ctx)
+        elif page == "Help & Docs":
+            help_view.render(ctx)
         with st.sidebar.expander("PDF Report Export", expanded=False):
             import tempfile
 

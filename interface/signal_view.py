@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from interface import ServiceContext
+from interface.banners import render_active_banners
 from interface.ui_guides import render_page_guide
 from signal_intelligence.connectors import (
     ArXivConnector,
@@ -639,6 +640,7 @@ def render(ctx: ServiceContext) -> None:
 
     st.header("Signal Intelligence")
     render_page_guide("signals")
+    render_active_banners(unreviewed_signals=ctx.signals.get_all())
 
     with st.expander("Run Signal Scraper", expanded=False):
         st.caption(

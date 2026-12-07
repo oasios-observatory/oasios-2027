@@ -7,6 +7,7 @@ from typing import Any
 from database.repositories.indicator_repository import IndicatorRepository
 from database.repositories.simulation_repository import SimulationRepository
 from interface import ServiceContext
+from interface.banners import render_active_banners
 from interface.ui_guides import render_page_guide
 from simulation import (
     audit_hypothesis_links,
@@ -38,7 +39,11 @@ def load_simulation_overview(
     linked, unlinked = audit_hypothesis_links(specs, links)
     runs = sim_repo.list_simulation_runs(model_name=model_name, limit=20)
 
-    fn = run_system_dynamics if model_name == "system_dynamics" else run_agent_race
+    fn = (
+        run_system_dynamics
+        if model_name == "system_dynamics"
+        else (lambda p, seed=42: run_agent_race(p, seed=seed, allow_single_actor=True))
+    )
     oat = one_at_a_time_sensitivity(fn, base_p, specs, seed=42)
     morris = morris_sensitivity(fn, base_p, specs, n_trajectories=6, seed=42)
 
@@ -61,6 +66,7 @@ def render(ctx: ServiceContext) -> None:
 
     st.header("Quantitative Simulation & Sensitivity")
     render_page_guide("simulation")
+    render_active_banners(has_intervals=True)
     st.caption(
         "Exploratory numeric trajectories from explicit, versioned models (not statements about guaranteed future outcomes)."
     )

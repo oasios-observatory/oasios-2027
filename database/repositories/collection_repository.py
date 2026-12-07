@@ -326,3 +326,17 @@ class CollectionRepository:
 
         results.sort(key=lambda r: (r["iso_week"], r["source_id"]), reverse=True)
         return results
+
+    def list_source_registry(self) -> list[dict[str, Any]]:
+        """Return all rows from source_registry ordered by source_id."""
+        rows = self.database.fetchall(
+            "SELECT * FROM source_registry ORDER BY source_id ASC"
+        )
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            d = dict(r)
+            d["reviewed"] = bool(d.get("reviewed"))
+            d["metadata_allowed"] = bool(d.get("metadata_allowed"))
+            d["full_text_allowed"] = bool(d.get("full_text_allowed"))
+            out.append(d)
+        return out

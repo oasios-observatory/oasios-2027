@@ -1,0 +1,14 @@
+{
+  "record_type": "manifest",
+  "snapshot_id": "bd21cd2b-bb73-4875-ad14-cb5c96bbe3e6",
+  "created_at": "2026-12-07T18:34:05.691Z",
+  "label": "frozen-1",
+  "signal_count": 0,
+  "registry_state_hash": "db74fd39b422b786318041fe010ecdf7bb1df1c68b83e26ab8da99a2f3337903",
+  "taxonomy_version": "1.0",
+  "classifier_version": "1.0",
+  "influence_model_version": "influence-v1.0",
+  "schema_version": "23",
+  "content_hash": "232f4715404c2486e4f192c2a0ff7abedba4bbd309eed7c4160c7707a2237103",
+  "file_path": "data/snapshots/bd21cd2b-bb73-4875-ad14-cb5c96bbe3e6.jsonl.gz"
+}

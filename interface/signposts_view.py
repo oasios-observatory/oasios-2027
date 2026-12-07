@@ -6,6 +6,8 @@ from typing import Any
 
 from analysis.signpost_evaluator import ALIGNMENT_DISCLAIMER, compute_alignment_summary
 from interface import ServiceContext
+from interface.banners import render_active_banners
+from interface.docs_helper import render_term_help
 from interface.ui_guides import render_page_guide
 
 
@@ -38,7 +40,13 @@ def render(ctx: ServiceContext) -> None:
 
     st.header("Signposts & Indicator Alignment")
     render_page_guide("signposts")
+    render_term_help("Indicator alignment")
     ov = load_signposts_overview(ctx)
+    has_iv = any(
+        (s.get("latest_status") or {}).get("interval_low") is not None
+        for s in ov["signposts"]
+    )
+    render_active_banners(is_signpost_view=True, has_intervals=has_iv)
     st.info(ov["disclaimer"])
     if st.button("Evaluate Active Signposts", key="sp_eval_btn"):
         from analysis.signpost_evaluator import evaluate_all_signposts

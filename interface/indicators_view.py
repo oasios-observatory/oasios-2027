@@ -5,6 +5,13 @@ from __future__ import annotations
 from typing import Any
 
 from interface import ServiceContext
+from interface.safeguards import (
+    assert_writable_db,
+    render_security_banner,
+    require_acting_person,
+    require_confirmation,
+)
+from interface.docs_helper import render_term_help
 from interface.ui_guides import render_page_guide
 
 
@@ -28,33 +35,59 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("World Indicators")
+    is_demo = render_security_banner(ctx)
     render_page_guide("indicators")
+    render_term_help("Adequacy")
+    render_term_help("MDC")
     st.caption(
         "Structured, time-stamped empirical indicators of the world (kept separate from Tool Health). "
         "Indicators from unreviewed sources remain blocked until human review."
     )
 
+    ind_actor = st.text_input(
+        "Acting person's name (required for collection or adequacy writes)",
+        value="",
+        key="ind_actor_name",
+    )
+    ind_confirm = st.checkbox(
+        "Confirm: write indicator observations or adequacy evaluations",
+        key="ind_confirm_write",
+    )
     c_act1, c_act2 = st.columns(2)
     with c_act1:
-        if st.button("Collect Active Indicators", key="ind_collect_btn"):
-            from signal_intelligence.indicator_collector import collect_indicators
+        if st.button(
+            "Collect Active Indicators", key="ind_collect_btn", disabled=is_demo
+        ):
+            try:
+                assert_writable_db(ctx.db_path)
+                require_acting_person(ind_actor, "collecting indicators")
+                require_confirmation(ind_confirm, "collecting indicators")
+                from signal_intelligence.indicator_collector import collect_indicators
 
-            res = collect_indicators(indicator_repository=ctx.indicators)
-            st.success(
-                f"Collected: {res.get('collected', 0)}, skipped: {res.get('skipped', 0)}"
-            )
-            st.rerun()
-    with c_act2:
-        if st.button("Evaluate Adequacy & MDC", key="ind_adeq_btn"):
-            from analysis.adequacy import evaluate_indicator_adequacy
-
-            inds = ctx.indicators.list_indicators()
-            for ind in inds:
-                evaluate_indicator_adequacy(
-                    ctx.indicators, str(ind["id"]), persist=True
+                res = collect_indicators(indicator_repository=ctx.indicators)
+                st.success(
+                    f"Collected: {res.get('collected', 0)}, skipped: {res.get('skipped', 0)}"
                 )
-            st.success(f"Evaluated adequacy for {len(inds)} indicator(s).")
-            st.rerun()
+                st.rerun()
+            except Exception as exc:
+                st.error(str(exc))
+    with c_act2:
+        if st.button("Evaluate Adequacy & MDC", key="ind_adeq_btn", disabled=is_demo):
+            try:
+                assert_writable_db(ctx.db_path)
+                require_acting_person(ind_actor, "evaluating indicator adequacy")
+                require_confirmation(ind_confirm, "evaluating indicator adequacy")
+                from analysis.adequacy import evaluate_indicator_adequacy
+
+                inds = ctx.indicators.list_indicators()
+                for ind in inds:
+                    evaluate_indicator_adequacy(
+                        ctx.indicators, str(ind["id"]), persist=True
+                    )
+                st.success(f"Evaluated adequacy for {len(inds)} indicator(s).")
+                st.rerun()
+            except Exception as exc:
+                st.error(str(exc))
 
     overview = load_indicators_overview(ctx)
     c1, c2, c3 = st.columns(3)

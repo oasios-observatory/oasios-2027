@@ -6,6 +6,13 @@ from typing import Any
 
 from analysis.release_refresh import compare_releases
 from interface import ServiceContext
+from interface.safeguards import (
+    assert_writable_db,
+    render_security_banner,
+    require_acting_person,
+    require_confirmation,
+)
+from interface.docs_helper import render_term_help
 from interface.ui_guides import render_page_guide
 
 
@@ -61,7 +68,9 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Review Triggers & Scenario Releases")
+    is_demo = render_security_banner(ctx)
     render_page_guide("triggers")
+    render_term_help("Snapshot")
     st.caption(
         "Review triggers are proposals for human review—they never start generation automatically. "
         "Scheduled refreshes require a pinned model digest and a frozen corpus snapshot."
@@ -71,34 +80,73 @@ def render(ctx: ServiceContext) -> None:
         st.caption(
             "Guideline: Triggers flag changes for human review; snapshots freeze the reviewed corpus; provenance exports exclude restricted full text."
         )
+        trg_actor = st.text_input(
+            "Acting person's name (required for write actions)",
+            value="",
+            key="trg_actor_name",
+        )
+        trg_confirm = st.checkbox(
+            "Confirm: execute trigger evaluation, snapshot creation, or bundle export",
+            key="trg_confirm_write",
+        )
         ca, cb, cc = st.columns(3)
         with ca:
-            if st.button("Evaluate Review Triggers", key="trg_eval_btn"):
-                from analysis.review_triggers import evaluate_review_triggers
+            if st.button(
+                "Evaluate Review Triggers", key="trg_eval_btn", disabled=is_demo
+            ):
+                try:
+                    assert_writable_db(ctx.db_path)
+                    require_acting_person(trg_actor, "evaluating review triggers")
+                    require_confirmation(trg_confirm, "evaluating review triggers")
+                    from analysis.review_triggers import evaluate_review_triggers
 
-                res = evaluate_review_triggers(ctx)
-                st.success(f"Checked triggers ({len(res.get('triggered', []))} fired).")
-                st.rerun()
+                    res = evaluate_review_triggers(ctx)
+                    st.success(
+                        f"Checked triggers ({len(res.get('triggered', []))} fired)."
+                    )
+                    st.rerun()
+                except Exception as exc:
+                    st.error(str(exc))
         with cb:
             snap_lbl = st.text_input("Snapshot label (optional)", key="trg_snap_lbl")
-            if st.button("Create Corpus Snapshot", key="trg_snap_btn"):
-                snap = ctx.snapshots.create_snapshot(label=snap_lbl.strip() or None)
-                st.success(f"Created snapshot {str(snap['id'])[:8]}")
-                st.rerun()
-        with cc:
-            if st.button("Export Latest Release (PROV)", key="trg_exp_btn"):
-                rels = ctx.triggers.list_releases()
-                if not rels:
-                    st.warning("No scenario releases found to export.")
-                else:
-                    from analysis.provenance_export import export_release_bundle
-
-                    out = export_release_bundle(
-                        ctx.database,
-                        release_id=str(rels[0]["release_id"]),
-                        fmt="prov",
+            if st.button(
+                "Create Corpus Snapshot", key="trg_snap_btn", disabled=is_demo
+            ):
+                try:
+                    assert_writable_db(ctx.db_path)
+                    actor = require_acting_person(
+                        trg_actor, "creating a corpus snapshot"
                     )
-                    st.success(f"Exported bundle to {out['bundle_dir']}")
+                    require_confirmation(trg_confirm, "creating a corpus snapshot")
+                    snap = ctx.snapshots.create_snapshot(
+                        label=snap_lbl.strip() or f"ui:{actor}"
+                    )
+                    st.success(f"Created snapshot {str(snap['id'])[:8]}")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(str(exc))
+        with cc:
+            if st.button(
+                "Export Latest Release (PROV)", key="trg_exp_btn", disabled=is_demo
+            ):
+                try:
+                    assert_writable_db(ctx.db_path)
+                    require_acting_person(trg_actor, "exporting release bundle")
+                    require_confirmation(trg_confirm, "exporting release bundle")
+                    rels = ctx.triggers.list_releases()
+                    if not rels:
+                        st.warning("No scenario releases found to export.")
+                    else:
+                        from analysis.provenance_export import export_release_bundle
+
+                        out = export_release_bundle(
+                            ctx.database,
+                            release_id=str(rels[0]["release_id"]),
+                            fmt="prov",
+                        )
+                        st.success(f"Exported bundle to {out['bundle_dir']}")
+                except Exception as exc:
+                    st.error(str(exc))
 
     ov = load_triggers_and_releases_overview(ctx)
     c1, c2, c3 = st.columns(3)

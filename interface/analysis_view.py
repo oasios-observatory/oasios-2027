@@ -8,6 +8,8 @@ from typing import Any, Optional
 from analysis.archetype_analysis import analyze_archetypes
 from analysis.evidence_sensitivity import run_evidence_sensitivity_study
 from interface import ServiceContext
+from interface.banners import render_active_banners
+from interface.docs_helper import render_term_help
 from interface.ui_guides import render_page_guide
 from parameter_engine.evidence_generator import (
     _CLASSIFICATION_DELTAS,
@@ -440,6 +442,7 @@ def render(ctx: ServiceContext) -> None:
 
     st.header("Comparative & Statistical Analysis")
     render_page_guide("analysis")
+    render_term_help("Influence model")
     st.caption(
         "Read-only comparisons of parameter distributions, diversity, novelty, and signal-to-scenario provenance across cohorts."
     )
@@ -453,6 +456,23 @@ def render(ctx: ServiceContext) -> None:
     data = load_analysis_overview(ctx, baseline_method=baseline_method)
     report = data["full_report"]
     cohorts = data["cohorts"]
+    _cond_counts = (
+        [int(c.get("scenario_count") or c.get("count") or 0) for c in cohorts]
+        if isinstance(cohorts, list)
+        else (
+            [
+                (
+                    int(v.get("scenario_count") or v.get("count") or 0)
+                    if isinstance(v, dict)
+                    else int(v)
+                )
+                for v in cohorts.values()
+            ]
+            if isinstance(cohorts, dict)
+            else []
+        )
+    )
+    render_active_banners(per_condition_counts=_cond_counts, has_intervals=True)
 
     diversity = report.get("diversity") or {}
     novelty = report.get("novelty") or {}

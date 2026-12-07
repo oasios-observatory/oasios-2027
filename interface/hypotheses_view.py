@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from interface import ServiceContext
+from interface.docs_helper import render_term_help
 from interface.ui_guides import render_page_guide
 from tools.import_influence_hypotheses import extract_influence_model_assumptions
 
@@ -33,6 +34,7 @@ def render(ctx: ServiceContext) -> None:
 
     st.header("Causal Hypothesis Registry")
     render_page_guide("hypotheses")
+    render_term_help("Hypothesis")
     st.caption(
         "Every assumed relationship (influence deltas, signposts, claims, simulation parameters) is a named, "
         "versioned hypothesis. Association tests are labeled 'association, not causation'."

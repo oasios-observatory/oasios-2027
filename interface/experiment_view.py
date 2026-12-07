@@ -264,7 +264,7 @@ def render(ctx: ServiceContext) -> None:
                     )
                     st.success(
                         f"Completed {outcome['experiment_id']}: "
-                        f"validated={outcome['validated']}, rejected={outcome['rejected']}, "
+                        f"well-formed={outcome['validated']}, rejected={outcome['rejected']}, "
                         f"errors={outcome['errors']} ({outcome['duration_seconds']:.1f}s)"
                     )
                 except Exception as exc:

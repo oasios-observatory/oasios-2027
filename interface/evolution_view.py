@@ -91,7 +91,7 @@ def render(ctx: ServiceContext) -> None:
     with st.expander("Run Genetic Evolution Experiment", expanded=False):
         st.caption(
             "Evolves structured parameter configurations over multiple generations using "
-            "tournament selection, crossover, and mutation, then generates validated scenarios from the top candidates."
+            "tournament selection, crossover, and mutation, then generates well-formed scenarios from the top candidates."
         )
         g_name = st.text_input(
             "Experiment name", value="UI Genetic Evolution", key="evo_run_name"
@@ -172,7 +172,7 @@ def render(ctx: ServiceContext) -> None:
                     )
                     st.success(
                         f"Completed {outcome['experiment_id']}: "
-                        f"validated={outcome['validated']}, rejected={outcome['rejected']}, "
+                        f"well-formed={outcome['validated']}, rejected={outcome['rejected']}, "
                         f"errors={outcome['errors']} ({outcome['duration_seconds']:.1f}s)"
                     )
                 except Exception as exc:
