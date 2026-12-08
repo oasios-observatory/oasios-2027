@@ -40,6 +40,8 @@ def load_experiments_overview(
         sc_rej = ctx.scenarios.count(experiment_id=exp_id, status="rejected")
         rows.append(
             {
+                "run_id": exp_id[:8],
+                "run_label": f"{exp_id[:8]} | {exp.get('name') or '(unnamed)'}",
                 "id": exp_id,
                 "name": exp.get("name"),
                 "generation_method": exp.get("generation_method"),

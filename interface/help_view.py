@@ -107,6 +107,7 @@ def render(ctx: ServiceContext) -> None:
     with t_howto:
         _render_doc_section(st, docs["user_guide"], heading="How-To Guides")
         _render_doc_section(st, docs["experiments"], heading="Experiments")
+        _render_doc_section(st, docs["multi_asi"], heading="Multi-ASI Protocol")
 
     with t_gloss:
         _render_doc_section(st, docs["glossary"], heading="Glossary")

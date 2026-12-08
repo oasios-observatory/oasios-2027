@@ -37,6 +37,10 @@ HELP_DOCUMENTS: dict[str, dict[str, str]] = {
         "title": "Methodology",
         "rel_path": "docs/methodology.md",
     },
+    "multi_asi": {
+        "title": "Multi-ASI Protocol",
+        "rel_path": "docs/MULTI_ASI_PROTOCOL.md",
+    },
 }
 
 KEY_GLOSSARY_TERMS: tuple[str, ...] = (

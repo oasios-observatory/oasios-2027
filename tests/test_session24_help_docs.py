@@ -216,6 +216,7 @@ def test_check_docs_passes_when_complete_and_fails_on_stub_or_missing_button(
     _write_full_doc(docs_dir / "methodology.md", "OASIOS Methodology")
     _write_full_doc(docs_dir / "installation.md", "Installation")
     _write_full_doc(docs_dir / "experiments.md", "Experiments")
+    _write_full_doc(docs_dir / "MULTI_ASI_PROTOCOL.md", "Multi-ASI Protocol")
     _write_full_doc(
         docs_dir / "USER_GUIDE.md",
         "User Guide",
@@ -367,7 +368,7 @@ def test_scenario_view_multi_asi_filter_and_columns(tmp_path: Path):
         assert len(all_rows) == 2
         by_title = {r["title"]: r for r in all_rows}
         assert by_title["Single ASI Scenario"]["is_multi_asi"] is False
-        assert by_title["Single ASI Scenario"]["number_of_asis"] == "single"
+        assert by_title["Single ASI Scenario"]["number_of_asis"] == "not specified"
         assert by_title["Multi ASI Scenario"]["is_multi_asi"] is True
         assert by_title["Multi ASI Scenario"]["schema_version"] == "2.0"
         assert by_title["Multi ASI Scenario"]["number_of_asis"] == "two_to_three"

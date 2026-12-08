@@ -111,22 +111,24 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
         "purpose": "Filter, compare, and read generated ASI scenarios alongside their "
         "structured parameters, linked signals, and validation history.",
         "elements": [
-            "**Validation Status, Target Horizon & Narrative Depth Charts**: "
-            "Summary distributions across the currently filtered scenario set.",
-            "**Scenarios Table**: Lists matching scenarios with method, validation "
-            "status, horizon, and model metadata.",
-            "**Detail Inspector (`Narrative Arcs`, `Implications`, `Wildcards`, "
-            "`Linked Signals`, `Validation History`)**: Full text and provenance "
-            "for the selected scenario.",
+            "**3 Scenario Charts**: Check Status by Method (well-formed / rejected "
+            "/ draft), Target Horizon Distribution by Method (box/strip with n), "
+            "and Narrative Depth vs. Linked Signals.",
+            "**Scenarios Table**: Filterable by Experiment, Method, Check Status, "
+            "Multi-ASI Scope, Schema Version, and the five `multi_asi` fields "
+            "(`not specified` when absent).",
+            "**Strategic Configuration Inspector**: Shows the five `multi_asi` "
+            "fields, system names found in the narrative, composed parents/rule "
+            "(if composed), matrix version, and entity-count check.",
         ],
         "filters": [
-            "**Experiment / Method / Status**: Core top-row filters for narrowing "
-            "to a run or validation state.",
-            "**More Search Parameters**: Expands additional filters "
-            "(`takeoff_speed`, `horizon` range, `model`, `seed`, and "
-            "parameter-level filters).",
-            "**Select Scenario**: Chooses which scenario is rendered in the detail "
-            "inspector below the table.",
+            "**Experiment / Method / Check Status / Multi-ASI Scope**: Filter the "
+            "table and charts to a specific cohort (`all`, `multi_asi_only`, "
+            "`single_asi_only`).",
+            "**Multi-ASI & Schema Filters**: Filter by `schema_version` (`1.0`, "
+            "`2.0`) and each of the five `multi_asi` fields.",
+            "**More Search Parameters**: Keyword/title/ID search, `takeoff_speed`, "
+            "horizon bounds, minimum linked signals, and `random_seed`.",
         ],
         "active_guidelines": [
             "Read-only exploration page; no database writes occur here."
@@ -211,9 +213,9 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "**Top Novel Parameter Configurations & Scenario Archetypes**: K-means "
             "clusters in normalized `[0, 1]` parameter space plus possibility-space "
             "empty regions.",
-            "**Evidence Sensitivity Study & Epistemic Claim Registry Audit**: Shows "
-            "how switching influence strength affects parameters and audits claim "
-            "grounding.",
+            "**Evidence Sensitivity Study, Claim Registry Gate & Descriptive "
+            "Stats**: Shows how switching influence strength affects parameters and "
+            "audits confirmatory readiness (`n >= 30`).",
         ],
         "filters": [
             "**Baseline Method / Experiment / Baseline Mode**: Selects the reference "
@@ -293,9 +295,11 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "human `rated_by` and date. `conditional` and "
             "`inconsistent` ratings require a non-empty `reason`."
         ],
-        "how_to_read": "Review pairwise rules between parameter dimensions to spot "
-        "structural contradictions.",
-        "limits": "Consistency rules encode domain assumptions, not empirical laws.",
+        "how_to_read": "Inspect pairwise parameter ratings (`consistent`, `conditional`, "
+        "`inconsistent`, `unrated`) across dimensions; unrated pairs must "
+        "be rated by a human before running v2 generation.",
+        "limits": "Matrix ratings encode domain consistency assumptions, not empirical "
+        "probabilities or likelihoods of configurations.",
         "related_terms": ["Well-formed"],
         "workflow": "Consistency Matrix -> Scenarios / Experiments.",
     },
@@ -468,10 +472,10 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "persists coherence results (`coherent`, `conditional`, "
             "`incoherent`) without generating narratives."
         ],
-        "how_to_read": "Inspect stress-test shocks against baseline trajectories to see "
-        "sensitivity.",
-        "limits": "Wildcards represent stylized boundary shocks, not calibrated tail-risk "
-        "probabilities.",
+        "how_to_read": "Compare baseline vs. shock-applied trajectories (`system_dynamics` "
+        "or `agent_race`) to see sensitivity to extreme boundary events.",
+        "limits": "Wildcard shocks are stylized stress-test assumptions, not calibrated "
+        "probabilities or likelihoods of occurrence.",
         "related_terms": ["Influence model", "Well-formed"],
         "workflow": "Scenarios -> Stress Test -> Simulation.",
     },
@@ -678,25 +682,36 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
         "workflow": "Scenarios -> Multi-ASI (Strata & Composition Dry-Run) -> Simulation / "
         "Analysis.",
         "elements": [
-            "**Strata Quota Coverage Table**: Observed vs. minimum counts per "
-            "Multi-ASI stratum.",
-            "**Parent Composition (Dry-Run)**: Previews compatible parent groups "
-            "and composed profiles without writing to SQLite.",
-            "**Three-Way Comparison**: Compares `direct`, `perturbed`, and "
-            "`composed` cohorts when `n >= 30` and controls match.",
-            "**Narrative Audit**: Compares LLM narrative Multi-ASI classifications "
-            "against parameter labels and optional human label samples.",
+            "**Strata Quota Coverage Table**: Shows `stratum_id`, `example` "
+            "(`yes`/`no`), `min_count`, `observed_count` (exact match on scenarios "
+            "with a `multi_asi` block), and `deficit`.",
+            "**Consistency Matrix v2 Status & CSV Export**: Counts `consistent`, "
+            "`conditional`, `inconsistent`, and `unrated` pairs, with CSV export "
+            "of unrated `multi_asi` pairs for human rating.",
+            "**Cell Comparison & Distributions**: Formatted comparison table "
+            "(`status`, `reason`, `epistemic_label`, `sampling_note`), per-field "
+            "distribution charts (`n`), and coverage-vs-quota chart.",
+            "**Quota Editor & Narrative Audits**: Edit `min_count` per stratum "
+            "(warns `< 30`), run qualitative-word vs. numeric-parameter audits "
+            "(`config/narrative_audit_words.yaml`), and check entity-count "
+            "consistency.",
         ],
         "filters": [
             "**Parent Arity / Max Groups / Seed**: Controls dry-run parent "
             "composition and stratified sampling previews."
         ],
         "active_guidelines": [
+            "**Download Unrated Multi-ASI Pairs (CSV)**: Exports unrated "
+            "`multi_asi` pairs with empty `rating`, `reason`, and "
+            "`rated_by` columns for human review.",
+            "**Save Strata Quotas**: Updates `min_count` in "
+            "`config/multi_asi_strata.yaml` (requires editor's name, "
+            "confirmation, and warns when `min_count < 30`).",
             "**Preview Stratified Plan / Preview Composition Plan "
             "(Dry-Run)**: Read-only previews; Parent Composition requires "
-            "a pinned `model_digest` (cannot be empty or `'latest'`).",
-            "**Run Multi-ASI Narrative Audit / Evaluate Human Label "
-            "Sample**: Read-only diagnostic checks.",
+            "a pinned `model_digest`.",
+            "**Run Qualitative Narrative Audit / Run Multi-ASI Narrative "
+            "Audit**: Read-only diagnostic checks.",
         ],
     },
 }

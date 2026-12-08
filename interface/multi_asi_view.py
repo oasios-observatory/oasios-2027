@@ -1,19 +1,36 @@
-"""Streamlit view for OASIOS Multi-ASI Exploration, Stratified Planning, and Parent Composition."""
+"""Streamlit view for OASIOS Multi-ASI Exploration, Quota Coverage, Matrix Audit & Composition."""
 
 from __future__ import annotations
 
-from typing import Any
+from pathlib import Path
+from typing import Any, Optional
 
 from analysis.multi_asi_exploration import (
+    EXPLORATION_LABEL,
+    SAMPLING_QUOTA_LINE,
     MultiAsiComparisonError,
     build_multi_asi_exploration_data,
     compare_three_way_methods,
 )
+from analysis.multi_asi_helpers import (
+    MULTI_ASI_FIELDS,
+    compute_multi_asi_field_distributions,
+    compute_strata_table,
+    export_unrated_multi_asi_pairs_csv,
+    summarize_matrix_v2,
+    update_strata_min_counts,
+)
+from analysis.narrative_qualitative_audit import (
+    DEFAULT_AUDIT_WORDS_PATH,
+    audit_narrative_against_parameters,
+)
 from composition.composer import plan_composition_dry_run
 from interface import ServiceContext
 from interface.banners import render_active_banners
-from interface.docs_helper import render_term_help
-from interface.safeguards import render_security_banner
+from interface.safeguards import (
+    assert_writable_db,
+    render_security_banner,
+)
 from interface.ui_guides import render_page_guide
 from parameter_engine.multi_asi import plan_multi_asi_run
 
@@ -23,14 +40,24 @@ def load_multi_asi_overview(
     *,
     min_per_cell: int = 30,
     seed: int = 42,
+    strata_path: Optional[Path | str] = None,
+    matrix_path: Optional[Path | str] = None,
 ) -> dict[str, Any]:
-    """Load Multi-ASI strata coverage, cell comparisons, composition dry-run, and three-way status."""
+    """Load Multi-ASI strata coverage, matrix v2 counts, distributions, comparisons, and audits."""
     exploration = build_multi_asi_exploration_data(
         ctx, min_per_cell=min_per_cell, seed=seed
     )
 
     scenarios = ctx.scenarios.get_all()
     psets = ctx.parameters.get_all()
+    pset_by_id = {str(p["id"]): p for p in psets if isinstance(p, dict) and p.get("id")}
+
+    strata_summary = compute_strata_table(
+        scenarios, pset_by_id, strata_path=strata_path
+    )
+    matrix_summary = summarize_matrix_v2(matrix_path=matrix_path)
+    distributions = compute_multi_asi_field_distributions(scenarios, pset_by_id)
+
     try:
         three_way = {
             "status": "ready",
@@ -54,6 +81,9 @@ def load_multi_asi_overview(
 
     return {
         "exploration": exploration,
+        "strata_summary": strata_summary,
+        "matrix_summary": matrix_summary,
+        "distributions": distributions,
         "three_way": three_way,
     }
 
@@ -63,35 +93,36 @@ def render(ctx: ServiceContext) -> None:
     import streamlit as st
 
     st.header("Multi-ASI Exploration & Parent Composition")
-    render_security_banner(ctx)
+    is_demo = render_security_banner(ctx)
     render_page_guide("multi_asi")
-    render_term_help("Indicator alignment")
-    st.caption(
-        "Explore Multi-ASI strata coverage, dry-run parent composition, three-way method comparisons, "
-        "actor-count sensitivity, and narrative audits."
-    )
 
     ov = load_multi_asi_overview(ctx)
     exp = ov["exploration"]
+    strata_sum = ov["strata_summary"]
+    mat_sum = ov["matrix_summary"]
+    dists = ov["distributions"]
     three_way = ov["three_way"]
 
-    quota = exp.get("quota_coverage") or {}
-    counts_list = [int(v.get("observed_count") or 0) for v in quota.values()]
+    non_example_obs = [
+        int(r["observed_count"]) for r in strata_sum["rows"] if r["example"] == "no"
+    ]
     render_active_banners(
-        per_condition_counts=counts_list or [0],
+        per_condition_counts=non_example_obs or [0],
         has_intervals=True,
         is_signpost_view=True,
     )
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Multi-ASI Scenarios", exp.get("multi_asi_scenario_count", 0))
-    c2.metric("Strata Defined", len(quota))
-    c3.metric("Consistency Matrix", str(exp.get("matrix_coherence") or "unknown"))
-    c4.metric("Three-Way Status", str(three_way.get("status") or "blocked"))
+    c1.metric("Multi-ASI Scenarios", strata_sum["total_multi_asi_scenarios"])
+    c2.metric("Strata Defined", strata_sum["defined_count"])
+    c3.metric("Example Strata", strata_sum["example_count"])
+    c4.metric("Consistency Matrix", mat_sum["status_label"])
 
-    t_exp, t_comp, t_three, t_sim, t_aud = st.tabs(
+    t_exp, t_dist, t_quota, t_comp, t_three, t_sim, t_aud = st.tabs(
         [
-            "Exploration & Strata",
+            "Exploration & Matrix",
+            "Distributions & Coverage",
+            "Quota Editor",
             "Parent Composition (Dry-Run)",
             "Three-Way Comparison",
             "Actor Sensitivity & Alignment",
@@ -101,33 +132,54 @@ def render(ctx: ServiceContext) -> None:
 
     with t_exp:
         st.subheader("Strata Quota Coverage")
-        if quota:
-            quota_rows = [
-                {
-                    "stratum_id": sid,
-                    "observed_count": info.get("observed_count", 0),
-                    "min_count": info.get("min_count", 0),
-                }
-                for sid, info in sorted(quota.items())
-            ]
-            st.dataframe(quota_rows, width="stretch")
+        if strata_sum["rows"]:
+            st.dataframe(strata_sum["rows"], width="stretch")
         else:
             st.info("No Multi-ASI strata configured.")
 
+        st.subheader("Consistency Matrix v2 Status")
+        mc = mat_sum["counts"]
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Consistent Pairs", mc["consistent"])
+        m2.metric("Conditional Pairs", mc["conditional"])
+        m3.metric("Inconsistent Pairs", mc["inconsistent"])
+        m4.metric("Unrated Pairs", mc["unrated"])
+
+        unrated_n = len(mat_sum["unrated_multi_asi_pairs"])
+        if unrated_n > 0:
+            st.warning(
+                f"{unrated_n} unrated pair(s) involving multi_asi fields remain in "
+                "config/consistency_matrix_v2.yaml. Download the CSV below for human rating."
+            )
+            st.download_button(
+                "Download Unrated Multi-ASI Pairs (CSV)",
+                data=export_unrated_multi_asi_pairs_csv(),
+                file_name="unrated_multi_asi_pairs.csv",
+                mime="text/csv",
+                key="masi_unrated_csv_btn",
+            )
+        else:
+            st.success("All multi_asi pairs in consistency_matrix_v2.yaml are rated.")
+
         st.subheader("Cell Comparison (`one` vs `two_to_three` vs `many`)")
         cell_comp = exp.get("comparison") or {}
-        if cell_comp.get("status") == "blocked" or exp.get("comparison_error"):
-            st.warning(
-                str(
-                    cell_comp.get("reason")
-                    or exp.get("comparison_error")
-                    or "Cell comparison blocked."
-                )
-            )
-        elif cell_comp:
-            st.json(cell_comp)
-        else:
-            st.info("No Multi-ASI cell comparison data available yet.")
+        comp_status = str(cell_comp.get("status") or "blocked")
+        comp_reason = str(
+            cell_comp.get("reason")
+            or exp.get("comparison_error")
+            or ("Ready" if comp_status == "ready" else "Cell comparison blocked.")
+        )
+        comp_table = [
+            {
+                "status": comp_status,
+                "reason": comp_reason,
+                "epistemic_label": str(exp.get("epistemic_label") or EXPLORATION_LABEL),
+                "sampling_note": str(exp.get("sampling_note") or SAMPLING_QUOTA_LINE),
+            }
+        ]
+        st.dataframe(comp_table, width="stretch")
+        if comp_status == "ready" and cell_comp.get("cells"):
+            st.dataframe(cell_comp["cells"], width="stretch")
 
         st.subheader("Stratified Run Planner (Dry-Run)")
         p_c1, p_c2 = st.columns(2)
@@ -154,6 +206,79 @@ def render(ctx: ServiceContext) -> None:
         if st.button("Preview Stratified Plan (Dry-Run)", key="masi_plan_btn"):
             plan = plan_multi_asi_run(count=plan_count, seed=plan_seed)
             st.json(plan)
+
+    with t_dist:
+        st.subheader(f"Multi-ASI Field Distributions (n={dists['n']})")
+        st.caption(
+            "Counts include only scenarios that carry an explicit multi_asi block; "
+            "legacy scenarios without the block are not counted."
+        )
+        if dists["n"] == 0:
+            st.info("No scenarios with a multi_asi block recorded yet.")
+        else:
+            for field in MULTI_ASI_FIELDS:
+                f_rows = dists["fields"].get(field) or []
+                st.markdown(f"**{field}** (n={dists['n']})")
+                if f_rows:
+                    st.bar_chart({r["value"]: r["count"] for r in f_rows})
+
+        st.subheader("Strata Cell Coverage vs. Minimum Count")
+        if strata_sum["rows"]:
+            cov_chart = {
+                r["stratum_id"]: {
+                    "observed_count": r["observed_count"],
+                    "min_count": r["min_count"],
+                }
+                for r in strata_sum["rows"]
+            }
+            st.bar_chart(cov_chart)
+        else:
+            st.info("No strata defined.")
+
+    with t_quota:
+        st.subheader("Strata Quota Editor (`config/multi_asi_strata.yaml`)")
+        st.caption(
+            "Adjust min_count per stratum without adding emphasis weights. "
+            "Confirmatory comparisons require min_count >= 30."
+        )
+        new_quotas: dict[str, int] = {}
+        for r in strata_sum["rows"]:
+            sid = str(r["stratum_id"])
+            val = int(
+                st.number_input(
+                    f"{sid} (example={r['example']})",
+                    min_value=0,
+                    max_value=500,
+                    value=int(r["min_count"]),
+                    step=1,
+                    key=f"masi_quota_{sid}",
+                )
+            )
+            new_quotas[sid] = val
+            if r["example"] == "no" and val < 30:
+                st.warning(
+                    f"'{sid}' has min_count={val} (< 30): not enough for a comparison."
+                )
+
+        q_editor = st.text_input(
+            "Editor's name (required)", value="", key="masi_quota_editor"
+        )
+        q_confirm = st.checkbox(
+            "Confirm: write updated min_count values to config/multi_asi_strata.yaml",
+            key="masi_quota_confirm",
+        )
+        if st.button("Save Strata Quotas", key="masi_quota_save_btn", disabled=is_demo):
+            try:
+                assert_writable_db(ctx.db_path)
+                res = update_strata_min_counts(
+                    new_quotas, editor_name=q_editor, confirmed=q_confirm
+                )
+                for w in res["warnings"]:
+                    st.warning(w)
+                st.success(f"Saved strata quotas (edited by {res['editor']}).")
+                st.rerun()
+            except Exception as exc:
+                st.error(str(exc))
 
     with t_comp:
         st.subheader("Parent Composition Planner (Read-Only Dry-Run)")
@@ -237,9 +362,51 @@ def render(ctx: ServiceContext) -> None:
             st.info("No active discriminating signpost alignment data.")
 
     with t_aud:
-        st.subheader("Multi-ASI Narrative Audit")
-        from pathlib import Path as _Path
+        st.subheader("Narrative Diagnostic Audit (Read-Only Tool Diagnostics)")
+        st.caption(
+            f"Checks snake_case leaks, raw quoted parameter numbers, checklist paragraphs, "
+            f"numeric-vs-qualitative band mismatches, ungrounded real countries/orgs, "
+            f"reused invented system names, and entity-count mismatches using "
+            f"`{DEFAULT_AUDIT_WORDS_PATH.relative_to(DEFAULT_AUDIT_WORDS_PATH.parents[1])}`."
+        )
+        if st.button("Run Qualitative Narrative Audit", key="masi_qual_audit_btn"):
+            scenarios = ctx.scenarios.get_all()
+            psets = ctx.parameters.get_all()
+            pset_by_id = {
+                str(p["id"]): p for p in psets if isinstance(p, dict) and p.get("id")
+            }
+            qual = audit_narrative_against_parameters(scenarios, pset_by_id)
+            st.caption(qual["tool_diagnostic_label"])
+            q1, q2, q3 = st.columns(3)
+            q1.metric("Scenarios Checked", qual["total_scenarios_checked"])
+            q2.metric("Findings", qual["findings_count"])
+            q3.metric("Consistent Scenarios", qual["consistent_scenario_count"])
+            if qual.get("counts_by_detector"):
+                st.markdown("**Counts by Detector**")
+                st.dataframe(
+                    [
+                        {"detector": k, "count": v}
+                        for k, v in sorted(qual["counts_by_detector"].items())
+                    ],
+                    width="stretch",
+                )
+            d1, d2 = st.columns(2)
+            with d1:
+                st.markdown("**Counts by Method**")
+                st.json(qual.get("counts_by_method") or {})
+            with d2:
+                st.markdown("**Counts by Multi-ASI Cell**")
+                st.json(qual.get("counts_by_cell") or {})
+            if qual.get("reused_system_names"):
+                st.markdown("**Reused Invented System Names**")
+                st.dataframe(qual["reused_system_names"], width="stretch")
+            if qual["findings"]:
+                st.markdown("**Detailed Findings**")
+                st.dataframe(qual["findings"], width="stretch")
+            else:
+                st.success("No narrative diagnostic findings detected.")
 
+        st.subheader("Multi-ASI Cardinality Audit")
         from tools.audit_multi_asi import run_multi_asi_audit
         from tools.evaluate_multi_asi_audit import evaluate_multi_asi_labels
 
@@ -250,7 +417,7 @@ def render(ctx: ServiceContext) -> None:
             except Exception as exc:
                 st.error(str(exc))
 
-        sample_csv = _Path("data/multi_asi_label_sample.csv")
+        sample_csv = Path("data/multi_asi_label_sample.csv")
         if sample_csv.exists() and st.button(
             "Evaluate Human Label Sample", key="masi_eval_lbl_btn"
         ):

@@ -1130,3 +1130,23 @@ class ScenarioRepository:
         )
 
         return row is not None
+
+    def get_composed_info(self, scenario_id: str) -> Optional[dict[str, Any]]:
+        """Return parent_ids and rule_version if scenario_id was created by composition."""
+        try:
+            row = self.database.fetchone(
+                "SELECT scenario_id, parent_ids, rule_version, config_hash, created_at FROM composed_scenarios WHERE scenario_id = ?",
+                (str(scenario_id),),
+            )
+        except Exception:
+            return None
+        if row is None:
+            return None
+        d = dict(row)
+        raw_parents = d.get("parent_ids")
+        if isinstance(raw_parents, str):
+            try:
+                d["parent_ids"] = json.loads(raw_parents)
+            except Exception:
+                d["parent_ids"] = [raw_parents]
+        return d

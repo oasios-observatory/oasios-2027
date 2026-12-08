@@ -1,12 +1,25 @@
-"""Scenario browsing and visualization view."""
+"""Scenario browsing, Multi-ASI filtering, Strategic Configuration inspector, and visualizations."""
 
 from __future__ import annotations
 
+import statistics
 from collections import Counter
 from typing import Any, Optional
 
+from analysis.multi_asi_helpers import extract_multi_asi_block
+from analysis.narrative_qualitative_audit import extract_named_asi_systems
 from interface import ServiceContext
 from interface.ui_guides import render_page_guide
+from tools.audit_multi_asi import classify_narrative_multi_asi
+
+_NOT_SPECIFIED = "not specified"
+
+
+def _display_status(status: Optional[str]) -> str:
+    raw = str(status or "draft").strip().lower()
+    if raw == "validated":
+        return "well-formed"
+    return raw
 
 
 def load_scenarios_list(
@@ -22,11 +35,17 @@ def load_scenarios_list(
     min_signals: int = 0,
     seed_filter: Optional[int] = None,
     multi_asi_filter: Optional[str] = None,
+    schema_version_filter: Optional[str] = None,
+    number_of_asis_filter: Optional[str] = None,
+    capability_distribution_filter: Optional[str] = None,
+    inter_asi_alignment_filter: Optional[str] = None,
+    inter_asi_interaction_filter: Optional[str] = None,
+    control_structure_filter: Optional[str] = None,
 ) -> list[dict[str, Any]]:
-    """Load scenario summaries enriched with horizon, narrative depth, and signal counts."""
+    """Load scenario summaries enriched with horizon, narrative depth, signal counts, and multi_asi fields."""
     if experiment_id and experiment_id != "all":
         scenarios = ctx.scenarios.get_by_experiment(experiment_id)
-    elif status_filter and status_filter != "all":
+    elif status_filter and status_filter not in ("all", "pending"):
         scenarios = ctx.scenarios.get_by_status(status_filter)
     else:
         scenarios = ctx.scenarios.get_all()
@@ -47,30 +66,93 @@ def load_scenarios_list(
         ):
             continue
         sc_status = sc.get("status") or sc.get("validation_status") or "draft"
-        if status_filter and status_filter != "all" and sc_status != status_filter:
+        if status_filter == "pending":
+            if sc_status not in ("pending", "draft"):
+                continue
+        elif status_filter and status_filter != "all" and sc_status != status_filter:
             continue
 
         assembled = (sc.get("assembled_data") or {}).get("scenario") or {}
         structured = sc.get("structured_data") or {}
         pset_row = pset_cache.get(str(sc.get("parameter_set_id") or "")) or {}
         pset_params = pset_row.get("parameters") or {}
+
         schema_ver = str(
             sc.get("schema_version") or pset_row.get("schema_version") or "1.0"
         )
-        m_block = (
-            pset_params.get("multi_asi")
-            if isinstance(pset_params, dict)
-            and isinstance(pset_params.get("multi_asi"), dict)
-            else {}
+        if (
+            schema_version_filter
+            and schema_version_filter != "all"
+            and schema_ver != schema_version_filter
+        ):
+            continue
+
+        m_block = extract_multi_asi_block(sc, pset_cache)
+        has_multi_block = isinstance(m_block, dict) and bool(m_block)
+        num_asis = (
+            str(m_block.get("number_of_asis") or _NOT_SPECIFIED)
+            if has_multi_block
+            else _NOT_SPECIFIED
         )
-        num_asis = m_block.get("number_of_asis") if isinstance(m_block, dict) else None
+        cap_dist = (
+            str(m_block.get("capability_distribution") or _NOT_SPECIFIED)
+            if has_multi_block
+            else _NOT_SPECIFIED
+        )
+        asi_align = (
+            str(m_block.get("inter_asi_alignment") or _NOT_SPECIFIED)
+            if has_multi_block
+            else _NOT_SPECIFIED
+        )
+        asi_inter = (
+            str(m_block.get("inter_asi_interaction") or _NOT_SPECIFIED)
+            if has_multi_block
+            else _NOT_SPECIFIED
+        )
+        ctrl_struct = (
+            str(m_block.get("control_structure") or _NOT_SPECIFIED)
+            if has_multi_block
+            else _NOT_SPECIFIED
+        )
         is_multi_asi = bool(
-            schema_ver == "2.0" or num_asis in ("one", "two_to_three", "many")
+            has_multi_block and num_asis in ("one", "two_to_three", "many")
         )
+
         if multi_asi_filter == "multi_asi_only" and not is_multi_asi:
             continue
         if multi_asi_filter == "single_asi_only" and is_multi_asi:
             continue
+        if (
+            number_of_asis_filter
+            and number_of_asis_filter != "all"
+            and num_asis != number_of_asis_filter
+        ):
+            continue
+        if (
+            capability_distribution_filter
+            and capability_distribution_filter != "all"
+            and cap_dist != capability_distribution_filter
+        ):
+            continue
+        if (
+            inter_asi_alignment_filter
+            and inter_asi_alignment_filter != "all"
+            and asi_align != inter_asi_alignment_filter
+        ):
+            continue
+        if (
+            inter_asi_interaction_filter
+            and inter_asi_interaction_filter != "all"
+            and asi_inter != inter_asi_interaction_filter
+        ):
+            continue
+        if (
+            control_structure_filter
+            and control_structure_filter != "all"
+            and ctrl_struct != control_structure_filter
+        ):
+            continue
+
         horizon = assembled.get("target_horizon_years") or structured.get(
             "target_horizon_years"
         )
@@ -138,9 +220,14 @@ def load_scenarios_list(
                 "generation_method": sc.get("generation_method") or "unknown",
                 "is_multi_asi": is_multi_asi,
                 "schema_version": schema_ver,
-                "number_of_asis": num_asis or "single",
+                "number_of_asis": num_asis,
+                "capability_distribution": cap_dist,
+                "inter_asi_alignment": asi_align,
+                "inter_asi_interaction": asi_inter,
+                "control_structure": ctrl_struct,
                 "status": sc_status,
                 "validation_status": sc_status,
+                "display_status": _display_status(sc_status),
                 "random_seed": sc.get("random_seed"),
                 "horizon_years": horizon,
                 "target_horizon_years": horizon,
@@ -158,32 +245,177 @@ def load_scenarios_list(
 def load_scenario_detail(
     ctx: ServiceContext, scenario_id: str
 ) -> Optional[dict[str, Any]]:
-    """Load full scenario payload, linked signals, and validation history."""
+    """Load full scenario payload, linked signals, validation history, and Strategic Configuration."""
     sc = ctx.scenarios.get_by_id(scenario_id)
     if sc is None:
         return None
     signals = ctx.scenarios.get_signals(scenario_id)
     validations = ctx.scenarios.get_validation_results(scenario_id)
+
+    pset = (
+        ctx.parameters.get_by_id(str(sc.get("parameter_set_id") or ""))
+        if sc.get("parameter_set_id")
+        else None
+    )
+    pset_cache = (
+        {str(pset["id"]): pset} if isinstance(pset, dict) and pset.get("id") else {}
+    )
+    m_block = extract_multi_asi_block(sc, pset_cache)
+    has_block = isinstance(m_block, dict) and bool(m_block)
+
+    narrative_text = str(sc.get("narrative") or "")
+    assembled = (sc.get("assembled_data") or {}).get("scenario") or {}
+    arcs = assembled.get("narrative_arcs") or {}
+    combined_text = "\n".join(
+        [
+            str(sc.get("title") or ""),
+            str(sc.get("summary") or assembled.get("executive_summary") or ""),
+            narrative_text,
+            *(str(v) for v in arcs.values() if isinstance(v, str)),
+        ]
+    )
+    system_names = extract_named_asi_systems(combined_text)
+    entity_check = classify_narrative_multi_asi(combined_text)
+
+    composed = (
+        ctx.scenarios.get_composed_info(scenario_id)
+        if hasattr(ctx.scenarios, "get_composed_info")
+        else None
+    )
+    gen_meta = (pset or {}).get("generation_metadata") or {}
+    matrix_version = (
+        sc.get("matrix_version")
+        or gen_meta.get("consistency_matrix_version")
+        or ("2.0" if str(sc.get("schema_version") or "") == "2.0" else _NOT_SPECIFIED)
+    )
+
+    num_asis = (
+        str(m_block.get("number_of_asis") or _NOT_SPECIFIED)
+        if has_block
+        else _NOT_SPECIFIED
+    )
+    expected_label = (
+        "single"
+        if num_asis == "one"
+        else ("multiple" if num_asis in ("two_to_three", "many") else _NOT_SPECIFIED)
+    )
+    entity_consistent = (
+        True
+        if expected_label == _NOT_SPECIFIED
+        else (entity_check["label"] == expected_label)
+    )
+
+    strategic_config = {
+        "schema_version": str(
+            sc.get("schema_version") or (pset or {}).get("schema_version") or "1.0"
+        ),
+        "number_of_asis": num_asis,
+        "capability_distribution": (
+            str(m_block.get("capability_distribution") or _NOT_SPECIFIED)
+            if has_block
+            else _NOT_SPECIFIED
+        ),
+        "inter_asi_alignment": (
+            str(m_block.get("inter_asi_alignment") or _NOT_SPECIFIED)
+            if has_block
+            else _NOT_SPECIFIED
+        ),
+        "inter_asi_interaction": (
+            str(m_block.get("inter_asi_interaction") or _NOT_SPECIFIED)
+            if has_block
+            else _NOT_SPECIFIED
+        ),
+        "control_structure": (
+            str(m_block.get("control_structure") or _NOT_SPECIFIED)
+            if has_block
+            else _NOT_SPECIFIED
+        ),
+        "system_names_in_narrative": system_names,
+        "composed_parents": (composed or {}).get("parent_ids"),
+        "composition_rule": (composed or {}).get("rule_version"),
+        "matrix_version": str(matrix_version),
+        "entity_count_validator": {
+            "narrative_label": entity_check["label"],
+            "expected_label": expected_label,
+            "consistent": entity_consistent,
+            "matched_rules": entity_check["all_rules"],
+        },
+    }
+
+    validator_breakdown: list[dict[str, Any]] = []
+    for vr in validations:
+        if not isinstance(vr, dict):
+            continue
+        vname = str(vr.get("validator_name") or "validator")
+        stage = str(vr.get("validation_stage") or "unknown")
+        meta = vr.get("execution_metadata") or {}
+        iteration = meta.get(
+            "iteration", meta.get("attempt", meta.get("correction_attempts", 0))
+        )
+        errs = vr.get("errors") or []
+        warns = vr.get("warnings") or []
+        for msg in errs:
+            validator_breakdown.append(
+                {
+                    "validator_name": vname,
+                    "stage": stage,
+                    "passed": bool(vr.get("passed")),
+                    "iteration": iteration,
+                    "severity": "error",
+                    "message": str(msg),
+                }
+            )
+        for msg in warns:
+            validator_breakdown.append(
+                {
+                    "validator_name": vname,
+                    "stage": stage,
+                    "passed": bool(vr.get("passed")),
+                    "iteration": iteration,
+                    "severity": "warning",
+                    "message": str(msg),
+                }
+            )
+        if not errs and not warns:
+            validator_breakdown.append(
+                {
+                    "validator_name": vname,
+                    "stage": stage,
+                    "passed": bool(vr.get("passed")),
+                    "iteration": iteration,
+                    "severity": "info",
+                    "message": "passed" if vr.get("passed") else "failed",
+                }
+            )
+
     return {
         "scenario": sc,
         "signals": signals,
         "validation_results": validations,
+        "validator_breakdown": validator_breakdown,
+        "strategic_configuration": strategic_config,
     }
 
 
 def build_scenario_visualizations(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Build datasets for the 3 scenario visualizations."""
+    """Build datasets for the 3 scenario visualizations with readable labels."""
     status_counts: Counter[tuple[str, str]] = Counter()
-    horizon_rows: list[dict[str, Any]] = []
+    horizon_by_method_counts: Counter[str] = Counter()
+    raw_horizon_rows: list[dict[str, Any]] = []
     depth_rows: list[dict[str, Any]] = []
 
     for r in rows:
         method = str(r.get("generation_method") or "unknown")
-        status = str(r.get("validation_status") or "draft")
-        status_counts[(method, status)] += 1
+        raw_status = str(r.get("validation_status") or "draft").strip().lower()
+        status_disp = _display_status(raw_status)
+        if raw_status == "rejected":
+            # Rejected scenarios are reported separately (never in well-formed counts or charts).
+            continue
+        status_counts[(method, status_disp)] += 1
 
         if isinstance(r.get("target_horizon_years"), (int, float)):
-            horizon_rows.append(
+            horizon_by_method_counts[method] += 1
+            raw_horizon_rows.append(
                 {
                     "title": r.get("title"),
                     "generation_method": method,
@@ -201,19 +433,100 @@ def build_scenario_visualizations(rows: list[dict[str, Any]]) -> dict[str, Any]:
             }
         )
 
+    horizon_rows = [
+        {
+            **hr,
+            "method_with_n": f"{hr['generation_method']} (n={horizon_by_method_counts[hr['generation_method']]})",
+        }
+        for hr in raw_horizon_rows
+    ]
+    horizon_summary: list[dict[str, Any]] = []
+    for m, cnt in sorted(horizon_by_method_counts.items()):
+        vals = [
+            hr["target_horizon_years"]
+            for hr in raw_horizon_rows
+            if hr["generation_method"] == m
+        ]
+        horizon_summary.append(
+            {
+                "generation_method": m,
+                "n": cnt,
+                "min_years": min(vals),
+                "median_years": round(statistics.median(vals), 2),
+                "max_years": max(vals),
+            }
+        )
+
     status_by_method = [
-        {"generation_method": m, "validation_status": s, "count": cnt}
+        {"generation_method": m, "status": s, "count": cnt}
         for (m, s), cnt in sorted(status_counts.items())
     ]
     return {
         "status_by_method": status_by_method,
         "horizon_distribution": horizon_rows,
+        "horizon_summary": horizon_summary,
         "depth_vs_signals": depth_rows,
     }
 
 
+def build_rejected_summary(
+    ctx: ServiceContext, rows: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Summarize rejected scenario counts and rejection rates by method and multi-ASI cell, with grouped reasons."""
+    method_totals: Counter[str] = Counter()
+    method_rej: Counter[str] = Counter()
+    cell_totals: Counter[str] = Counter()
+    cell_rej: Counter[str] = Counter()
+    reason_counts: Counter[tuple[str, str]] = Counter()
+
+    for r in rows:
+        m = str(r.get("generation_method") or "unknown")
+        cell = str(r.get("number_of_asis") or _NOT_SPECIFIED)
+        method_totals[m] += 1
+        cell_totals[cell] += 1
+        if str(r.get("validation_status") or "").lower() == "rejected":
+            method_rej[m] += 1
+            cell_rej[cell] += 1
+            v_rows = ctx.scenarios.get_validation_results(str(r["id"]))
+            for vr in v_rows:
+                if not isinstance(vr, dict) or vr.get("passed"):
+                    continue
+                vname = str(vr.get("validator_name") or "validator")
+                for err in vr.get("errors") or []:
+                    reason_counts[(vname, str(err))] += 1
+
+    by_method = [
+        {
+            "generation_method": m,
+            "rejected_count": method_rej[m],
+            "total_count": tot,
+            "rejection_rate": round(method_rej[m] / tot, 4) if tot else 0.0,
+        }
+        for m, tot in sorted(method_totals.items())
+    ]
+    by_cell = [
+        {
+            "cell": cell,
+            "rejected_count": cell_rej[cell],
+            "total_count": tot,
+            "rejection_rate": round(cell_rej[cell] / tot, 4) if tot else 0.0,
+        }
+        for cell, tot in sorted(cell_totals.items())
+    ]
+    grouped_reasons = [
+        {"validator_name": vn, "message": msg, "count": cnt}
+        for (vn, msg), cnt in reason_counts.most_common()
+    ]
+    return {
+        "total_rejected": sum(method_rej.values()),
+        "by_method": by_method,
+        "by_cell": by_cell,
+        "grouped_reasons": grouped_reasons,
+    }
+
+
 def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
-    """Render 3 scenario visualizations using Plotly (with Streamlit native fallback)."""
+    """Render 3 scenario visualizations using Plotly (with distribution fallback)."""
     try:
         import plotly.express as px
     except ImportError:
@@ -221,9 +534,9 @@ def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
 
     c1, c2 = st.columns(2)
     with c1:
-        st.subheader("1. Validation Status by Method")
+        st.subheader("1. Scenario Check Status by Method")
         st.caption(
-            "Shows how many scenarios passed, failed, or remain pending validation across each generation method."
+            "Shows how many scenarios are well-formed, rejected, or draft across each generation method."
         )
         status_rows = viz["status_by_method"]
         if status_rows:
@@ -232,42 +545,49 @@ def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
                     status_rows,
                     x="generation_method",
                     y="count",
-                    color="validation_status",
+                    color="status",
                     barmode="group",
+                    labels={
+                        "generation_method": "Generation Method",
+                        "count": "Scenarios",
+                        "status": "Status",
+                    },
                 )
                 fig.update_layout(margin=dict(t=10, b=10))
                 st.plotly_chart(fig, width="stretch")
             else:
                 agg: dict[str, int] = {}
                 for r in status_rows:
-                    key = f"{r['generation_method']}:{r['validation_status']}"
-                    agg[key] = r["count"]
+                    agg[f"{r['generation_method']} ({r['status']})"] = r["count"]
                 st.bar_chart(agg)
         else:
             st.info("No scenario status data.")
 
     with c2:
-        st.subheader("2. Target Horizon (Years) by Method")
+        st.subheader("2. Target Horizon (Years) Distribution by Method")
         st.caption(
-            "Compares projected ASI emergence timelines (in years) across speculative, evidence-based, and genetic runs."
+            "Compares target horizon distributions (with sample count n) across generation methods."
         )
         horizon_rows = viz["horizon_distribution"]
         if horizon_rows:
             if px is not None:
                 fig = px.box(
                     horizon_rows,
-                    x="generation_method",
+                    x="method_with_n",
                     y="target_horizon_years",
                     color="generation_method",
                     points="all",
                     hover_data=["title", "takeoff_speed"],
+                    labels={
+                        "method_with_n": "Generation Method (n)",
+                        "target_horizon_years": "Target Horizon (Years)",
+                        "generation_method": "Generation Method",
+                    },
                 )
                 fig.update_layout(showlegend=False, margin=dict(t=10, b=10))
                 st.plotly_chart(fig, width="stretch")
             else:
-                st.bar_chart(
-                    {r["title"][:24]: r["target_horizon_years"] for r in horizon_rows}
-                )
+                st.dataframe(viz["horizon_summary"], width="stretch")
         else:
             st.info("No target horizon metadata available.")
 
@@ -284,6 +604,11 @@ def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
                 y="narrative_chars",
                 color="generation_method",
                 hover_data=["title"],
+                labels={
+                    "linked_signals": "Linked Signals",
+                    "narrative_chars": "Narrative Length (Chars)",
+                    "generation_method": "Generation Method",
+                },
             )
             fig.update_layout(margin=dict(t=10, b=10))
             st.plotly_chart(fig, width="stretch")
@@ -319,8 +644,9 @@ def render(ctx: ServiceContext) -> None:
         )
     with c3:
         status_filter = st.selectbox(
-            "Validation status",
-            ["all", "validated", "rejected", "draft", "archived"],
+            "Check status",
+            ["all", "validated", "rejected", "pending", "draft", "archived"],
+            format_func=lambda s: "all" if s == "all" else _display_status(s),
             key="sc_status_filter",
         )
     with c4:
@@ -329,6 +655,64 @@ def render(ctx: ServiceContext) -> None:
             ["all", "multi_asi_only", "single_asi_only"],
             key="sc_multi_asi_filter",
         )
+
+    with st.expander("Multi-ASI & Schema Filters", expanded=False):
+        m1, m2, m3 = st.columns(3)
+        with m1:
+            schema_version_filter = st.selectbox(
+                "Schema version",
+                ["all", "1.0", "2.0"],
+                key="sc_schema_ver_filter",
+            )
+            num_asis_filter = st.selectbox(
+                "number_of_asis",
+                ["all", "one", "two_to_three", "many", _NOT_SPECIFIED],
+                key="sc_num_asis_filter",
+            )
+        with m2:
+            cap_dist_filter = st.selectbox(
+                "capability_distribution",
+                [
+                    "all",
+                    "one_dominant",
+                    "roughly_equal",
+                    "power_law",
+                    "not_applicable",
+                    _NOT_SPECIFIED,
+                ],
+                key="sc_cap_dist_filter",
+            )
+            align_filter = st.selectbox(
+                "inter_asi_alignment",
+                [
+                    "all",
+                    "aligned",
+                    "partial",
+                    "misaligned",
+                    "not_applicable",
+                    _NOT_SPECIFIED,
+                ],
+                key="sc_align_filter",
+            )
+        with m3:
+            inter_filter = st.selectbox(
+                "inter_asi_interaction",
+                [
+                    "all",
+                    "cooperative",
+                    "competitive",
+                    "mixed",
+                    "isolated",
+                    "not_applicable",
+                    _NOT_SPECIFIED,
+                ],
+                key="sc_inter_filter",
+            )
+            ctrl_filter = st.selectbox(
+                "control_structure",
+                ["all", "independent", "nested", "not_applicable", _NOT_SPECIFIED],
+                key="sc_ctrl_filter",
+            )
 
     with st.expander("More Search Parameters", expanded=False):
         f1, f2, f3 = st.columns(3)
@@ -397,6 +781,12 @@ def render(ctx: ServiceContext) -> None:
         min_signals=min_signals,
         seed_filter=seed_filter,
         multi_asi_filter=multi_asi_filter,
+        schema_version_filter=schema_version_filter,
+        number_of_asis_filter=num_asis_filter,
+        capability_distribution_filter=cap_dist_filter,
+        inter_asi_alignment_filter=align_filter,
+        inter_asi_interaction_filter=inter_filter,
+        control_structure_filter=ctrl_filter,
     )
 
     if not rows:
@@ -406,6 +796,24 @@ def render(ctx: ServiceContext) -> None:
     viz = build_scenario_visualizations(rows)
     _render_scenario_charts(st, viz)
 
+    rej_summary = build_rejected_summary(ctx, rows)
+    with st.expander(
+        f"Rejected Scenarios & Grouped Reasons (Tool Diagnostics: {rej_summary['total_rejected']} rejected)",
+        expanded=False,
+    ):
+        r1, r2 = st.columns(2)
+        with r1:
+            st.markdown("**Rejected by Method**")
+            st.dataframe(rej_summary["by_method"], width="stretch")
+        with r2:
+            st.markdown("**Rejected by Multi-ASI Cell**")
+            st.dataframe(rej_summary["by_cell"], width="stretch")
+        if rej_summary["grouped_reasons"]:
+            st.markdown("**Grouped Rejection Reasons**")
+            st.dataframe(rej_summary["grouped_reasons"], width="stretch")
+        else:
+            st.info("No rejected scenario errors recorded in current filter.")
+
     st.subheader("Scenarios Table")
     st.dataframe(rows, width="stretch")
 
@@ -413,11 +821,7 @@ def render(ctx: ServiceContext) -> None:
         "Inspect scenario",
         [r["id"] for r in rows],
         format_func=lambda sid: next(
-            (
-                f"{r['title']} ({r['validation_status']})"
-                for r in rows
-                if r["id"] == sid
-            ),
+            (f"{r['title']} ({r['display_status']})" for r in rows if r["id"] == sid),
             sid,
         ),
     )
@@ -427,8 +831,35 @@ def render(ctx: ServiceContext) -> None:
 
     sc = detail["scenario"]
     assembled = (sc.get("assembled_data") or {}).get("scenario") or {}
+    strat = detail["strategic_configuration"]
 
     st.subheader(sc.get("title") or "(untitled)")
+
+    with st.expander("Strategic Configuration", expanded=True):
+        s1, s2, s3 = st.columns(3)
+        s1.metric("number_of_asis", strat["number_of_asis"])
+        s2.metric("capability_distribution", strat["capability_distribution"])
+        s3.metric("inter_asi_alignment", strat["inter_asi_alignment"])
+        s4, s5, s6 = st.columns(3)
+        s4.metric("inter_asi_interaction", strat["inter_asi_interaction"])
+        s5.metric("control_structure", strat["control_structure"])
+        s6.metric("matrix_version", strat["matrix_version"])
+
+        st.markdown(
+            f"**Schema Version:** `{strat['schema_version']}` | "
+            f"**System Names Found:** {', '.join(strat['system_names_in_narrative']) or 'none detected'}"
+        )
+        if strat["composed_parents"]:
+            st.markdown(
+                f"**Composed Parents:** `{strat['composed_parents']}` | "
+                f"**Composition Rule:** `{strat['composition_rule']}`"
+            )
+        ev = strat["entity_count_validator"]
+        st.markdown(
+            f"**Entity-Count Check:** narrative=`{ev['narrative_label']}`, "
+            f"expected=`{ev['expected_label']}`, consistent=`{ev['consistent']}`"
+        )
+
     st.write(sc.get("summary") or assembled.get("executive_summary") or "")
 
     arcs = assembled.get("narrative_arcs") or {}
@@ -449,10 +880,17 @@ def render(ctx: ServiceContext) -> None:
             for wc in wildcards:
                 st.markdown(f"- {wc}")
 
+    v_rows = detail.get("validator_breakdown") or []
+    if v_rows or str(sc.get("status") or "").lower() == "rejected":
+        with st.expander(
+            f"Validator & Correction Breakdown ({len(v_rows)})",
+            expanded=(str(sc.get("status") or "").lower() == "rejected"),
+        ):
+            if v_rows:
+                st.dataframe(v_rows, width="stretch")
+            else:
+                st.info("No validator records stored for this scenario.")
+
     if detail["signals"]:
         with st.expander(f"Linked Signals ({len(detail['signals'])})"):
             st.dataframe(detail["signals"], width="stretch")
-
-    if detail["validation_results"]:
-        with st.expander(f"Validation History ({len(detail['validation_results'])})"):
-            st.dataframe(detail["validation_results"], width="stretch")
