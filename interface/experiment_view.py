@@ -160,6 +160,7 @@ def create_and_run_experiment(
         max_signals=max_signals,
         classification=classification,
         consistency_matrix=eff_matrix,
+        multi_asi=bool(multi_asi),
     )
     return {
         "experiment_id": str(exp["id"]),

@@ -63,7 +63,7 @@ class ConfigManager:
         "ollama": {
             "host": "http://localhost:11434",
             "model": "Gemma3:4b",
-            "timeout": 300,
+            "timeout": 600,
             "retries": 3,
             "temperature": 0.7,
             "top_p": 0.9,

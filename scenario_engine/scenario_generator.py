@@ -166,12 +166,39 @@ class ScenarioGenerator:
             random_seed=random_seed,
         )
 
-        raw_output = self.narrative_generator.generate_narrative(
-            prompt_context=spec["prompt_context"],
-            schema=self.schema,
-            experiment_id=experiment_id,
-            seed=random_seed,
+        multi_asi_block = (
+            parameters.get("multi_asi")
+            if isinstance(parameters.get("multi_asi"), dict)
+            else None
         )
+        prompt_context = spec["prompt_context"]
+        prompt_path = None
+        if multi_asi_block is not None:
+            from pathlib import Path as _Path
+
+            m_lines = [
+                "",
+                "Multi-ASI specification (multi_asi):",
+                *(f"- {k}: {v}" for k, v in multi_asi_block.items()),
+            ]
+            prompt_context = prompt_context + "\n" + "\n".join(m_lines)
+            candidate_prompt = (
+                _Path(__file__).resolve().parents[1]
+                / "prompts"
+                / "multi_asi_narrative_v1.txt"
+            )
+            if candidate_prompt.exists():
+                prompt_path = candidate_prompt
+
+        gen_kwargs_narr: dict[str, Any] = {
+            "prompt_context": prompt_context,
+            "schema": self.schema,
+            "experiment_id": experiment_id,
+            "seed": random_seed,
+        }
+        if prompt_path is not None:
+            gen_kwargs_narr["prompt_path"] = prompt_path
+        raw_output = self.narrative_generator.generate_narrative(**gen_kwargs_narr)
 
         outcome = self.validation_manager.run(
             payload=raw_output,
@@ -292,8 +319,16 @@ class ScenarioGenerator:
             assembled_data=assembled_payload,
             model_name=self.ollama_client.model,
             model_version=model_digest or "unpinned",
-            prompt_version=self._prompt_version(),
-            schema_version=str(self.config.get("experiments.schema_version", "0.1.0")),
+            prompt_version=(
+                "multi_asi_v1.0"
+                if multi_asi_block is not None
+                else self._prompt_version()
+            ),
+            schema_version=(
+                "2.0"
+                if multi_asi_block is not None
+                else str(self.config.get("experiments.schema_version", "0.1.0"))
+            ),
             random_seed=random_seed,
         )
 

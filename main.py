@@ -2489,6 +2489,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 population_size=args.population_size,
                 generations=args.generations,
                 consistency_matrix=args.consistency_matrix,
+                multi_asi=bool(getattr(args, "multi_asi", False)),
+                strata_path=getattr(args, "strata", None),
             )
             print(
                 json.dumps(

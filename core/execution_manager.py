@@ -480,6 +480,7 @@ class ExecutionManager:
             tuple[list[dict[str, Any]], list[float], dict[str, Any]]
         ],
         candidate_pos: int = 0,
+        multi_asi_sample: Optional[dict[str, Any]] = None,
     ) -> ScenarioRunResult:
         started = time.monotonic()
         seed = base_seed + index if base_seed is not None else None
@@ -519,12 +520,19 @@ class ExecutionManager:
                             scores[cand_idx] if cand_idx < len(scores) else 0.0
                         ),
                     }
+                    if multi_asi_sample is not None:
+                        evolved_params = dict(evolved_params)
+                        evolved_params["multi_asi"] = dict(
+                            multi_asi_sample["multi_asi"]
+                        )
+                        meta["stratum_id"] = multi_asi_sample["stratum_id"]
                     param_record = self.experiment_manager.parameters.create(
                         experiment_id=experiment_id,
                         generation_method="genetic",
                         parameters=evolved_params,
                         generation_metadata=meta,
                         random_seed=seed,
+                        schema_version="2.0" if multi_asi_sample is not None else None,
                     )
             else:
                 gen_kwargs: dict[str, Any] = {
@@ -561,12 +569,17 @@ class ExecutionManager:
                             for s in selected_signals
                             if isinstance(s, dict) and "id" in s
                         ]
+                    if multi_asi_sample is not None:
+                        params_dict = dict(params_dict)
+                        params_dict["multi_asi"] = dict(multi_asi_sample["multi_asi"])
+                        meta["stratum_id"] = multi_asi_sample["stratum_id"]
                     param_record = self.experiment_manager.parameters.create(
                         experiment_id=experiment_id,
                         generation_method=generation_method,
                         parameters=params_dict,
                         generation_metadata=meta,
                         random_seed=seed,
+                        schema_version="2.0" if multi_asi_sample is not None else None,
                     )
                     if generation_method == "evidence_based" and selected_signals:
                         self._link_evidence_signals(
@@ -737,6 +750,8 @@ class ExecutionManager:
         generations: Optional[int] = None,
         evidence_options: Optional[dict[str, Any]] = None,
         consistency_matrix: Optional[str] = None,
+        multi_asi: bool = False,
+        strata_path: Optional[str] = None,
         genetic_pool: Optional[
             tuple[list[dict[str, Any]], list[float], dict[str, Any]]
         ] = None,
@@ -834,7 +849,11 @@ class ExecutionManager:
             ("min_relevance", min_relevance),
             ("max_signals", max_signals),
             ("evidence_weight", evidence_weight),
-            ("consistency_matrix", consistency_matrix),
+            (
+                "consistency_matrix",
+                consistency_matrix
+                or ("config/consistency_matrix_v2.yaml" if multi_asi else None),
+            ),
         ):
             if v is not None:
                 merged_evidence_options[k] = v
@@ -858,6 +877,25 @@ class ExecutionManager:
         completed_indices = (
             self._completed_checkpoint_indices(experiment_id) if resume else set()
         )
+        multi_asi_samples: Optional[list[dict[str, Any]]] = None
+        if multi_asi:
+            from parameter_engine.multi_asi import (
+                DEFAULT_STRATA_PATH,
+                load_multi_asi_strata,
+                sample_multi_asi_strata,
+            )
+
+            strata = load_multi_asi_strata(strata_path or DEFAULT_STRATA_PATH)
+            sampled_out = sample_multi_asi_strata(
+                strata,
+                count=start_index + scenario_count,
+                seed=int(base_seed if base_seed is not None else 42),
+            )
+            multi_asi_samples = list(
+                sampled_out.get("samples") or []
+                if isinstance(sampled_out, dict)
+                else sampled_out
+            )
         self.resource_manager.snapshot("run_start")
         try:
             for offset in range(scenario_count):
@@ -888,6 +926,12 @@ class ExecutionManager:
                     evidence_options=merged_evidence_options,
                     genetic_pool=effective_genetic_pool,
                     candidate_pos=offset,
+                    multi_asi_sample=(
+                        multi_asi_samples[idx]
+                        if multi_asi_samples is not None
+                        and idx < len(multi_asi_samples)
+                        else None
+                    ),
                 )
                 results.append(res)
                 if res.outcome in (OUTCOME_VALIDATED, OUTCOME_REJECTED):

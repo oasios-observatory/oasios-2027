@@ -107,6 +107,9 @@ class ParameterRepository:
             parameter_set["generation_metadata"] = json.loads(
                 parameter_set.pop("generation_metadata_json")
             )
+            raw_m = parameter_set.pop("multi_asi_json", None)
+            if raw_m:
+                parameter_set["multi_asi"] = json.loads(raw_m)
 
         except (json.JSONDecodeError, TypeError) as exc:
             raise ValueError("Invalid JSON data in parameter set.") from exc
@@ -136,6 +139,8 @@ class ParameterRepository:
         parameters: dict,
         generation_metadata: Optional[dict] = None,
         random_seed: Optional[int] = None,
+        schema_version: Optional[str] = None,
+        multi_asi: Optional[dict] = None,
     ) -> dict:
         """
         Create a new parameter set.
@@ -165,6 +170,23 @@ class ParameterRepository:
             raise TypeError("random_seed must be an integer or None.")
 
         parameter_set_id = str(uuid.uuid4())
+        eff_multi_asi = (
+            multi_asi
+            if multi_asi is not None
+            else (
+                parameters.get("multi_asi")
+                if isinstance(parameters.get("multi_asi"), dict)
+                else None
+            )
+        )
+        eff_schema = str(
+            schema_version or ("2.0" if isinstance(eff_multi_asi, dict) else "1.0")
+        )
+        multi_asi_json = (
+            self._serialize_json(eff_multi_asi, "multi_asi")
+            if isinstance(eff_multi_asi, dict)
+            else None
+        )
 
         self.database.execute(
             """
@@ -174,9 +196,11 @@ class ParameterRepository:
                 generation_method,
                 parameters_json,
                 generation_metadata_json,
-                random_seed
+                random_seed,
+                schema_version,
+                multi_asi_json
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 parameter_set_id,
@@ -185,6 +209,8 @@ class ParameterRepository:
                 parameters_json,
                 metadata_json,
                 random_seed,
+                eff_schema,
+                multi_asi_json,
             ),
         )
 

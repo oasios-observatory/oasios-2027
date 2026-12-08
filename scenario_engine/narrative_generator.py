@@ -8,6 +8,7 @@ speculative scenario narratives from parameter specifications.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any, Optional
 
 from core.config_manager import ConfigManager
@@ -97,12 +98,16 @@ class NarrativeGenerator:
         self._prompt_template = template
         return template
 
-    def _build_prompt(self, prompt_context: str) -> str:
+    def _build_prompt(
+        self, prompt_context: str, *, prompt_path: Optional[Path] = None
+    ) -> str:
         # str.replace rather than str.format: the specification may contain braces.
         safe_context = sanitize_untrusted_text(prompt_context)
-        return self._load_prompt_template().replace(
-            self.PROMPT_PLACEHOLDER, safe_context
-        )
+        if prompt_path is not None and Path(prompt_path).exists():
+            template = Path(prompt_path).read_text(encoding="utf-8")
+        else:
+            template = self._load_prompt_template()
+        return template.replace(self.PROMPT_PLACEHOLDER, safe_context)
 
     def generate_narrative(
         self,
@@ -111,6 +116,7 @@ class NarrativeGenerator:
         experiment_id: Optional[str] = None,
         temperature: Optional[float] = None,
         seed: Optional[int] = None,
+        prompt_path: Optional[Path] = None,
     ) -> dict[str, Any]:
         """
         Generate structured narrative JSON from parameter context.
@@ -129,7 +135,7 @@ class NarrativeGenerator:
             "Return valid JSON only."
         )
 
-        prompt = self._build_prompt(prompt_context)
+        prompt = self._build_prompt(prompt_context, prompt_path=prompt_path)
 
         request: dict[str, Any] = {
             "prompt": prompt,

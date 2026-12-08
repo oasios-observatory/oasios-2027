@@ -383,3 +383,80 @@ def test_scenario_view_multi_asi_filter_and_columns(tmp_path: Path):
         assert [r["title"] for r in only_s] == ["Single ASI Scenario"]
     finally:
         ctx.close()
+
+
+def test_end_to_end_multi_asi_generation_marks_schema_v2_and_uses_multi_asi_prompt(
+    tmp_path: Path,
+):
+    from core.execution_manager import ExecutionManager
+
+    ctx = open_services(db_path=tmp_path / "e2e_masi.db", with_ollama=False)
+    try:
+        captured_prompts: list[str] = []
+
+        class FakeOllama:
+            model = "Gemma3:4b"
+            model_digest = "sha256:testdigest"
+
+            def generate_json(self, *, prompt: str, **kwargs):
+                captured_prompts.append(prompt)
+                return {
+                    "scenario": {
+                        "title": "Dual-System Parity",
+                        "executive_summary": "Two independent ASIs—Aegis and Helios—co-evolve.",
+                        "narrative_arcs": {
+                            "catalyst": "Aegis and Helios reach capability parity.",
+                            "acceleration": "Both systems scale in parallel.",
+                            "inflection_point": "A joint treaty binds Aegis and Helios.",
+                            "stabilization": "Bipolar coordination stabilizes.",
+                        },
+                        "implications": {
+                            "economic": "Shared productivity gains.",
+                            "geopolitical": "Bipolar equilibrium.",
+                            "societal": "Dual oversight institutions.",
+                            "alignment": "Cross-system verification.",
+                        },
+                        "wildcards": ["Compute shock"],
+                        "target_horizon_years": 15,
+                        "emergence_profile": {
+                            "takeoff_speed": "moderate_years",
+                            "coordination_regime": "cooperative",
+                        },
+                        "regime_tags": ["bipolar", "treaty"],
+                    }
+                }
+
+        ctx.ollama_client = FakeOllama()
+        ctx.experiment_manager.ollama_client = ctx.ollama_client
+
+        exp = ctx.experiment_manager.create_experiment(
+            name="E2E Multi-ASI",
+            generation_method="speculative",
+            random_seed=42,
+        )
+        executor = ExecutionManager(ctx.experiment_manager)
+        res = executor.run_experiment(
+            str(exp["id"]),
+            scenario_count=1,
+            require_ollama=False,
+            multi_asi=True,
+        )
+        assert res.validated + res.rejected == 1
+        assert captured_prompts, "Expected NarrativeGenerator to be called"
+        assert "Multi-ASI cardinality and naming rules" in captured_prompts[0]
+        assert "Multi-ASI specification (multi_asi):" in captured_prompts[0]
+
+        psets = ctx.parameters.get_by_experiment(str(exp["id"]))
+        assert len(psets) == 1
+        assert psets[0]["schema_version"] == "2.0"
+        assert isinstance(psets[0].get("multi_asi"), dict)
+
+        sc_rows = scenario_view.load_scenarios_list(
+            ctx, multi_asi_filter="multi_asi_only"
+        )
+        assert len(sc_rows) == 1
+        assert sc_rows[0]["is_multi_asi"] is True
+        assert sc_rows[0]["schema_version"] == "2.0"
+        assert sc_rows[0]["number_of_asis"] in ("one", "two_to_three", "many")
+    finally:
+        ctx.close()

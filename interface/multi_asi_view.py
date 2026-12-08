@@ -84,9 +84,9 @@ def render(ctx: ServiceContext) -> None:
     )
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Multi-ASI Scenarios", exp.get("multi_asi_count", 0))
+    c1.metric("Multi-ASI Scenarios", exp.get("multi_asi_scenario_count", 0))
     c2.metric("Strata Defined", len(quota))
-    c3.metric("Consistency Matrix", str(exp.get("matrix_status") or "unknown"))
+    c3.metric("Consistency Matrix", str(exp.get("matrix_coherence") or "unknown"))
     c4.metric("Three-Way Status", str(three_way.get("status") or "blocked"))
 
     t_exp, t_comp, t_three, t_sim, t_aud = st.tabs(
@@ -115,7 +115,7 @@ def render(ctx: ServiceContext) -> None:
             st.info("No Multi-ASI strata configured.")
 
         st.subheader("Cell Comparison (`one` vs `two_to_three` vs `many`)")
-        cell_comp = exp.get("cell_comparison") or {}
+        cell_comp = exp.get("comparison") or {}
         if cell_comp.get("status") == "blocked" or exp.get("comparison_error"):
             st.warning(
                 str(
@@ -224,13 +224,13 @@ def render(ctx: ServiceContext) -> None:
 
     with t_sim:
         st.subheader("Actor-Count Sensitivity & Archetype Alignment")
-        actor_sens = exp.get("actor_sensitivity") or []
+        actor_sens = exp.get("simulation_actor_sensitivity") or []
         if actor_sens:
             st.dataframe(actor_sens, width="stretch")
         else:
             st.info("No actor-count sensitivity rows available.")
 
-        alignment = exp.get("alignment") or {}
+        alignment = exp.get("signpost_alignment") or {}
         if alignment.get("archetypes"):
             st.dataframe(alignment["archetypes"], width="stretch")
         else:
