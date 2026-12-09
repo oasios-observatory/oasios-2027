@@ -14,6 +14,11 @@ from interface.safeguards import (
     require_confirmation,
 )
 from interface.docs_helper import render_term_help
+from analysis.chart_builders import (
+    build_claims_reliability_diagram,
+    build_claims_skill_scores_chart,
+)
+from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 
 
@@ -587,6 +592,22 @@ def render(ctx: ServiceContext) -> None:
     if scored.get("small_n_warning"):
         st.warning(scored["small_n_warning"])
     overall = scored.get("overall") or {}
+    rel_chart = build_claims_reliability_diagram(
+        {
+            "n_resolved": overall.get("n", 0),
+            "bins": overall.get("reliability_bins") or [],
+        },
+        {"scope": "resolved claims"},
+    )
+    render_chart_result(st, rel_chart, key="claims_reliability_chart")
+    skill_chart = build_claims_skill_scores_chart(
+        {
+            "n_resolved": overall.get("n", 0),
+            "skill_scores": overall.get("skill_scores") or {},
+        },
+        {"scope": "resolved claims"},
+    )
+    render_chart_result(st, skill_chart, key="claims_skill_scores_chart")
     if overall.get("n", 0) > 0:
         st.json(
             {

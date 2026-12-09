@@ -17,6 +17,11 @@ from interface.safeguards import (
     require_acting_person,
     require_confirmation,
 )
+from analysis.chart_builders import (
+    build_collection_coverage_heatmap,
+    build_governance_readiness_chart,
+)
+from interface.chart_renderer import render_chart_result
 from interface.docs_helper import render_term_help
 from interface.ui_guides import render_page_guide
 from signal_intelligence.connectors.source_registry import (
@@ -546,6 +551,12 @@ def render(ctx: ServiceContext) -> None:
     c4.metric("Stale Reviews (>6m)", overview["stale_reviews"])
 
     rows = overview["rows"]
+    audit_rows = build_registry_audit_rows(ctx)
+    gov_chart = build_governance_readiness_chart(
+        {"rows": rows, "audit_rows": audit_rows},
+        {"scope": "all registered sources"},
+    )
+    render_chart_result(st, gov_chart, key="gov_readiness_chart")
     if rows:
         st.dataframe(rows, width="stretch")
 
@@ -689,7 +700,6 @@ def render(ctx: ServiceContext) -> None:
         "Reviewed sources missing a valid Terms URL, with empty notes, or with a "
         "contradictory OPEN / conditional-or-non-commercial license."
     )
-    audit_rows = build_registry_audit_rows(ctx)
     if audit_rows:
         st.warning(
             f"{len(audit_rows)} reviewed source(s) have incomplete or conflicting evidence."
@@ -716,6 +726,16 @@ def render(ctx: ServiceContext) -> None:
         st.warning(
             f"Collection stale banner (>{ctrl['stale_threshold_days']} days): {days_msg}."
         )
+    weekly_cov = (
+        ctx.collection.get_weekly_coverage(weeks=8)
+        if hasattr(ctx, "collection") and ctx.collection is not None
+        else []
+    )
+    gov_cov = build_collection_coverage_heatmap(
+        {"weekly_coverage": weekly_cov, "collection_controls": ctrl["rows"]},
+        {"scope": "reviewed-only"},
+    )
+    render_chart_result(st, gov_cov, key="gov_cov_heatmap")
     if ctrl["rows"]:
         st.dataframe(ctrl["rows"], width="stretch")
 

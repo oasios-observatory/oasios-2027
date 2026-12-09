@@ -31,6 +31,11 @@ from interface.safeguards import (
     assert_writable_db,
     render_security_banner,
 )
+from analysis.chart_builders import (
+    build_multi_asi_audit_chart,
+    build_multi_asi_rejection_chart,
+)
+from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 from parameter_engine.multi_asi import plan_multi_asi_run
 
@@ -79,8 +84,52 @@ def load_multi_asi_overview(
             },
         }
 
+    by_method: dict[str, dict[str, int]] = {}
+    by_cell: dict[str, dict[str, int]] = {}
+    for sc in scenarios:
+        meth = str(sc.get("generation_method") or "unknown").strip().lower()
+        st_val = str(sc.get("validation_status") or "").strip().lower()
+        is_rej = st_val == "rejected"
+        m_bucket = by_method.setdefault(meth, {"total": 0, "rejected": 0})
+        m_bucket["total"] += 1
+        if is_rej:
+            m_bucket["rejected"] += 1
+        pid = sc.get("parameter_set_id")
+        pset = pset_by_id.get(str(pid), {}) if pid else {}
+        params = (
+            pset.get("parameters") if isinstance(pset.get("parameters"), dict) else pset
+        )
+        masi = params.get("multi_asi") if isinstance(params, dict) else None
+        if isinstance(masi, dict) and masi.get("asi_count_regime"):
+            cell = str(masi["asi_count_regime"])
+            c_bucket = by_cell.setdefault(cell, {"total": 0, "rejected": 0})
+            c_bucket["total"] += 1
+            if is_rej:
+                c_bucket["rejected"] += 1
+    rejection_summary = {
+        "by_method": [
+            {
+                "generation_method": k,
+                "total_count": v["total"],
+                "rejected_count": v["rejected"],
+                "rejection_rate": (v["rejected"] / v["total"]) if v["total"] else 0.0,
+            }
+            for k, v in sorted(by_method.items())
+        ],
+        "by_cell": [
+            {
+                "cell": k,
+                "total_count": v["total"],
+                "rejected_count": v["rejected"],
+                "rejection_rate": (v["rejected"] / v["total"]) if v["total"] else 0.0,
+            }
+            for k, v in sorted(by_cell.items())
+        ],
+    }
+
     return {
         "exploration": exploration,
+        "rejection_summary": rejection_summary,
         "strata_summary": strata_summary,
         "matrix_summary": matrix_summary,
         "distributions": distributions,
@@ -362,6 +411,11 @@ def render(ctx: ServiceContext) -> None:
             st.info("No active discriminating signpost alignment data.")
 
     with t_aud:
+        rej_chart = build_multi_asi_rejection_chart(
+            ov.get("rejection_summary") or {},
+            {"scope": "all scenarios"},
+        )
+        render_chart_result(st, rej_chart, key="masi_rejection_chart")
         st.subheader("Narrative Diagnostic Audit (Read-Only Tool Diagnostics)")
         st.caption(
             f"Checks snake_case leaks, raw quoted parameter numbers, checklist paragraphs, "
@@ -381,6 +435,8 @@ def render(ctx: ServiceContext) -> None:
             q1.metric("Scenarios Checked", qual["total_scenarios_checked"])
             q2.metric("Findings", qual["findings_count"])
             q3.metric("Consistent Scenarios", qual["consistent_scenario_count"])
+            aud_chart = build_multi_asi_audit_chart(qual, {"scope": "all scenarios"})
+            render_chart_result(st, aud_chart, key="masi_audit_chart")
             if qual.get("counts_by_detector"):
                 st.markdown("**Counts by Detector**")
                 st.dataframe(

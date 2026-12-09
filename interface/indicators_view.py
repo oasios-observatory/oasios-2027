@@ -12,6 +12,8 @@ from interface.safeguards import (
     require_confirmation,
 )
 from interface.docs_helper import render_term_help
+from analysis.chart_builders import build_indicator_series_chart
+from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 
 
@@ -118,6 +120,22 @@ def render(ctx: ServiceContext) -> None:
         for r in rows
     ]
     st.dataframe(table_rows, width="stretch")
+
+    chart_ids = [str(r["id"]) for r in rows]
+    sel_chart_id = st.selectbox(
+        "Select Indicator to Plot", chart_ids, key="ind_chart_sel"
+    )
+    sel_row = next((r for r in rows if str(r["id"]) == sel_chart_id), rows[0])
+    series_rows = (
+        ctx.indicators.get_observations(sel_chart_id)
+        if hasattr(ctx, "indicators") and ctx.indicators is not None
+        else []
+    )
+    ind_chart = build_indicator_series_chart(
+        {**sel_row, "series": series_rows},
+        {"scope": f"indicator {sel_chart_id}"},
+    )
+    render_chart_result(st, ind_chart, key="ind_series_chart")
 
     st.subheader("Indicator Adequacy & Minimum Detectable Change (MDC)")
     st.caption(

@@ -5,6 +5,11 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from interface import ServiceContext, experiment_view
+from analysis.chart_builders import (
+    build_evolution_fitness_chart,
+    build_evolution_novelty_fitness_scatter,
+)
+from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 
 
@@ -38,6 +43,11 @@ def load_evolution_overview(
                     "population_size": gen.get("population_size"),
                     "best_fitness": stats.get("best_fitness"),
                     "mean_fitness": stats.get("mean_fitness"),
+                    "fixed_objective": (
+                        stats.get("fixed_objective")
+                        if stats.get("fixed_objective") is not None
+                        else stats.get("fixed_fitness")
+                    ),
                     "created_at": gen.get("created_at"),
                 }
             )
@@ -51,6 +61,9 @@ def load_evolution_overview(
                         "parameter_set_id": ind.get("parameter_set_id"),
                         "rank": ind.get("rank"),
                         "fitness": fit.get("fitness") if isinstance(fit, dict) else fit,
+                        "novelty": (
+                            fit.get("novelty") if isinstance(fit, dict) else None
+                        ),
                         "parent_1_id": ind.get("parent_1_id"),
                         "parent_2_id": ind.get("parent_2_id"),
                     }
@@ -220,8 +233,18 @@ def render(ctx: ServiceContext) -> None:
     st.caption(
         "Summarizes population size, best fitness, and mean fitness at each evolutionary generation."
     )
+    fit_chart = build_evolution_fitness_chart(
+        {"generations": data["generations"]},
+        {"scope": f"experiment {str(selected_id)[:8]}"},
+    )
+    render_chart_result(st, fit_chart, key="evo_fitness_chart")
     st.dataframe(data["generations"], width="stretch")
 
+    nov_chart = build_evolution_novelty_fitness_scatter(
+        {"individuals": data["individuals"]},
+        {"scope": f"experiment {str(selected_id)[:8]}"},
+    )
+    render_chart_result(st, nov_chart, key="evo_novelty_scatter")
     if data["individuals"]:
         st.subheader("Ranked Individuals")
         st.caption(

@@ -425,6 +425,11 @@ class SnapshotRepository:
             "signals": signals,
         }
 
+    def _report_runs_has_delta_cols(self) -> bool:
+        rows = self.database.fetchall("PRAGMA table_info(report_runs)")
+        cols = {str(r["name"]) for r in rows}
+        return {"scope", "summary_json", "findings_json"}.issubset(cols)
+
     def record_report_run(
         self,
         *,
@@ -432,24 +437,81 @@ class SnapshotRepository:
         report_type: str,
         output_path: str | Path,
         sections: Sequence[str],
+        scope: str = "reviewed_only",
+        summary: Optional[dict[str, Any]] = None,
+        findings: Optional[Sequence[Any]] = None,
     ) -> dict[str, Any]:
         rid = str(uuid.uuid4())
+        has_delta = self._report_runs_has_delta_cols()
         with self.database.transaction():
-            self.database.execute(
-                """
-                INSERT INTO report_runs (id, snapshot_id, report_type, output_path, sections_json)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                (
-                    rid,
-                    snapshot_id,
-                    report_type,
-                    str(output_path),
-                    json.dumps(list(sections)),
-                ),
-            )
+            if has_delta:
+                self.database.execute(
+                    """
+                    INSERT INTO report_runs (
+                        id, snapshot_id, report_type, output_path, sections_json,
+                        scope, summary_json, findings_json
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        rid,
+                        snapshot_id,
+                        report_type,
+                        str(output_path),
+                        json.dumps(list(sections)),
+                        scope,
+                        json.dumps(summary or {}, default=str),
+                        json.dumps(list(findings or []), default=str),
+                    ),
+                )
+            else:
+                self.database.execute(
+                    """
+                    INSERT INTO report_runs (id, snapshot_id, report_type, output_path, sections_json)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        rid,
+                        snapshot_id,
+                        report_type,
+                        str(output_path),
+                        json.dumps(list(sections)),
+                    ),
+                )
         row = self.database.fetchone("SELECT * FROM report_runs WHERE id = ?", (rid,))
         return dict(row) if row is not None else {"id": rid}
+
+    def list_report_runs(
+        self,
+        *,
+        report_type: Optional[str] = None,
+        scope: Optional[str] = None,
+        limit: int = 20,
+    ) -> list[dict[str, Any]]:
+        has_delta = self._report_runs_has_delta_cols()
+        clauses: list[str] = []
+        params: list[Any] = []
+        if report_type:
+            clauses.append("report_type = ?")
+            params.append(report_type)
+        if scope and has_delta:
+            clauses.append("scope = ?")
+            params.append(scope)
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = self.database.fetchall(
+            f"SELECT * FROM report_runs {where} ORDER BY created_at DESC LIMIT ?",
+            (*params, int(limit)),
+        )
+        return [dict(r) for r in rows]
+
+    def get_previous_report_run(
+        self,
+        *,
+        report_type: str,
+        scope: str = "reviewed_only",
+    ) -> Optional[dict[str, Any]]:
+        runs = self.list_report_runs(report_type=report_type, scope=scope, limit=1)
+        return runs[0] if runs else None
 
     def record_analysis_run(
         self,

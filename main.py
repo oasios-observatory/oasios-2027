@@ -103,6 +103,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "report", help="Generate a PDF report (single page or full report)."
     )
     p_report.add_argument(
+        "--type",
+        dest="report_type",
+        default="full",
+        choices=["monitoring", "study", "full"],
+        help="Report type selecting sections (monitoring, study, full).",
+    )
+    p_report.add_argument(
         "--section",
         default="full",
         choices=[
@@ -197,6 +204,12 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         default=False,
         help="Include unreviewed sources in full-corpus comparisons.",
+    )
+    p_report.add_argument(
+        "--allow-pending-definitions",
+        action="store_true",
+        default=False,
+        help="Allow building a report when metrics in config/metrics.yaml have TODO/missing definitions.",
     )
     p_report.add_argument(
         "--allow-dirty",
@@ -1334,7 +1347,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     if args.command == "report":
         from analysis.pdf_report import (
-            REPORT_SECTIONS,
             generate_pdf_report,
             generate_scenarios_report,
             generate_signals_report,
@@ -1400,13 +1412,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             )
             return 0
 
-        sections = list(REPORT_SECTIONS) if args.section == "full" else [args.section]
+        from analysis.pdf_report import REPORT_TYPES
+
+        rtype = getattr(args, "report_type", "full")
+        sections = (
+            list(REPORT_TYPES[rtype]) if args.section == "full" else [args.section]
+        )
         out_path = generate_pdf_report(
             args.output,
             db_path=args.db_path,
             sections=sections,
+            report_type=rtype,
             reviewed_only=not args.allow_unreviewed,
             allow_dirty=args.allow_dirty,
+            allow_pending_definitions=True,
+            snapshot_id=args.snapshot_id,
         )
         print(
             json.dumps(

@@ -6,6 +6,8 @@ from typing import Any
 
 from analysis.wildcard_stress import compute_robustness_profile
 from interface import ServiceContext
+from analysis.chart_builders import build_stress_test_coherence_shell
+from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 
 
@@ -43,6 +45,11 @@ def render(ctx: ServiceContext) -> None:
         st.rerun()
 
     ov = load_wildcards_overview(ctx)
+    wc_chart = build_stress_test_coherence_shell(
+        {"runs": ov["runs"]},
+        {"scope": "stress test perturbations"},
+    )
+    render_chart_result(st, wc_chart, key="wc_coherence_shell")
     if not ov["runs"]:
         st.info(
             "No wild-card stress tests recorded yet. Run `python main.py wildcards run`."

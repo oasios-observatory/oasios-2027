@@ -8,6 +8,8 @@ from database.repositories.indicator_repository import IndicatorRepository
 from database.repositories.simulation_repository import SimulationRepository
 from interface import ServiceContext
 from interface.banners import render_active_banners
+from analysis.chart_builders import build_simulation_trajectory_shell
+from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 from simulation import (
     audit_hypothesis_links,
@@ -78,6 +80,11 @@ def render(ctx: ServiceContext) -> None:
         key="sim_model_sel",
     )
     ov = load_simulation_overview(ctx, model_name=model_name)
+    sim_chart = build_simulation_trajectory_shell(
+        {"runs": ov["runs"]},
+        {"scope": f"model={model_name}"},
+    )
+    render_chart_result(st, sim_chart, key="sim_trajectory_shell")
 
     st.subheader("Commands")
     col1, col2 = st.columns(2)

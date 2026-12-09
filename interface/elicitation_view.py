@@ -8,6 +8,8 @@ from typing import Any
 from analysis.elicitation import aggregate_round_question, export_round_results
 from database.repositories.elicitation_repository import ElicitationRepository
 from interface import ServiceContext
+from analysis.chart_builders import build_elicitation_responses_shell
+from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 
 
@@ -65,6 +67,11 @@ def render(ctx: ServiceContext) -> None:
     members = repo.list_members(panel_id)
     rounds = repo.list_rounds(panel_id)
     questions = repo.list_questions(panel_id)
+    elicit_chart = build_elicitation_responses_shell(
+        {"n_respondents": len(members)},
+        {"scope": f"panel {chosen_name}"},
+    )
+    render_chart_result(st, elicit_chart, key="elicit_responses_shell")
 
     with st.expander(
         "Panel Setup: Add Members, Questions & Rounds",

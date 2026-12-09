@@ -39,7 +39,10 @@ from interface import (
     trends_view,
     triggers_view,
     wildcards_view,
+    workbench_view,
 )
+from analysis.chart_builders import build_collection_coverage_heatmap
+from interface.chart_renderer import render_chart_result
 from interface.docs_helper import render_term_help
 from interface.safeguards import render_security_banner
 from interface.ui_guides import render_page_guide
@@ -165,6 +168,10 @@ def render_overview(ctx: ServiceContext) -> None:
         "weekly items by source and open collection alerts."
     )
     tool_health = overview.get("tool_health") or {}
+    cov_chart = build_collection_coverage_heatmap(
+        tool_health, {"scope": "reviewed-only"}
+    )
+    render_chart_result(st, cov_chart, key="dash_cov_heatmap")
     weekly_cov = tool_health.get("weekly_coverage") or []
     if weekly_cov:
         st.dataframe(weekly_cov, width="stretch")
@@ -250,6 +257,7 @@ def run_app(db_path: Optional[str] = None) -> None:
             "Hypotheses",
             "Consistency Matrix",
             "Trends",
+            "Time-Series Workbench",
             "Signposts",
             "Review & Releases",
             "Stress Test",
@@ -290,6 +298,8 @@ def run_app(db_path: Optional[str] = None) -> None:
             consistency_view.render(ctx)
         elif page == "Trends":
             trends_view.render(ctx)
+        elif page == "Time-Series Workbench":
+            workbench_view.render(ctx)
         elif page == "Signposts":
             signposts_view.render(ctx)
         elif page == "Review & Releases":
@@ -323,7 +333,13 @@ def run_app(db_path: Optional[str] = None) -> None:
                 ASI_TAXONOMY_CATEGORIES,
             )
 
-            page_key = page.lower()
+            _PAGE_TO_SECTION = {
+                "world indicators": "indicators",
+                "review & releases": "releases",
+                "stress test": "stress_test",
+                "multi-asi": "multi_asi_exploration",
+            }
+            page_key = _PAGE_TO_SECTION.get(page.lower(), page.lower())
             export_scope = st.radio(
                 "Report scope",
                 [
@@ -428,66 +444,80 @@ def run_app(db_path: Optional[str] = None) -> None:
                 value=False,
                 key="pdf_allow_dirty",
             )
+            allow_pending_ui = st.checkbox(
+                "Allow pending metric definitions ('Definition pending')",
+                value=True,
+                key="pdf_allow_pending_defs",
+            )
             if st.button("Generate PDF Report", key="gen_pdf_btn"):
                 try:
                     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tf:
-                        if export_scope == "Selected Scenarios (10)":
-                            pf_list = (
-                                [sc_param_filter.strip()]
-                                if sc_param_filter.strip()
-                                else None
-                            )
-                            pdf_path = generate_scenarios_report(
-                                tf.name,
-                                ctx=ctx,
-                                limit=sc_limit,
-                                method=None if sc_method == "all" else sc_method,
-                                status=None if sc_status == "all" else sc_status,
-                                min_horizon=sc_min_h if sc_min_h > 0 else None,
-                                max_horizon=sc_max_h if sc_max_h < 100 else None,
-                                param_filters=pf_list,
-                                allow_dirty=allow_dirty_ui,
-                            )
-                            dl_name = f"oasios_scenarios_{sc_limit}_report.pdf"
-                        elif export_scope == "Filtered Signals (100)":
-                            pdf_path = generate_signals_report(
-                                tf.name,
-                                ctx=ctx,
-                                limit=sig_limit,
-                                classification=None if sig_cls == "all" else sig_cls,
-                                source_name=sig_src.strip() or None,
-                                min_relevance=sig_min_rel,
-                                min_confidence=sig_min_conf,
-                                reviewed_only=not allow_unreviewed_ui,
-                                query=sig_query.strip() or None,
-                                allow_dirty=allow_dirty_ui,
-                            )
-                            dl_name = f"oasios_signals_{sig_limit}_report.pdf"
-                        else:
-                            chosen_sections = (
-                                [page_key]
-                                if export_scope == "Current page only"
-                                and page_key in REPORT_SECTIONS
-                                else list(REPORT_SECTIONS)
-                            )
-                            pdf_path = generate_pdf_report(
-                                tf.name,
-                                ctx=ctx,
-                                sections=chosen_sections,
-                                reviewed_only=not allow_unreviewed_ui,
-                                allow_dirty=allow_dirty_ui,
-                            )
-                            dl_name = f"oasios_{'_'.join(chosen_sections) if len(chosen_sections) == 1 else 'full'}_report.pdf"
-                        pdf_bytes = pdf_path.read_bytes()
-                    st.download_button(
-                        "Download PDF",
-                        data=pdf_bytes,
-                        file_name=dl_name,
-                        mime="application/pdf",
-                        key="dl_pdf_btn",
-                    )
-                except (RuntimeError, ValueError) as exc:
-                    st.error(str(exc))
+                        tmp_pdf = Path(tf.name)
+                    if export_scope == "Selected Scenarios (10)":
+                        pf_list = (
+                            [sc_param_filter.strip()]
+                            if sc_param_filter.strip()
+                            else None
+                        )
+                        pdf_path = generate_scenarios_report(
+                            tmp_pdf,
+                            ctx=ctx,
+                            limit=sc_limit,
+                            method=None if sc_method == "all" else sc_method,
+                            status=None if sc_status == "all" else sc_status,
+                            min_horizon=sc_min_h if sc_min_h > 0 else None,
+                            max_horizon=sc_max_h if sc_max_h < 100 else None,
+                            param_filters=pf_list,
+                            allow_dirty=allow_dirty_ui,
+                        )
+                        dl_name = f"oasios_scenarios_{sc_limit}_report.pdf"
+                    elif export_scope == "Filtered Signals (100)":
+                        pdf_path = generate_signals_report(
+                            tmp_pdf,
+                            ctx=ctx,
+                            limit=sig_limit,
+                            classification=None if sig_cls == "all" else sig_cls,
+                            source_name=sig_src.strip() or None,
+                            min_relevance=sig_min_rel,
+                            min_confidence=sig_min_conf,
+                            reviewed_only=not allow_unreviewed_ui,
+                            query=sig_query.strip() or None,
+                            allow_dirty=allow_dirty_ui,
+                        )
+                        dl_name = f"oasios_signals_{sig_limit}_report.pdf"
+                    else:
+                        chosen_sections = (
+                            [page_key]
+                            if export_scope == "Current page only"
+                            and page_key in REPORT_SECTIONS
+                            else list(REPORT_SECTIONS)
+                        )
+                        pdf_path = generate_pdf_report(
+                            tmp_pdf,
+                            ctx=ctx,
+                            sections=chosen_sections,
+                            reviewed_only=not allow_unreviewed_ui,
+                            allow_dirty=allow_dirty_ui,
+                            allow_pending_definitions=allow_pending_ui,
+                        )
+                        dl_name = f"oasios_{'_'.join(chosen_sections) if len(chosen_sections) == 1 else 'full'}_report.pdf"
+                    st.session_state["pdf_export_result"] = {
+                        "bytes": pdf_path.read_bytes(),
+                        "name": dl_name,
+                    }
+                    st.success(f"Generated {dl_name}")
+                except Exception as exc:
+                    st.error(f"PDF generation failed: {exc}")
+
+            saved_pdf = st.session_state.get("pdf_export_result")
+            if isinstance(saved_pdf, dict) and saved_pdf.get("bytes"):
+                st.download_button(
+                    "Download PDF",
+                    data=saved_pdf["bytes"],
+                    file_name=saved_pdf["name"],
+                    mime="application/pdf",
+                    key="dl_pdf_btn",
+                )
     finally:
         ctx.close()
 

@@ -637,7 +637,7 @@ def render(ctx: ServiceContext) -> None:
         ):
             st.dataframe(sens["dead_signals"], width="stretch")
 
-    st.subheader("Epistemic Claim Registry Audit")
+    st.subheader("Research assertions")
     st.caption(
         "Audits whether registered claims are grounded in empirical observations or linked hypotheses, flagging ungrounded claims."
     )

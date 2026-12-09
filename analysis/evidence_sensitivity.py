@@ -195,17 +195,36 @@ def compare_reviewed_vs_full_sensitivity(
         active_signals, base_seed=base_seed, n_seeds=n_seeds
     )
 
-    is_exploratory = pinned_count < 30
+    from analysis.chart_builders import has_effect_variance
+
+    delta_vals = [
+        float(v)
+        for study in (reviewed_study, full_study)
+        for v in (study.get("mean_deltas") or {}).values()
+        if isinstance(v, (int, float))
+    ]
+    has_var = has_effect_variance(delta_vals)
+    reasons: list[str] = []
+    if pinned_count < 30:
+        reasons.append(
+            f"{pinned_count} pinned {target_model} scenarios (< 30 required)"
+        )
+    if int(n_seeds) < 20:
+        reasons.append(f"n_seeds={n_seeds} (< 20 required)")
+    if not has_var:
+        reasons.append("zero variance across effect deltas")
+    is_exploratory = bool(reasons)
     return {
         "target_model": target_model,
         "pinned_target_scenarios": pinned_count,
         "unpinned_latest_scenarios": unpinned_count,
         "other_model_scenarios": other_count,
+        "n_seeds": int(n_seeds),
+        "has_variance": has_var,
+        "step19_status": "exploratory" if is_exploratory else "confirmatory",
         "exploratory": is_exploratory,
         "exploratory_reason": (
-            f"Exploratory: {pinned_count} pinned {target_model} scenarios (< 30 required per condition)."
-            if is_exploratory
-            else None
+            f"Exploratory: {'; '.join(reasons)}." if is_exploratory else None
         ),
         "reviewed_only": reviewed_study,
         "full_corpus": full_study,

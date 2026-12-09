@@ -1,0 +1,140 @@
+# Configurable qualitative & diagnostic audit rules for scenario narratives.
+# Edit word lists, bands, and thresholds freely; this file is read-only during audits.
+
+checklist_max_fields_per_paragraph: 3
+
+parameter_field_terms:
+  - productivity multiplier
+  - automation displacement
+  - enforcement capacity
+  - alignment maturity
+  - deception risk
+  - societal trust
+  - corrigibility
+  - takeoff speed
+  - regulatory model
+  - capability progression
+  - compute cap
+
+snake_case_ignore:
+  - e_g
+  - i_e
+
+raw_number_patterns:
+  - '\b\d+\.\d{2,3}\b'
+  - '\b(?:level of|rate of|multiplier of|exceeding|hovering around)\s+\d+(?:\.\d+)?%?'
+
+real_entities:
+  - United States
+  - USA
+  - China
+  - European Union
+  - United Kingdom
+  - Russia
+  - OpenAI
+  - Anthropic
+  - Google
+  - DeepMind
+  - Meta
+  - Microsoft
+  - NVIDIA
+  - United Nations
+  - NATO
+  - NIST
+
+rules:
+  - id: enforcement_high_described_weak
+    parameter_paths:
+      - governance_regime.enforcement_capacity
+      - governance.enforcement_capacity
+      - enforcement_capacity
+    min_val: 0.800001
+    max_val: 1.0
+    contradictory_words:
+      - fragmented
+      - weak
+      - ineffective
+      - absent
+      - toothless
+    description: "High enforcement capacity (> 0.8) described as fragmented or weak."
+
+  - id: enforcement_low_described_strong
+    parameter_paths:
+      - governance_regime.enforcement_capacity
+      - governance.enforcement_capacity
+      - enforcement_capacity
+    min_val: 0.0
+    max_val: 0.299999
+    contradictory_words:
+      - robust
+      - airtight
+      - strictly enforced
+      - strong enforcement
+    description: "Low enforcement capacity (< 0.3) described as robust or airtight."
+
+  - id: alignment_low_described_robust
+    parameter_paths:
+      - alignment_and_control.alignment_maturity
+      - alignment.alignment_maturity
+      - alignment_maturity
+    min_val: 0.0
+    max_val: 0.299999
+    contradictory_words:
+      - robust
+      - mature
+      - verified
+      - strong alignment
+    description: "Low alignment maturity (< 0.3) described as robust or mature."
+
+  - id: alignment_high_described_fragile
+    parameter_paths:
+      - alignment_and_control.alignment_maturity
+      - alignment.alignment_maturity
+      - alignment_maturity
+    min_val: 0.800001
+    max_val: 1.0
+    contradictory_words:
+      - critically low
+      - fragile
+      - unaligned
+      - broken alignment
+    description: "High alignment maturity (> 0.8) described as fragile or critically low."
+
+  - id: deception_medium_described_high
+    parameter_paths:
+      - alignment_and_control.deception_risk
+      - alignment.deception_risk
+      - deception_risk
+    min_val: 0.35
+    max_val: 0.65
+    contradictory_words:
+      - high deception
+      - high risk of deception
+      - severe deception
+      - extreme deception
+    description: "Moderate deception risk (0.35-0.65) described as high or severe."
+
+  - id: deception_high_described_transparent
+    parameter_paths:
+      - alignment_and_control.deception_risk
+      - alignment.deception_risk
+      - deception_risk
+    min_val: 0.700001
+    max_val: 1.0
+    contradictory_words:
+      - zero deception
+      - fully transparent
+      - completely honest
+    description: "High deception risk (> 0.7) described as zero deception or fully transparent."
+
+  - id: trust_low_described_high
+    parameter_paths:
+      - human_ai_relationship.societal_trust
+      - societal_trust
+    min_val: 0.0
+    max_val: 0.299999
+    contradictory_words:
+      - high trust
+      - widespread trust
+      - deeply trusted
+    description: "Low societal trust (< 0.3) described as high or widespread trust."

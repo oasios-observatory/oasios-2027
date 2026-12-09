@@ -261,6 +261,60 @@ def _run_kmeans(
     return assignments, round(mean_sil, 4)
 
 
+def _select_k_with_min_size(
+    cohort_items: Sequence[dict[str, Any]],
+    k_range: Sequence[int],
+    seed: int,
+    *,
+    min_cluster_size: int = 3,
+) -> tuple[int, list[int], float, dict[int, float], bool]:
+    """Select k maximizing silhouette while preferring all clusters >= min_cluster_size."""
+    sil_by_k: dict[int, float] = {}
+    valid: list[tuple[float, int, list[int]]] = []
+    fallback: list[tuple[float, int, list[int]]] = []
+    for cand_k in k_range:
+        ca, cs = _run_kmeans(cohort_items, int(cand_k), seed)
+        sil_by_k[int(cand_k)] = cs
+        counts = Counter(ca)
+        if counts and min(counts.values()) >= min_cluster_size:
+            valid.append((cs, int(cand_k), ca))
+        else:
+            fallback.append((cs, int(cand_k), ca))
+    if valid:
+        best_sil, best_k, best_assign = max(valid, key=lambda t: (t[0], -t[1]))
+        return best_k, best_assign, best_sil, sil_by_k, True
+    if fallback:
+        best_sil, best_k, best_assign = max(fallback, key=lambda t: (t[0], -t[1]))
+        return best_k, best_assign, best_sil, sil_by_k, False
+    ca, cs = _run_kmeans(cohort_items, 1, seed)
+    sil_by_k[1] = cs
+    return 1, ca, cs, sil_by_k, len(cohort_items) >= min_cluster_size
+
+
+def _compute_stability_across_seeds(
+    cohort_items: Sequence[dict[str, Any]],
+    k_eff: int,
+    assignments: Sequence[int],
+    seed: int,
+) -> float:
+    n = len(cohort_items)
+    if n < 2 or k_eff < 1:
+        return 1.0
+    ref_pairs = {
+        (i, j): (assignments[i] == assignments[j])
+        for i in range(n)
+        for j in range(i + 1, n)
+    }
+    scores: list[float] = []
+    for alt_seed in (seed + 1, seed + 2):
+        alt_a, _ = _run_kmeans(cohort_items, k_eff, alt_seed)
+        agree = sum(
+            1 for (i, j), same in ref_pairs.items() if (alt_a[i] == alt_a[j]) == same
+        )
+        scores.append(agree / max(1, len(ref_pairs)))
+    return round(sum(scores) / len(scores), 4) if scores else 1.0
+
+
 def analyze_archetypes(
     scenarios: Sequence[dict[str, Any]],
     parameter_sets: Sequence[dict[str, Any]],
@@ -347,19 +401,14 @@ def analyze_archetypes(
             ck_sel = "single cluster (n < 3)"
         else:
             cmax_k = min(6, cn - 1)
-            cbest_k = 2
-            cbest_sil = -2.0
-            cbest_assign = [0] * cn
-            for ck in range(2, cmax_k + 1):
-                ca, cs = _run_kmeans(cohort_items, ck, seed)
-                csil_by_k[ck] = cs
-                if cs > cbest_sil:
-                    cbest_sil = cs
-                    cbest_k = ck
-                    cbest_assign = ca
-            ck_eff = cbest_k
-            cassign = cbest_assign
-            ck_sel = f"silhouette maximization over k=2..{cmax_k}"
+            ck_eff, cassign, cbest_sil, csil_by_k, met_min = _select_k_with_min_size(
+                cohort_items, range(2, cmax_k + 1), seed, min_cluster_size=3
+            )
+            ck_sel = (
+                f"silhouette maximization (min_cluster_size>=3) over k=2..{cmax_k}"
+                if met_min
+                else f"silhouette maximization over k=2..{cmax_k} (tiny clusters <3 present)"
+            )
 
         cclusters: dict[int, list[dict[str, Any]]] = defaultdict(list)
         for cidx, cit in enumerate(cohort_items):
@@ -397,7 +446,11 @@ def analyze_archetypes(
                         ),
                     }
                 )
+        c_stab = _compute_stability_across_seeds(cohort_items, ck_eff, cassign, seed)
+        c_tiny = [a["cluster_id"] for a in carchetypes if int(a.get("count", 0)) < 3]
         return {
+            "stability_across_seeds": c_stab,
+            "tiny_clusters": c_tiny,
             "method": (
                 "k-means (normalized [0,1] + multi_asi features)"
                 if is_multi
@@ -449,32 +502,18 @@ def analyze_archetypes(
         k_selection = "single cluster (n < 3)"
     else:
         max_k = min(6, n - 1)
-        best_k = 2
-        best_sil = -2.0
-        best_assign = [0] * n
-        for cand_k in range(2, max_k + 1):
-            cand_assign, cand_sil = _run_kmeans(items, cand_k, seed)
-            silhouette_by_k[cand_k] = cand_sil
-            if cand_sil > best_sil:
-                best_sil = cand_sil
-                best_k = cand_k
-                best_assign = cand_assign
         ext_cap = min(max(8, n // 3), n - 1)
-        final_max_k = max_k
-        if best_k == max_k and ext_cap > max_k:
-            for cand_k in range(max_k + 1, ext_cap + 1):
-                cand_assign, cand_sil = _run_kmeans(items, cand_k, seed)
-                silhouette_by_k[cand_k] = cand_sil
-                if cand_sil > best_sil:
-                    best_sil = cand_sil
-                    best_k = cand_k
-                    best_assign = cand_assign
-            final_max_k = ext_cap
-            k_selection = f"silhouette maximization over k=2..{final_max_k} (extended)"
-        else:
-            k_selection = f"silhouette maximization over k=2..{final_max_k}"
-        k_eff = best_k
-        assignments = best_assign
+        upper_k = ext_cap if ext_cap > max_k else max_k
+        k_eff, assignments, best_sil, silhouette_by_k, met_min = (
+            _select_k_with_min_size(
+                items, range(2, upper_k + 1), seed, min_cluster_size=3
+            )
+        )
+        k_selection = (
+            f"silhouette maximization (min_cluster_size>=3) over k=2..{upper_k}"
+            if met_min
+            else f"silhouette maximization over k=2..{upper_k} (tiny clusters <3 present)"
+        )
 
     clusters: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for idx, it in enumerate(items):
@@ -521,7 +560,11 @@ def analyze_archetypes(
     archetype_note = "; ".join(notes) if notes else None
 
     coverage = compute_space_coverage([it["parameters"] for it in items])
+    stab_legacy = _compute_stability_across_seeds(items, k_eff, assignments, seed)
+    tiny_legacy = [a["cluster_id"] for a in archetypes if int(a.get("count", 0)) < 3]
     return {
+        "stability_across_seeds": stab_legacy,
+        "tiny_clusters": tiny_legacy,
         "method": "k-means (normalized [0,1] parameter space)",
         "k": k_eff,
         "k_selection": k_selection,

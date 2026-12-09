@@ -40,6 +40,7 @@ class TestFixSessionBugs(TestCase):
                 sections=list(REPORT_SECTIONS),
                 reviewed_only=True,
                 allow_dirty=True,
+                allow_pending_definitions=True,
             )
             self.assertTrue(out_full.exists())
 

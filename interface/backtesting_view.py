@@ -11,6 +11,8 @@ from analysis.backtesting import (
 )
 from database.repositories.backtest_repository import BacktestRepository
 from interface import ServiceContext
+from analysis.chart_builders import build_backtesting_replay_shell
+from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 
 
@@ -41,6 +43,12 @@ def render(ctx: ServiceContext) -> None:
     )
 
     ov = load_backtesting_overview(ctx)
+    n_eval = ((ov.get("latest_run") or {}).get("summary") or {}).get("n_evaluated") or 0
+    bt_chart = build_backtesting_replay_shell(
+        {"n_evaluated": n_eval},
+        {"scope": "backtest runs"},
+    )
+    render_chart_result(st, bt_chart, key="bt_replay_shell")
 
     st.subheader("Pre-Registered Backtest Plan")
     st.caption(

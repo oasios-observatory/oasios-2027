@@ -21,7 +21,11 @@ def test_generate_single_section_and_full_pdf_reports(tmp_path):
     for sec in ("scenarios", "signals"):
         out_pdf = tmp_path / f"{sec}.pdf"
         res = generate_pdf_report(
-            out_pdf, db_path=fixture_db, sections=[sec], allow_dirty=True
+            out_pdf,
+            db_path=fixture_db,
+            sections=[sec],
+            allow_dirty=True,
+            allow_pending_definitions=True,
         )
         assert res.exists()
         raw = res.read_bytes()
@@ -40,6 +44,7 @@ def test_generate_single_section_and_full_pdf_reports(tmp_path):
             "--db-path",
             str(fixture_db),
             "--allow-dirty",
+            "--allow-pending-definitions",
         ]
     )
     assert rc == 0
@@ -168,6 +173,7 @@ def test_generate_filtered_scenarios_10_and_signals_100_reports(tmp_path):
             "--output",
             str(sc_pdf),
             "--allow-dirty",
+            "--allow-pending-definitions",
         ]
     )
     assert rc1 == 0 and sc_pdf.exists() and sc_pdf.read_bytes().startswith(b"%PDF-")
@@ -187,6 +193,7 @@ def test_generate_filtered_scenarios_10_and_signals_100_reports(tmp_path):
             "--output",
             str(sig_pdf),
             "--allow-dirty",
+            "--allow-pending-definitions",
         ]
     )
     assert rc2 == 0 and sig_pdf.exists() and sig_pdf.read_bytes().startswith(b"%PDF-")

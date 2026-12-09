@@ -8,6 +8,11 @@ from analysis.signpost_evaluator import ALIGNMENT_DISCLAIMER, compute_alignment_
 from interface import ServiceContext
 from interface.banners import render_active_banners
 from interface.docs_helper import render_term_help
+from analysis.chart_builders import (
+    build_signpost_alignment_chart,
+    build_signpost_bullet_chart,
+)
+from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 
 
@@ -64,6 +69,11 @@ def render(ctx: ServiceContext) -> None:
     st.caption(
         "Independent evidence-alignment counts per archetype; values are not normalized across archetypes."
     )
+    align_chart = build_signpost_alignment_chart(
+        {"archetypes": ov["archetypes"]},
+        {"scope": "active discriminating signposts"},
+    )
+    render_chart_result(st, align_chart, key="sp_alignment_chart")
     if ov["archetypes"]:
         st.dataframe(ov["archetypes"], width="stretch")
     else:
@@ -73,6 +83,11 @@ def render(ctx: ServiceContext) -> None:
     st.caption(
         "Latest deterministic evaluation (`triggered`, `not_triggered`, `uncertain`, or `insufficient_data`) for each registered signpost."
     )
+    bullet_chart = build_signpost_bullet_chart(
+        {"signposts": ov["signposts"]},
+        {"scope": "evaluated signposts"},
+    )
+    render_chart_result(st, bullet_chart, key="sp_bullet_chart")
     if ov["signposts"]:
         rows = [
             {

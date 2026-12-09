@@ -548,11 +548,16 @@ def count_corroboration_by_group(
             )
 
         ind_count = len(ind_groups) if has_non_repost else 1
+        distinct_src_count = len(sources) if has_non_repost else 0
+        is_corroborated = ind_count >= 2 and distinct_src_count >= 2
+        is_same_source_dup = raw_mentions >= 2 and distinct_src_count < 2
         out[group_id] = {
             "independence_group": group_id,
             "independent_source_count": ind_count,
+            "distinct_source_count": distinct_src_count,
             "raw_mentions": raw_mentions,
-            "corroborated": ind_count >= 2,
+            "corroborated": is_corroborated,
+            "is_same_source_duplicate": is_same_source_dup,
             "sources": sorted(sources),
             "titles": [str(s.get("title") or "") for s in cluster],
             "members": members_info,

@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from interface import ServiceContext
+from analysis.chart_builders import build_signal_coverage_adjusted_chart
+from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 
 
@@ -104,6 +106,14 @@ def render(ctx: ServiceContext) -> None:
     ov = load_trends_overview(ctx)
 
     st.subheader("World Signals (Indicators & Coverage-Adjusted Signals)")
+    cov_sig = [
+        r for r in ov["world_signals"] if r.get("scope") == "world_coverage_signal"
+    ]
+    sig_chart = build_signal_coverage_adjusted_chart(
+        {"series": cov_sig},
+        {"scope": "world_coverage_signal"},
+    )
+    render_chart_result(st, sig_chart, key="trends_cov_sig_chart")
     if ov["world_signals"]:
         st.dataframe(_format_rows(ov["world_signals"]), width="stretch")
     else:

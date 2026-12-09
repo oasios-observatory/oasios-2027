@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Any
 
 from interface import ServiceContext
+from analysis.chart_builders import build_consistency_matrix_heatmap
+from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 from parameter_engine.consistency_matrix import (
     ConsistencyMatrixError,
@@ -63,9 +65,18 @@ def render(ctx: ServiceContext) -> None:
     c3.metric("Excluded Share", f"{cov['excluded_share']:.1%}")
     c4.metric("Existing Inconsistent Scenarios", cov["existing_scenarios_inconsistent"])
 
+    cm_chart = build_consistency_matrix_heatmap(
+        {"pairs": ov["pairs"]},
+        {"scope": "consistency_matrix"},
+    )
+    render_chart_result(st, cm_chart, key="cm_heatmap")
+    unrated_n = sum(1 for p in ov["pairs"] if p.get("rating") == "unrated")
+    st.caption(
+        f"Unrated pairs: **{unrated_n}** — use 'Edit Consistency Matrix Rating (Human Authorship)' below to rate unrated pairs."
+    )
     rating_filter = st.selectbox(
         "Filter by rating",
-        ["inconsistent", "conditional", "consistent", "all"],
+        ["inconsistent", "conditional", "consistent", "unrated", "all"],
         index=0,
         key="cm_rating_filter",
     )

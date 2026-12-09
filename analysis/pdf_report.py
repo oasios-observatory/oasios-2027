@@ -65,7 +65,30 @@ REPORT_SECTIONS: tuple[str, ...] = (
     "releases",
     "stress_test",
     "multi_asi_exploration",
+    "workbench",
 )
+
+REPORT_TYPES: dict[str, tuple[str, ...]] = {
+    "monitoring": (
+        "dashboard",
+        "signals",
+        "indicators",
+        "trends",
+        "claims",
+        "signposts",
+        "releases",
+    ),
+    "study": (
+        "experiments",
+        "scenarios",
+        "evolution",
+        "analysis",
+        "hypotheses",
+        "stress_test",
+        "multi_asi_exploration",
+    ),
+    "full": REPORT_SECTIONS,
+}
 
 
 def _get_git_provenance(repo_root: Optional[Path] = None) -> dict[str, Any]:
@@ -98,7 +121,7 @@ def _file_sha256_short(path: Path) -> str:
     try:
         if path.exists() and path.is_file():
             h = hashlib.sha256(path.read_bytes()).hexdigest()
-            return h[:12]
+            return h[:8]
     except Exception:
         pass
     return "unavailable"
@@ -124,10 +147,41 @@ def _fig_to_image(fig: Any, width_in: float = 6.3, height_in: float = 2.8) -> Im
     return Image(buf, width=width_in * inch, height=height_in * inch)
 
 
+_CELL_STYLE = ParagraphStyle(
+    "AutoTableCell",
+    parent=getSampleStyleSheet()["BodyText"],
+    fontSize=7.5,
+    leading=9.5,
+    spaceAfter=0,
+)
+_HDR_STYLE = ParagraphStyle(
+    "AutoTableHdr",
+    parent=getSampleStyleSheet()["BodyText"],
+    fontName="Helvetica-Bold",
+    fontSize=7.5,
+    leading=9.5,
+    textColor=colors.white,
+    spaceAfter=0,
+)
+
+
 def _styled_table(
     rows: list[list[Any]], col_widths: Optional[list[float]] = None
 ) -> Table:
-    tbl = Table(rows, colWidths=col_widths, repeatRows=1)
+    wrapped_rows: list[list[Any]] = []
+    for r_idx, row in enumerate(rows):
+        wrow: list[Any] = []
+        for cell in row:
+            if isinstance(cell, str) and len(cell) > 10:
+                st = _HDR_STYLE if r_idx == 0 else _CELL_STYLE
+                safe = (
+                    cell.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                )
+                wrow.append(Paragraph(safe, st))
+            else:
+                wrow.append(cell)
+        wrapped_rows.append(wrow)
+    tbl = Table(wrapped_rows, colWidths=col_widths, repeatRows=1)
     tbl.setStyle(
         TableStyle(
             [
@@ -182,8 +236,10 @@ def _build_provenance_header(
     integrity = collect_integrity_summary(ctx.database)
     inf_ver = ctx.config.get("evidence_influence.version", "1.0.0")
     snap = getattr(ctx, "active_snapshot", None)
-    snap_id_str = str(snap["id"]) if snap else "live_db (no snapshot)"
-    snap_hash_str = str(snap["content_hash"])[:16] if snap else "n/a"
+    from analysis.pdf_report_s27 import wrap_long_token
+
+    snap_id_str = wrap_long_token(str(snap["id"])) if snap else "live_db (no snapshot)"
+    snap_hash_str = str(snap["content_hash"])[:8] if snap else "n/a"
     snap_created_str = str(snap["created_at"])[:19] if snap else "n/a"
     snap_count_str = (
         str(snap["signal_count"])
@@ -203,7 +259,7 @@ def _build_provenance_header(
             git_info["commit"],
             "Database SHA-256",
             (
-                f"snapshot:{str(snap['id'])[:8]} ({str(snap['content_hash'])[:12]})"
+                f"snapshot:{str(snap['id'])[:8]} ({str(snap['content_hash'])[:8]})"
                 if (snap and getattr(ctx, "_pinned_to_snapshot", False))
                 else f"{ctx.db_path.name} ({db_sha})"
             ),
@@ -273,8 +329,19 @@ def _build_dashboard_section(
     *,
     reviewed_only: bool = True,
 ) -> None:
+    from analysis.canonical_counts import (
+        get_canonical_registry_counts,
+        get_canonical_scenario_counts,
+    )
+
     ov = dashboard_view.load_dashboard_overview(ctx)
-    counts = ov["counts"]
+    counts = dict(ov["counts"])
+    canon_scen = get_canonical_scenario_counts(ctx)
+    canon_reg = get_canonical_registry_counts(ctx)
+    counts["scenarios_total"] = canon_scen["total"]
+    counts["scenarios_validated"] = canon_scen["well_formed"]
+    counts["scenarios_rejected"] = canon_scen["rejected"]
+    counts["registry_total"] = canon_reg["total"]
     telem = ov.get("resource_telemetry") or {}
     integrity = collect_integrity_summary(ctx.database)
     sig_count = ctx.signals.count(reviewed_only=reviewed_only)
@@ -560,8 +627,25 @@ def _build_scenarios_section(
     viz = scenario_view.build_scenario_visualizations(rows)
     cohorts = summarize_model_cohorts(rows)
 
+    from analysis.canonical_counts import (
+        deduplicate_replicate_scenarios,
+        get_canonical_scenario_counts,
+    )
+
+    _sc_counts = get_canonical_scenario_counts(ctx)
+    _rep = deduplicate_replicate_scenarios(
+        ctx.scenarios.get_all(), ctx.parameters.get_all(), include_replicates=False
+    )
     story.append(
         Paragraph("3. Scenarios & Trajectory Distributions", styles["SectionHeading"])
+    )
+    story.append(
+        Paragraph(
+            f"Canonical counts: total={_sc_counts['total']}, well-formed={_sc_counts['well_formed']}, "
+            f"rejected={_sc_counts['rejected']} | Effective n (excluding {_rep['replicate_count']} replicate(s) "
+            f"with identical parameter sets across repeated seeds): {_rep['effective_n']}.",
+            styles["Caption"],
+        )
     )
     story.append(
         Paragraph(
@@ -662,7 +746,6 @@ def _build_signals_section(
     data = signal_view.load_signals_overview(ctx, reviewed_only=reviewed_only)
     viz = signal_view.build_signal_visualizations(data)
     wsa = data.get("weak_signal_analytics") or {}
-    scurve = wsa.get("scurve") or {}
     all_scoped_signals = ctx.signals.get_all(
         include_excluded=False, reviewed_only=reviewed_only
     )
@@ -690,28 +773,25 @@ def _build_signals_section(
         else "evidence_direction='against': n=0 (0.0%; none marked against by current rules)"
     )
 
-    timeline_counts = wsa.get("timeline_counts") or {}
-    distinct_dates = len(timeline_counts)
-    if distinct_dates < 5:
-        scurve_text = (
-            f"Signal Collection Curve: insufficient distinct collection dates (n={distinct_dates} < 5 minimum); "
-            "curve fit and R2 omitted."
-        )
-    else:
-        scurve_text = (
-            f"Signal Collection Curve (collection-date proxy across n={distinct_dates} dates, "
-            f"not a real-world publication S-curve): stage={scurve.get('stage', 'embryonic')}, "
-            f"R2={scurve.get('r2', 0.0)} (high uncertainty)."
-        )
+    from analysis.canonical_counts import summarize_signals_without_effect
 
+    no_eff = summarize_signals_without_effect(
+        ctx.signals.get_all(reviewed_only=reviewed_only)
+    )
     story.append(
         Paragraph("4. Weak Signal Intelligence & Analytics", styles["SectionHeading"])
     )
     story.append(
         Paragraph(
+            f"Influence-Model Mapping: {no_eff['no_effect_count']}/{no_eff['total_signals']} signal(s) "
+            f"have no parameter delta ({'; '.join(f'{k}: {v}' for k, v in no_eff['by_reason'].items()) or 'all mapped'}).",
+            styles["Caption"],
+        )
+    )
+    story.append(
+        Paragraph(
             f"Covers n={n_sigs} signals (scope={'reviewed_only' if reviewed_only else 'full_corpus'}; "
-            f"unclassified: n={unclass_n} ({unclass_pct}%); {against_text}; unique stories after repost dedup: {wsa.get('unique_stories', 0)}). "
-            f"{scurve_text}",
+            f"unclassified: n={unclass_n} ({unclass_pct}%); {against_text}; unique stories after repost dedup: {wsa.get('unique_stories', 0)}).",
             styles["Body"],
         )
     )
@@ -1146,7 +1226,7 @@ def _build_analysis_section(
         story.append(Spacer(1, 0.12 * inch))
         story.append(
             Paragraph(
-                f"Claim Registry Audit (pinned={claim_rep['pinned_target_scenarios']}, "
+                f"Research assertions (pinned={claim_rep['pinned_target_scenarios']}, "
                 f"unpinned_latest={claim_rep['unpinned_latest_scenarios']}, "
                 f"reviewed_signals={claim_rep['reviewed_signals']})",
                 styles["SubHeading"],
@@ -1722,8 +1802,23 @@ def _build_trends_section(
     from interface.trends_view import load_trends_overview
 
     ov = load_trends_overview(ctx)
-    world = ov["world_signals"]
-    tool = ov["tool_health"]
+
+    def _latest_run_only(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if not rows:
+            return []
+        latest_ts = max(
+            str(r.get("evaluated_at") or r.get("created_at") or "")[:19] for r in rows
+        )
+        if not latest_ts:
+            return rows
+        return [
+            r
+            for r in rows
+            if str(r.get("evaluated_at") or r.get("created_at") or "")[:19] == latest_ts
+        ]
+
+    world = _latest_run_only(ov["world_signals"])
+    tool = _latest_run_only(ov["tool_health"])
 
     def _rows_for(items: list[dict[str, Any]]) -> list[list[Any]]:
         rows: list[list[Any]] = [
@@ -2240,7 +2335,47 @@ def _build_multi_asi_exploration_section(
     )
 
 
+def _build_workbench_section(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    *,
+    reviewed_only: bool = True,
+) -> None:
+    from interface.workbench_view import load_workbench_overview
+
+    ov = load_workbench_overview(ctx)
+    story.append(Paragraph("Time-Series Workbench", styles["SectionHeading"]))
+    story.append(
+        Paragraph(
+            f"Series definitions: {len(ov['series'])} | Plans: {len(ov['plans'])} | "
+            f"Saved runs: {len(ov['runs'])} | Forecast baselines: {len(ov['baselines'])}. "
+            "All outputs carry retrospective/real-time mode, adequacy, n, conditional on the model structure, and association, not causation.",
+            styles["Body"],
+        )
+    )
+    if ov["runs"]:
+        rows = [["Series ID", "Recipe", "Planned Status", "Mode", "Adequacy", "n"]]
+        for r in ov["runs"][:25]:
+            rows.append(
+                [
+                    str(r.get("series_id") or "")[:8],
+                    str(r.get("recipe") or ""),
+                    str(r.get("planned_status") or ""),
+                    str(r.get("mode") or ""),
+                    str(r.get("adequacy_status") or ""),
+                    str(r.get("n") or 0),
+                ]
+            )
+        story.append(_styled_table(rows, col_widths=[80, 120, 110, 80, 80, 40]))
+    else:
+        story.append(
+            Paragraph("No Time-Series Workbench runs recorded yet.", styles["Caption"])
+        )
+
+
 _SECTION_BUILDERS = {
+    "workbench": _build_workbench_section,
     "multi_asi_exploration": _build_multi_asi_exploration_section,
     "stress_test": _build_stress_test_section,
     "dashboard": _build_dashboard_section,
@@ -2258,18 +2393,262 @@ _SECTION_BUILDERS = {
 }
 
 
+def _append_section_charts(
+    ctx: ServiceContext,
+    sec_name: str,
+    story: list[Any],
+    styles: dict[str, Any],
+    tracker: Any,
+    *,
+    reviewed_only: bool,
+) -> None:
+    from analysis import chart_builders as cb
+    from analysis.pdf_report_s27 import add_session26_figure_block
+    from interface.governance_view import (
+        build_registry_audit_rows,
+        load_collection_control_status,
+        load_governance_overview,
+    )
+
+    if sec_name == "dashboard":
+        weekly_cov = (
+            ctx.collection.get_weekly_coverage(weeks=8)
+            if hasattr(ctx, "collection") and ctx.collection is not None
+            else []
+        )
+        ctrl = load_collection_control_status(ctx)
+        gov = load_governance_overview(ctx)
+        aud = build_registry_audit_rows(ctx)
+        add_session26_figure_block(
+            story,
+            styles,
+            tracker,
+            chart_result=cb.build_collection_coverage_heatmap(
+                {"weekly_coverage": weekly_cov, "collection_controls": ctrl["rows"]},
+                {"scope": "reviewed-only", "include_plotly": False},
+            ),
+            metric_ids=["collection_coverage"],
+        )
+        add_session26_figure_block(
+            story,
+            styles,
+            tracker,
+            chart_result=cb.build_governance_readiness_chart(
+                {"rows": gov["rows"], "audit_rows": aud},
+                {"scope": "all registered sources", "include_plotly": False},
+            ),
+            metric_ids=["governance_readiness"],
+        )
+    elif sec_name == "multi_asi_exploration":
+        scenarios = ctx.scenarios.get_all()
+        psets = ctx.parameters.get_all()
+        pset_by_id = {
+            str(ps["id"]): ps for ps in psets if isinstance(ps, dict) and ps.get("id")
+        }
+        by_method: dict[str, dict[str, int]] = {}
+        by_cell: dict[str, dict[str, int]] = {}
+        for sc in scenarios:
+            meth = str(sc.get("generation_method") or "unknown").strip().lower()
+            is_rej = (
+                str(sc.get("status") or sc.get("validation_status") or "")
+                .strip()
+                .lower()
+                == "rejected"
+            )
+            mb = by_method.setdefault(meth, {"total": 0, "rejected": 0})
+            mb["total"] += 1
+            if is_rej:
+                mb["rejected"] += 1
+            pid = sc.get("parameter_set_id")
+            ps = pset_by_id.get(str(pid), {}) if pid else {}
+            pr = ps.get("parameters") if isinstance(ps.get("parameters"), dict) else ps
+            masi = pr.get("multi_asi") if isinstance(pr, dict) else None
+            if isinstance(masi, dict) and masi.get("asi_count_regime"):
+                cell = str(masi["asi_count_regime"])
+                cbk = by_cell.setdefault(cell, {"total": 0, "rejected": 0})
+                cbk["total"] += 1
+                if is_rej:
+                    cbk["rejected"] += 1
+        add_session26_figure_block(
+            story,
+            styles,
+            tracker,
+            chart_result=cb.build_multi_asi_rejection_chart(
+                {"by_method": by_method, "by_cell": by_cell},
+                {"scope": "all scenarios", "include_plotly": False},
+            ),
+            metric_ids=["multi_asi_rejection_rate"],
+        )
+    elif sec_name == "evolution":
+        ov = evolution_view.load_evolution_overview(ctx)
+        add_session26_figure_block(
+            story,
+            styles,
+            tracker,
+            chart_result=cb.build_evolution_fitness_chart(
+                {"generations": ov.get("generations") or []},
+                {"scope": "latest genetic experiment", "include_plotly": False},
+            ),
+            metric_ids=["evolution_fitness"],
+        )
+        add_session26_figure_block(
+            story,
+            styles,
+            tracker,
+            chart_result=cb.build_evolution_novelty_fitness_scatter(
+                {"individuals": ov.get("individuals") or []},
+                {"scope": "latest genetic experiment", "include_plotly": False},
+            ),
+            metric_ids=["evolution_novelty"],
+        )
+    elif sec_name == "indicators":
+        summary = (
+            ctx.indicators.get_indicator_summary()
+            if hasattr(ctx, "indicators") and ctx.indicators is not None
+            else []
+        )
+        first = summary[0] if summary else {}
+        series = (
+            ctx.indicators.get_observations(str(first["id"]))
+            if first and hasattr(ctx, "indicators") and ctx.indicators is not None
+            else []
+        )
+        add_session26_figure_block(
+            story,
+            styles,
+            tracker,
+            chart_result=cb.build_indicator_series_chart(
+                {**first, "series": series} if first else {},
+                {
+                    "scope": f"indicator {first.get('id', 'none')}",
+                    "include_plotly": False,
+                },
+            ),
+            metric_ids=["indicator_adequacy", "indicator_mdc"],
+        )
+    elif sec_name == "trends":
+        all_tr = (
+            ctx.trends.list_trend_results(limit=200)
+            if hasattr(ctx, "trends") and ctx.trends is not None
+            else []
+        )
+        cov_sig = [r for r in all_tr if r.get("scope") == "world_coverage_signal"]
+        add_session26_figure_block(
+            story,
+            styles,
+            tracker,
+            chart_result=cb.build_signal_coverage_adjusted_chart(
+                {"series": cov_sig},
+                {"scope": "world_coverage_signal", "include_plotly": False},
+            ),
+            metric_ids=["signal_coverage_adjusted"],
+        )
+    elif sec_name == "claims":
+        from interface.claims_view import load_claims_calibration
+
+        cal = load_claims_calibration(ctx)
+        overall = (cal.get("scored") or {}).get("overall") or {}
+        add_session26_figure_block(
+            story,
+            styles,
+            tracker,
+            chart_result=cb.build_claims_reliability_diagram(
+                {
+                    "n_resolved": overall.get("n", 0),
+                    "bins": overall.get("reliability_bins") or [],
+                },
+                {"scope": "resolved claims", "include_plotly": False},
+            ),
+            metric_ids=["claims_calibration_brier"],
+        )
+        add_session26_figure_block(
+            story,
+            styles,
+            tracker,
+            chart_result=cb.build_claims_skill_scores_chart(
+                {
+                    "n_resolved": overall.get("n", 0),
+                    "skill_scores": overall.get("skill_scores") or {},
+                },
+                {"scope": "resolved claims", "include_plotly": False},
+            ),
+            metric_ids=["claims_skill_score"],
+        )
+    elif sec_name == "signposts":
+        from interface.signposts_view import load_signposts_overview
+
+        sp_ov = load_signposts_overview(ctx)
+        add_session26_figure_block(
+            story,
+            styles,
+            tracker,
+            chart_result=cb.build_signpost_alignment_chart(
+                {"archetypes": sp_ov.get("archetypes") or []},
+                {"scope": "active discriminating signposts", "include_plotly": False},
+            ),
+            metric_ids=["signpost_alignment"],
+        )
+        add_session26_figure_block(
+            story,
+            styles,
+            tracker,
+            chart_result=cb.build_signpost_bullet_chart(
+                {"signposts": sp_ov.get("signposts") or []},
+                {"scope": "evaluated signposts", "include_plotly": False},
+            ),
+            metric_ids=["signpost_evidence_interval"],
+        )
+    elif sec_name == "stress_test":
+        add_session26_figure_block(
+            story,
+            styles,
+            tracker,
+            chart_result=cb.build_stress_test_coherence_shell(
+                {
+                    "robustness_profile": __import__(
+                        "interface.wildcards_view", fromlist=["load_wildcards_overview"]
+                    )
+                    .load_wildcards_overview(ctx)
+                    .get("robustness_profile")
+                    or []
+                },
+                {"scope": "stress test perturbations", "include_plotly": False},
+            ),
+            metric_ids=["stress_test_coherence"],
+        )
+
+
 def generate_pdf_report(
     output_path: str | Path,
     *,
     ctx: Optional[ServiceContext] = None,
     db_path: Optional[str | Path] = None,
     sections: Optional[Sequence[str]] = None,
+    report_type: str = "full",
     title: str = "OASIOS Observatory Research Report",
     reviewed_only: bool = True,
     allow_dirty: bool = False,
+    allow_pending_definitions: bool = True,
     snapshot_id: Optional[str] = None,
 ) -> Path:
-    """Generate a PDF report containing either selected individual sections or the full report."""
+    """Generate a PDF report containing selected sections or a report type ('monitoring', 'study', 'full')."""
+    from analysis.pdf_report_s27 import (
+        NumberedCanvas,
+        ReportTracker,
+        TrackingDocTemplate,
+        build_appendices,
+        build_executive_summary_and_findings,
+        build_how_to_read_page,
+        build_toc_section,
+        tag_toc_flowable,
+    )
+
+    rtype = str(report_type or "full").strip().lower()
+    if rtype not in REPORT_TYPES:
+        raise ValueError(
+            f"Unsupported report_type: {rtype!r}. Valid: {tuple(REPORT_TYPES)}"
+        )
+
     git_info = _get_git_provenance()
     if git_info.get("dirty") and not allow_dirty:
         raise RuntimeError(
@@ -2277,7 +2656,11 @@ def generate_pdf_report(
             "commit your changes or pass --allow-dirty."
         )
 
-    chosen = [s.strip().lower() for s in (sections or REPORT_SECTIONS) if s.strip()]
+    chosen = [
+        s.strip().lower()
+        for s in (sections if sections is not None else REPORT_TYPES[rtype])
+        if s.strip()
+    ]
     for sec in chosen:
         if sec not in _SECTION_BUILDERS:
             raise ValueError(
@@ -2308,6 +2691,7 @@ def generate_pdf_report(
     try:
         out_file = Path(output_path)
         out_file.parent.mkdir(parents=True, exist_ok=True)
+        scope_label = "reviewed_only" if reviewed_only else "full_corpus"
 
         base_styles = getSampleStyleSheet()
         styles = {
@@ -2325,6 +2709,7 @@ def generate_pdf_report(
                 textColor=colors.HexColor("#1e3a8a"),
                 spaceBefore=10,
                 spaceAfter=6,
+                keepWithNext=True,
             ),
             "SubHeading": ParagraphStyle(
                 "SubHead",
@@ -2333,6 +2718,7 @@ def generate_pdf_report(
                 textColor=colors.HexColor("#1f2937"),
                 spaceBefore=6,
                 spaceAfter=3,
+                keepWithNext=True,
             ),
             "Body": ParagraphStyle(
                 "BodyText",
@@ -2358,24 +2744,128 @@ def generate_pdf_report(
             ),
         }
 
-        story: list[Any] = [Paragraph(title, styles["Title"]), Spacer(1, 0.08 * inch)]
-        _build_provenance_header(
-            active_ctx,
-            story,
-            styles,
-            sections=chosen,
-            reviewed_only=reviewed_only,
-            git_info=git_info,
-        )
+        prev_run = None
+        if hasattr(active_ctx, "snapshots") and active_ctx.snapshots is not None:
+            try:
+                from datetime import timedelta
 
-        for idx, sec_name in enumerate(chosen):
-            if idx > 0:
-                story.append(PageBreak())
-            _SECTION_BUILDERS[sec_name](
-                active_ctx, story, styles, reviewed_only=reviewed_only
+                runs = active_ctx.snapshots.list_report_runs(
+                    report_type=rtype, scope=scope_label, limit=30
+                )
+                cand_runs = (
+                    [
+                        r
+                        for r in runs
+                        if str(r.get("snapshot_id") or "") != str(snapshot_id)
+                    ]
+                    if snapshot_id is not None
+                    else runs
+                )
+                cutoff_7d = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+                prev_7d = next(
+                    (
+                        r
+                        for r in cand_runs
+                        if str(r.get("created_at") or "") <= cutoff_7d
+                    ),
+                    None,
+                )
+                prev_run = prev_7d or (cand_runs[0] if cand_runs else None)
+            except Exception:
+                prev_run = None
+
+        def _assemble_story(
+            toc_entries: Optional[list[dict[str, Any]]]
+        ) -> tuple[list[Any], dict[str, Any]]:
+            tracker = ReportTracker()
+            st_list: list[Any] = [
+                Paragraph(f"{title} ({rtype.title()})", styles["Title"]),
+                Spacer(1, 0.08 * inch),
+            ]
+            _build_provenance_header(
+                active_ctx,
+                st_list,
+                styles,
+                sections=chosen,
+                reviewed_only=reviewed_only,
+                git_info=git_info,
+            )
+            st_list.append(PageBreak())
+            build_toc_section(st_list, styles, toc_entries)
+            build_how_to_read_page(st_list, styles)
+            f_res = build_executive_summary_and_findings(
+                active_ctx,
+                st_list,
+                styles,
+                tracker,
+                reviewed_only=reviewed_only,
+                report_type=rtype,
+                previous_run=prev_run,
+                git_info=git_info,
+            )
+            for idx, sec_name in enumerate(chosen):
+                if idx > 0:
+                    st_list.append(PageBreak())
+                sec_title = (
+                    sec_name.replace("_", " ").title().replace("Multi Asi", "Multi-ASI")
+                )
+                marker = Paragraph(
+                    f"Section: {sec_title}",
+                    styles["SectionHeading"],
+                )
+                tag_toc_flowable(marker, "section", sec_title)
+                st_list.append(marker)
+                _SECTION_BUILDERS[sec_name](
+                    active_ctx, st_list, styles, reviewed_only=reviewed_only
+                )
+                _append_section_charts(
+                    active_ctx,
+                    sec_name,
+                    st_list,
+                    styles,
+                    tracker,
+                    reviewed_only=reviewed_only,
+                )
+            build_appendices(
+                st_list,
+                styles,
+                tracker,
+                git_info=git_info,
+                report_type=rtype,
+            )
+            return st_list, f_res
+
+        # Pass 1: collect exact TOC page numbers and check pending definitions gate
+        toc_records: list[dict[str, Any]] = []
+        story_p1, _ = _assemble_story(None)
+        if not allow_pending_definitions:
+            from analysis.metric_registry import (
+                find_pending_definitions,
+                load_metric_registry,
             )
 
-        doc = SimpleDocTemplate(
+            reg = load_metric_registry()
+            pending_defs = find_pending_definitions(sorted(reg.keys()), registry=reg)
+            if pending_defs:
+                raise RuntimeError(
+                    f"Refusing to build report: {len(pending_defs)} metric(s) have TODO or missing "
+                    f"definitions ({', '.join(pending_defs[:5])}...). Pass --allow-pending-definitions to override."
+                )
+        doc_p1 = TrackingDocTemplate(
+            io.BytesIO(),
+            pagesize=letter,
+            title=title,
+            leftMargin=0.75 * inch,
+            rightMargin=0.75 * inch,
+            topMargin=0.7 * inch,
+            bottomMargin=0.7 * inch,
+            toc_records=toc_records,
+        )
+        doc_p1.build(story_p1)
+
+        # Pass 2: build final PDF with populated TOC and NumberedCanvas
+        story_p2, findings_res = _assemble_story(toc_records)
+        doc_p2 = SimpleDocTemplate(
             str(out_file),
             pagesize=letter,
             title=title,
@@ -2384,15 +2874,25 @@ def generate_pdf_report(
             topMargin=0.7 * inch,
             bottomMargin=0.7 * inch,
         )
-        doc.build(story)
+        footer_lbl = f"OASIOS Observatory | type={rtype} | scope={scope_label}"
+        doc_p2.build(
+            story_p2,
+            canvasmaker=lambda *a, **kw: NumberedCanvas(
+                *a, footer_label=footer_lbl, **kw
+            ),
+        )
+
         if hasattr(active_ctx, "snapshots") and active_ctx.snapshots is not None:
             try:
                 snap_obj = getattr(active_ctx, "active_snapshot", None)
                 active_ctx.snapshots.record_report_run(
                     snapshot_id=str(snap_obj["id"]) if snap_obj else None,
-                    report_type="pdf_report",
+                    report_type=rtype,
                     output_path=out_file,
                     sections=chosen,
+                    scope=scope_label,
+                    summary=findings_res.get("metrics_snapshot") or {},
+                    findings=findings_res.get("findings") or [],
                 )
             except Exception:
                 pass
