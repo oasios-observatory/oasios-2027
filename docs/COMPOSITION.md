@@ -1,3 +1,10 @@
+---
+document: Multi-ASI Scenario Composition Procedure
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # Multi-ASI Scenario Composition Procedure
 
 ## 1. Overview
@@ -15,3 +22,19 @@ Composition is **blocked** until a human fills in `approval_status: "approved"`,
 ## 3. What Composed Scenarios Can and Cannot Show
 - **Can show:** How distinct per-system alignment, architecture, and takeoff profiles interact under explicit world-level assumptions and interaction regimes, and where parent assumptions conflict.
 - **Cannot show:** Likelihood or probability of any multi-ASI configuration. Composed scenarios share parents and linked signals (`composed from parents`, never `evidence_based`) and **are not independent samples**.
+
+## 4. CLI and UI Entry Points
+
+- **Dry-run planning (CLI):** `python main.py compose --dry-run` (or `--arity 2 --limit 5 --seed 42`) previews compatible parent pairs, rejections, and configuration hashes without writing to SQLite.
+- **Execution (CLI):** `python main.py compose --apply --model-digest <digest>` runs composition only when `config/composition.yaml` is human-approved and a pinned `model_digest` is supplied.
+- **UI:** Open the **Multi-ASI** page and select the **Parent Composition Planner** tab for read-only dry-run previews.
+
+## 5. Configuration Files & Tables
+
+- `config/composition.yaml`: Approval gate (`approval_status`, `approved_by`, `approved_at`, `approved_config_hash`), `world_level_rule`, `parameter_classification`, deterministic system names, and `multi_asi` grid.
+- `config/composition_exclusions.yaml`: Explicit incompatible cross-system parameter exclusions.
+- `config/consistency_matrix_v2.yaml`: Version 2 pairwise consistency ratings (`607` unique pairs).
+- `composition_attempts` (SQLite table): Records parent-pair compatibility evaluations and rejection reasons.
+- `docs/COMPOSITION_RULES.md`: Detailed parameter-level composition rules and world-level resolution invariants.
+- `docs/MULTI_ASI_PROTOCOL.md`: Protocol for schema `2.0` multi-ASI scenario generation and three-way method comparison (`direct`, `perturbed`, `composed`).
+- `analysis/multi_asi_helpers.py`: Computes `schema_version == "2.0"` strata coverage and deduplicated Matrix v2 counts.

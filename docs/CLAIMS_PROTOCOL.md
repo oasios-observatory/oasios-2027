@@ -1,3 +1,10 @@
+---
+document: OASIOS Short-Horizon Claims Protocol
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # OASIOS Short-Horizon Claims Protocol
 
 This protocol defines how OASIOS registers, freezes, and resolves short-horizon empirical claims before outcomes are known.

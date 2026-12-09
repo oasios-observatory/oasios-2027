@@ -1,8 +1,8 @@
 ---
 document: installation
-version: 1.0
-last_reviewed: 2026-12-08
-applies_to: OASIOS 0.2.x
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
 ---
 
 # Installing OASIOS
@@ -187,3 +187,14 @@ Only reviewed sources run. The machine must be on at the scheduled time.
 ## 10. Uninstalling
 
 Delete the project folder and the virtual environment. To remove models, run `ollama rm <model>`. Your database file contains all stored scenarios, signals and claims, so keep a copy if you may need them.
+---
+
+## Post-Install Verification
+
+Verify database migrations, Ollama connectivity, and documentation consistency:
+
+```bash
+python main.py health --check-ollama
+python tools/check_docs.py
+python main.py report --type monitoring --output reports/monitoring.pdf
+```

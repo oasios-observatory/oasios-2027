@@ -44,8 +44,30 @@ from interface import (
 from analysis.chart_builders import build_collection_coverage_heatmap
 from interface.chart_renderer import render_chart_result
 from interface.docs_helper import render_term_help
-from interface.safeguards import render_security_banner
+from interface.safeguards import LOCAL_ONLY_NOTICE, render_security_banner
 from interface.ui_guides import render_page_guide
+
+
+def _canonical_dashboard_counts(ctx: ServiceContext) -> dict[str, int]:
+    from analysis.canonical_counts import (
+        get_canonical_scenario_counts,
+        get_canonical_signal_counts,
+    )
+
+    sc = get_canonical_scenario_counts(ctx)
+    sig = get_canonical_signal_counts(ctx, reviewed_only=True)
+    return {
+        "experiments": ctx.experiments.count(),
+        "parameter_sets": ctx.parameters.count(),
+        "scenarios_total": sc["total"],
+        "scenarios_validated": sc["well_formed"],
+        "scenarios_rejected": sc["rejected"],
+        "signals": sig["total"],
+        "signals_all_corpus": sig["all_corpus_total"],
+        "corroborated_groups": sig["corroborated_groups"],
+        "evolution_generations": ctx.evolution.count_generations(),
+        "evolution_individuals": ctx.evolution.count_individuals(),
+    }
 
 
 def load_dashboard_overview(ctx: ServiceContext) -> dict[str, Any]:
@@ -66,16 +88,7 @@ def load_dashboard_overview(ctx: ServiceContext) -> dict[str, Any]:
             "system_available_mb": snap.system_available_mb,
             "load_avg_1m": snap.load_avg_1m,
         },
-        "counts": {
-            "experiments": ctx.experiments.count(),
-            "parameter_sets": ctx.parameters.count(),
-            "scenarios_total": ctx.scenarios.count(),
-            "scenarios_validated": ctx.scenarios.count(status="validated"),
-            "scenarios_rejected": ctx.scenarios.count(status="rejected"),
-            "signals": ctx.signals.count(),
-            "evolution_generations": ctx.evolution.count_generations(),
-            "evolution_individuals": ctx.evolution.count_individuals(),
-        },
+        "counts": _canonical_dashboard_counts(ctx),
         "recent_experiments": [
             {
                 "id": str(e["id"]),
@@ -184,6 +197,26 @@ def render_overview(ctx: ServiceContext) -> None:
     else:
         st.success("No open collection alerts.")
 
+    st.subheader("Next Actions")
+    st.caption(
+        "Rule-based actions derived from current observatory diagnostics (no language-model text)."
+    )
+    try:
+        from analysis.report_findings import evaluate_report_findings
+
+        report_res = evaluate_report_findings(ctx, reviewed_only=True)
+        next_actions = report_res.get("next_actions") or []
+        if next_actions:
+            for act in next_actions:
+                prio = str(act.get("priority") or "info").upper()
+                fid = str(act.get("finding_id") or "")
+                act_txt = str(act.get("action") or "")
+                st.markdown(f"- **[{prio}]** {act_txt} (`{fid}`)")
+        else:
+            st.success("No pending rule-based actions.")
+    except Exception as exc:
+        st.warning(f"Could not compute rule-based next actions: {exc}")
+
     with st.expander("Database Integrity Report & Cleanup", expanded=False):
         from interface.safeguards import (
             assert_writable_db,
@@ -271,6 +304,7 @@ def run_app(db_path: Optional[str] = None) -> None:
         ],
         key="oasios_nav",
     )
+    st.sidebar.info(LOCAL_ONLY_NOTICE)
 
     ctx = open_services(db_path=db_path, with_ollama=(page == "Experiments"))
     try:
@@ -382,7 +416,7 @@ def run_app(db_path: Optional[str] = None) -> None:
                 )
                 sc_status = st.selectbox(
                     "Status",
-                    ["all", "validated", "rejected", "draft"],
+                    ["all", "well-formed", "rejected", "draft"],
                     key="pdf_sc_status",
                 )
                 sc_min_h = int(
@@ -464,7 +498,15 @@ def run_app(db_path: Optional[str] = None) -> None:
                             ctx=ctx,
                             limit=sc_limit,
                             method=None if sc_method == "all" else sc_method,
-                            status=None if sc_status == "all" else sc_status,
+                            status=(
+                                None
+                                if sc_status == "all"
+                                else (
+                                    "validated"
+                                    if sc_status == "well-formed"
+                                    else sc_status
+                                )
+                            ),
                             min_horizon=sc_min_h if sc_min_h > 0 else None,
                             max_horizon=sc_max_h if sc_max_h < 100 else None,
                             param_filters=pf_list,

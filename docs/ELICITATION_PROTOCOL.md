@@ -1,3 +1,10 @@
+---
+document: OASIOS Expert Elicitation and Delphi Protocol
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # OASIOS Expert Elicitation and Delphi Protocol
 
 This protocol governs how OASIOS conducts structured, anonymous, multi-round expert elicitations on registered claims and scenario archetypes while preserving respondent independence and disagreement.

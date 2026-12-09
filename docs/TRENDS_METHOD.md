@@ -1,3 +1,10 @@
+---
+document: OASIOS Trend Detection Methodology & Safeguards
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # OASIOS Trend Detection Methodology & Safeguards
 
 This document specifies the trend detection methods, default parameters, statistical safeguards, and known limits used in `analysis/trend_detection.py`.
@@ -34,3 +41,9 @@ Before any trend method runs on a world indicator, its latest `indicator_adequac
 - Theil-Sen + Mann-Kendall assumes roughly monotonic change; non-monotonic reversals can cancel out in global slope tests (which is why binary segmentation and burst windows are reported alongside it).
 - Permutation nulls assume exchangeability under the null and do not model autocorrelation.
 - Thresholds are fixed a priori and must not be tuned on live corpus outcomes.
+
+## CLI and UI Entry Points
+
+- **CLI:** `python main.py trends run` executes safeguarded trend detection across world indicators and coverage-adjusted signal series; `python main.py trends list` displays stored runs.
+- **UI:** Open the **Trends** page to inspect World Signals separately from Tool Health & Collection Diagnostics, and run trend detection with acting-person confirmation.
+- **Safeguard:** Every trend output keeps world signals and collection diagnostics in separate tables and charts.

@@ -168,7 +168,31 @@ def render(ctx: ServiceContext) -> None:
                 "Cold start (keep_alive=0)", value=True, key="evo_run_cold"
             )
 
-        if st.button("Run Genetic Experiment", key="evo_run_btn"):
+        from interface.safeguards import (
+            assert_writable_db,
+            is_demo_db,
+            require_acting_person,
+            require_confirmation,
+        )
+
+        evo_actor = st.text_input(
+            "Acting person's name (required)", value="", key="evo_actor"
+        )
+        evo_confirm = st.checkbox(
+            "Confirm: run and persist genetic experiment", key="evo_confirm"
+        )
+        if st.button(
+            "Run Genetic Experiment",
+            key="evo_run_btn",
+            disabled=is_demo_db(ctx.db_path),
+        ):
+            try:
+                assert_writable_db(ctx.db_path)
+                require_acting_person(evo_actor, "running a genetic experiment")
+                require_confirmation(evo_confirm, "running a genetic experiment")
+            except Exception as exc:
+                st.error(str(exc))
+                return
             with st.spinner("Running genetic evolution and scenario generation..."):
                 try:
                     outcome = experiment_view.create_and_run_experiment(

@@ -156,14 +156,18 @@ def load_governance_overview(
         }
         for e in sorted(entries.values(), key=lambda x: x.source_id)
     ]
+    from analysis.canonical_counts import get_canonical_registry_counts
+
+    canon = get_canonical_registry_counts(ctx, json_path=json_path)
     return {
-        "total": len(rows),
-        "reviewed": sum(1 for r in rows if r["reviewed"]),
-        "unreviewed": sum(1 for r in rows if not r["reviewed"]),
+        "total": canon["total"],
+        "reviewed": canon["reviewed"],
+        "unreviewed": canon["unreviewed"],
         "stale_reviews": sum(1 for r in rows if r["review_stale"]),
-        "open_count": sum(1 for r in rows if r["access_class"] == "OPEN"),
-        "conditional_count": sum(1 for r in rows if r["access_class"] == "CONDITIONAL"),
-        "excluded_count": sum(1 for r in rows if r["access_class"] == "EXCLUDED"),
+        "open_count": canon["open"],
+        "conditional_count": canon["conditional"],
+        "excluded_count": canon["excluded"],
+        "missing_terms_url": canon["missing_terms_url"],
         "rows": rows,
     }
 

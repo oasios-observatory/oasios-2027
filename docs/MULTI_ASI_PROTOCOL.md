@@ -1,3 +1,10 @@
+---
+document: Multi-ASI Exploration Experiment Protocol (Draft for Human Approval)
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # Multi-ASI Exploration Experiment Protocol (Draft for Human Approval)
 
 **Status:** Draft — for human approval before running any experiments.  

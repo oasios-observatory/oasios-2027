@@ -207,6 +207,9 @@ def _styled_table(
     return tbl
 
 
+_CURRENT_TRACKER: Any = None
+
+
 def _add_chart_block(
     story: list[Any],
     styles: dict[str, Any],
@@ -215,9 +218,27 @@ def _add_chart_block(
     description: str,
     fig: Any,
 ) -> None:
-    story.append(Paragraph(title, styles["SubHeading"]))
+    import re as _re
+    from analysis.pdf_report_s27 import tag_toc_flowable
+
+    clean_title = _re.sub(
+        r"^(?:Visualization|Figure)\s+\d+:\s*", "", str(title)
+    ).strip()
+    if _CURRENT_TRACKER is not None:
+        fnum = _CURRENT_TRACKER.next_figure()
+        cap_text = f"Figure {fnum}: {clean_title}"
+        head_p = tag_toc_flowable(
+            Paragraph(cap_text, styles["SubHeading"]),
+            "figure",
+            f"{fnum}. {clean_title}",
+        )
+    else:
+        head_p = Paragraph(title, styles["SubHeading"])
+    img = _fig_to_image(fig)
+    img._oasios_alt_text = f"{clean_title}: {description}"
+    story.append(head_p)
     story.append(Paragraph(description, styles["Caption"]))
-    story.append(_fig_to_image(fig))
+    story.append(img)
     story.append(Spacer(1, 0.14 * inch))
 
 
@@ -309,10 +330,15 @@ def _build_provenance_header(
 
         reg_warns = audit_source_registry_warnings()
         if reg_warns:
+            unique_sids = list(
+                dict.fromkeys(
+                    str(w["source_id"]) for w in reg_warns if w.get("source_id")
+                )
+            )
             story.append(
                 Paragraph(
-                    f"Registry Warning: {len(reg_warns)} reviewed source(s) have missing terms_url or conditional license mismatch ("
-                    + ", ".join(w["source_id"] for w in reg_warns[:10])
+                    f"Registry Warning: {len(unique_sids)} reviewed source(s) have missing terms_url or conditional license mismatch ("
+                    + ", ".join(unique_sids[:10])
                     + ").",
                     styles["Caption"],
                 )
@@ -581,7 +607,16 @@ def _build_experiments_section(
                 "Rejected",
             ]
         ]
-        for r in rows[:14]:
+        display_rows = list(rows[:14])
+        seen_ids = {r.get("id") for r in display_rows}
+        for r in rows[14:]:
+            if (
+                int(r.get("scenarios_rejected") or 0) > 0
+                and r.get("id") not in seen_ids
+            ):
+                display_rows.append(r)
+                seen_ids.add(r.get("id"))
+        for r in display_rows:
             lbl = f"{r.get('name') or 'Experiment'} [{r.get('generation_method') or ''}, seed={r.get('random_seed')}]"
             t_rows.append(
                 [
@@ -608,6 +643,13 @@ def _build_experiments_section(
                 ],
             )
         )
+        if len(rows) > len(display_rows):
+            story.append(
+                Paragraph(
+                    f"Showing {len(display_rows)} of {len(rows)} experiments (including any with rejected scenarios).",
+                    styles["Caption"],
+                )
+            )
     else:
         story.append(Paragraph("No experiments recorded yet.", styles["Body"]))
 
@@ -699,7 +741,8 @@ def _build_scenarios_section(
 
     if rows:
         t_rows = [["Title", "Method", "Status", "Horizon (y)", "Model", "Seed"]]
-        for r in rows[:14]:
+        scen_display = rows[:14]
+        for r in scen_display:
             h_val = (
                 r.get("target_horizon_years")
                 if r.get("target_horizon_years") is not None
@@ -734,6 +777,13 @@ def _build_scenarios_section(
                 ],
             )
         )
+        if len(rows) > len(scen_display):
+            story.append(
+                Paragraph(
+                    f"Showing {len(scen_display)} of {len(rows)} active scenarios.",
+                    styles["Caption"],
+                )
+            )
 
 
 def _build_signals_section(
@@ -1889,7 +1939,7 @@ def _build_trends_section(
                 )
 
                 cov_s = build_coverage_adjusted_signal_series(
-                    ctx.trends, ctx.collection, "alignment_safety"
+                    ctx.trends, ctx.collection, "alignment_and_safety"
                 )
                 if len(cov_s["weeks"]) >= 2:
                     fig, ax = plt.subplots(figsize=(6.4, 2.2))
@@ -1911,7 +1961,7 @@ def _build_trends_section(
                             )
                     ax.set_ylabel("Share")
                     ax.set_title(
-                        f"Coverage-Adjusted Share: alignment_safety (n={len(cov_s['weeks'])})"
+                        f"Coverage-Adjusted Share: alignment_and_safety (n={len(cov_s['weeks'])})"
                     )
                     _add_chart_block(
                         story,
@@ -2463,8 +2513,13 @@ def _append_section_charts(
             ps = pset_by_id.get(str(pid), {}) if pid else {}
             pr = ps.get("parameters") if isinstance(ps.get("parameters"), dict) else ps
             masi = pr.get("multi_asi") if isinstance(pr, dict) else None
-            if isinstance(masi, dict) and masi.get("asi_count_regime"):
-                cell = str(masi["asi_count_regime"])
+            cell_val = (
+                (masi.get("number_of_asis") or masi.get("asi_count_regime"))
+                if isinstance(masi, dict)
+                else None
+            )
+            if cell_val:
+                cell = str(cell_val)
                 cbk = by_cell.setdefault(cell, {"total": 0, "rejected": 0})
                 cbk["total"] += 1
                 if is_rej:
@@ -2527,19 +2582,51 @@ def _append_section_charts(
             metric_ids=["indicator_adequacy", "indicator_mdc"],
         )
     elif sec_name == "trends":
-        all_tr = (
-            ctx.trends.list_trend_results(limit=200)
-            if hasattr(ctx, "trends") and ctx.trends is not None
-            else []
-        )
-        cov_sig = [r for r in all_tr if r.get("scope") == "world_coverage_signal"]
+        from collections import Counter as _Counter
+        from datetime import datetime as _dt
+        from analysis.canonical_counts import resolve_taxonomy_category
+
+        sigs = ctx.signals.get_all(reviewed_only=reviewed_only)
+        week_totals: _Counter[str] = _Counter()
+        week_cat: _Counter[tuple[str, str]] = _Counter()
+        for s in sigs:
+            dt_raw = str(
+                s.get("publication_date")
+                or s.get("collection_date")
+                or s.get("created_at")
+                or ""
+            )[:10]
+            if len(dt_raw) < 10:
+                continue
+            try:
+                yr, wk, _ = _dt.strptime(dt_raw, "%Y-%m-%d").isocalendar()
+                period = f"{yr}-W{wk:02d}"
+            except ValueError:
+                continue
+            cat = resolve_taxonomy_category(s.get("classification"))
+            week_totals[period] += 1
+            week_cat[(period, cat)] += 1
+        cov_sig = [
+            {
+                "period": period,
+                "classification": cat,
+                "count": cnt,
+                "share": (
+                    round(cnt / week_totals[period], 4) if week_totals[period] else 0.0
+                ),
+            }
+            for (period, cat), cnt in sorted(week_cat.items())
+        ]
         add_session26_figure_block(
             story,
             styles,
             tracker,
             chart_result=cb.build_signal_coverage_adjusted_chart(
                 {"series": cov_sig},
-                {"scope": "world_coverage_signal", "include_plotly": False},
+                {
+                    "scope": "reviewed-only" if reviewed_only else "full-corpus",
+                    "include_plotly": False,
+                },
             ),
             metric_ids=["signal_coverage_adjusted"],
         )
@@ -2777,7 +2864,9 @@ def generate_pdf_report(
         def _assemble_story(
             toc_entries: Optional[list[dict[str, Any]]]
         ) -> tuple[list[Any], dict[str, Any]]:
+            global _CURRENT_TRACKER
             tracker = ReportTracker()
+            _CURRENT_TRACKER = tracker
             st_list: list[Any] = [
                 Paragraph(f"{title} ({rtype.title()})", styles["Title"]),
                 Spacer(1, 0.08 * inch),
@@ -2833,6 +2922,7 @@ def generate_pdf_report(
                 git_info=git_info,
                 report_type=rtype,
             )
+            _CURRENT_TRACKER = None
             return st_list, f_res
 
         # Pass 1: collect exact TOC page numbers and check pending definitions gate

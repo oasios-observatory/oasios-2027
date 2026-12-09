@@ -1,3 +1,10 @@
+---
+document: OASIOS Observatory — Project Context
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 
 # OASIOS Observatory — Project Context
 

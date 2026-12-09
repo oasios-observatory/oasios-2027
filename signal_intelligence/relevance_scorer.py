@@ -50,13 +50,13 @@ class RelevanceScorer:
     }
 
     DOMAIN_BONUSES: dict[str, float] = {
-        "ai_capability": 0.20,
+        "capability_scaling": 0.20,
         "alignment_and_safety": 0.20,
         "compute_and_hardware": 0.16,
         "governance_and_policy": 0.15,
         "geopolitics_and_security": 0.14,
         "economic_and_labor": 0.12,
-        "general_weak_signal": 0.04,
+        "unclassified": 0.04,
     }
 
     def __init__(

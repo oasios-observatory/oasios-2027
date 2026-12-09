@@ -85,7 +85,28 @@ def render(ctx: ServiceContext) -> None:
                 ["empirical_association", "literature", "assumption"],
                 key="hyp_add_ev",
             )
-            if st.button("Add Proposed Hypothesis", key="hyp_add_btn"):
+            from interface.safeguards import (
+                assert_writable_db,
+                is_demo_db,
+                require_acting_person,
+                require_confirmation,
+            )
+
+            h_add_confirm = st.checkbox(
+                "Confirm: add proposed hypothesis", key="hyp_add_confirm"
+            )
+            if st.button(
+                "Add Proposed Hypothesis",
+                key="hyp_add_btn",
+                disabled=is_demo_db(ctx.db_path),
+            ):
+                try:
+                    assert_writable_db(ctx.db_path)
+                    require_acting_person(h_auth, "adding a proposed hypothesis")
+                    require_confirmation(h_add_confirm, "adding a proposed hypothesis")
+                except Exception as exc:
+                    st.error(str(exc))
+                    return
                 if not h_key.strip() or not h_title.strip() or not h_auth.strip():
                     st.warning("Key, Title, and Author are required.")
                 else:
@@ -123,9 +144,25 @@ def render(ctx: ServiceContext) -> None:
                 h_rat = st.text_input(
                     "Rationale (required to activate/retire)", key="hyp_act_rat"
                 )
+                h_act_confirm = st.checkbox(
+                    "Confirm: change hypothesis status", key="hyp_act_confirm"
+                )
                 ca, cr = st.columns(2)
                 with ca:
-                    if st.button("Activate Hypothesis", key="hyp_act_btn"):
+                    if st.button(
+                        "Activate Hypothesis",
+                        key="hyp_act_btn",
+                        disabled=is_demo_db(ctx.db_path),
+                    ):
+                        try:
+                            assert_writable_db(ctx.db_path)
+                            require_acting_person(h_rev, "activating a hypothesis")
+                            require_confirmation(
+                                h_act_confirm, "activating a hypothesis"
+                            )
+                        except Exception as exc:
+                            st.error(str(exc))
+                            return
                         if not h_rev.strip():
                             st.warning("Human reviewer name is required.")
                         else:
@@ -140,7 +177,18 @@ def render(ctx: ServiceContext) -> None:
                             except Exception as exc:
                                 st.error(str(exc))
                 with cr:
-                    if st.button("Retire Hypothesis", key="hyp_ret_btn"):
+                    if st.button(
+                        "Retire Hypothesis",
+                        key="hyp_ret_btn",
+                        disabled=is_demo_db(ctx.db_path),
+                    ):
+                        try:
+                            assert_writable_db(ctx.db_path)
+                            require_acting_person(h_rev, "retiring a hypothesis")
+                            require_confirmation(h_act_confirm, "retiring a hypothesis")
+                        except Exception as exc:
+                            st.error(str(exc))
+                            return
                         if not h_rev.strip():
                             st.warning("Human reviewer name is required.")
                         else:
@@ -162,7 +210,28 @@ def render(ctx: ServiceContext) -> None:
                 sel_ht = st.selectbox(
                     "Hypothesis to test", list(h_tmap.keys()), key="hyp_tst_sel"
                 )
-                if st.button("Run Association Test", key="hyp_tst_btn"):
+                h_tst_actor = st.text_input(
+                    "Acting person's name (required)", value="", key="hyp_tst_actor"
+                )
+                h_tst_confirm = st.checkbox(
+                    "Confirm: run and persist association test", key="hyp_tst_confirm"
+                )
+                if st.button(
+                    "Run Association Test",
+                    key="hyp_tst_btn",
+                    disabled=is_demo_db(ctx.db_path),
+                ):
+                    try:
+                        assert_writable_db(ctx.db_path)
+                        require_acting_person(
+                            h_tst_actor, "running a hypothesis association test"
+                        )
+                        require_confirmation(
+                            h_tst_confirm, "running a hypothesis association test"
+                        )
+                    except Exception as exc:
+                        st.error(str(exc))
+                        return
                     from analysis.hypothesis_tests import (
                         run_hypothesis_association_test,
                     )

@@ -1,8 +1,8 @@
 ---
 document: experiments
-version: 1.0
-last_reviewed: 2026-12-08
-applies_to: OASIOS 0.2.x
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
 ---
 
 # Designing and Running Experiments
@@ -190,3 +190,12 @@ State in any write-up:
 5. Metrics, intervals, and the status (exploratory or confirmatory).
 6. The assumptions the result depends on.
 7. What the study cannot show.
+---
+
+## 11. Snapshots, Multi-ASI, Composition, Refresh, and Report Types
+
+- **Snapshots (`--snapshot SNAPSHOT_ID`):** Pin `run`, `analyze`, and `report` to an immutable corpus snapshot created via `python main.py snapshot create`.
+- **Multi-ASI (`--multi-asi`, `--strata`):** Opt in to schema `2.0` multi-system stratified parameter sampling during `python main.py run --multi-asi --strata config/multi_asi_strata.yaml --dry-run`.
+- **Composition (`python main.py compose`):** Preview parent-scenario composition with `python main.py compose --dry-run --arity 2 --limit 5 --seed 42`, or execute with `--apply --model-digest <digest>` once `config/composition.yaml` is approved.
+- **Scheduled Refresh (`python main.py refresh`):** Defaults to `--dry-run`; pass `--snapshot SNAPSHOT_ID --execute` to run a digest-pinned, snapshot-frozen refresh.
+- **Report Types (`python main.py report --type`):** Choose `monitoring`, `study`, or `full` (and `--include-multi-asi` to include schema `2.0` multi-ASI scenarios in comparative sections).

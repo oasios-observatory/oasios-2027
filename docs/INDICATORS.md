@@ -1,3 +1,10 @@
+---
+document: OASIOS World Indicators Reference
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # OASIOS World Indicators Reference
 
 World indicators track structured, time-stamped empirical quantities about AI compute, capabilities, adoption, energy, and governance—distinct from article counts or internal tool diagnostics.

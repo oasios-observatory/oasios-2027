@@ -70,9 +70,15 @@ def render(ctx: ServiceContext) -> None:
         {"scope": "consistency_matrix"},
     )
     render_chart_result(st, cm_chart, key="cm_heatmap")
-    unrated_n = sum(1 for p in ov["pairs"] if p.get("rating") == "unrated")
+    from analysis.canonical_counts import get_canonical_matrix_summary
+
+    v2_sum = get_canonical_matrix_summary()
+    v2_counts = v2_sum.get("counts") or {}
+    unrated_n = int(v2_counts.get("unrated", 0))
+    v2_total = int(v2_sum.get("unique_total") or sum(v2_counts.values()) or 0)
+    v2_share = float(v2_sum.get("unrated_share") or 0.0)
     st.caption(
-        f"Unrated pairs: **{unrated_n}** — use 'Edit Consistency Matrix Rating (Human Authorship)' below to rate unrated pairs."
+        f"Canonical Matrix v2 unrated unique pairs: **{unrated_n}/{v2_total} ({v2_share:.1%})** — use 'Edit Consistency Matrix Rating (Human Authorship)' below to rate unrated pairs."
     )
     rating_filter = st.selectbox(
         "Filter by rating",
@@ -131,7 +137,30 @@ def render(ctx: ServiceContext) -> None:
                 value=str(cur_p.get("reason") or ""),
                 key="cm_edit_reason",
             )
-            if st.button("Save Matrix Rating", key="cm_save_btn"):
+            from interface.safeguards import (
+                assert_writable_db,
+                is_demo_db,
+                require_acting_person,
+                require_confirmation,
+            )
+
+            cm_confirm = st.checkbox("Confirm: save matrix rating", key="cm_confirm")
+            if st.button(
+                "Save Matrix Rating",
+                key="cm_save_btn",
+                disabled=is_demo_db(ctx.db_path),
+            ):
+                try:
+                    assert_writable_db(ctx.db_path)
+                    require_acting_person(
+                        rated_by, "saving a consistency matrix rating"
+                    )
+                    require_confirmation(
+                        cm_confirm, "saving a consistency matrix rating"
+                    )
+                except Exception as exc:
+                    st.error(str(exc))
+                    return
                 if not rated_by.strip():
                     st.warning("Human `rated_by` author name is required.")
                 elif (

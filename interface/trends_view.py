@@ -89,7 +89,29 @@ def render(ctx: ServiceContext) -> None:
             tr_seed = int(
                 st.number_input("Random seed", min_value=0, value=42, key="tr_seed")
             )
-        if st.button("Run Trend Detection", key="tr_run_btn"):
+        from interface.safeguards import (
+            assert_writable_db,
+            is_demo_db,
+            require_acting_person,
+            require_confirmation,
+        )
+
+        tr_actor = st.text_input(
+            "Acting person's name (required)", value="", key="tr_actor"
+        )
+        tr_confirm = st.checkbox(
+            "Confirm: run and persist trend detection", key="tr_confirm"
+        )
+        if st.button(
+            "Run Trend Detection", key="tr_run_btn", disabled=is_demo_db(ctx.db_path)
+        ):
+            try:
+                assert_writable_db(ctx.db_path)
+                require_acting_person(tr_actor, "running trend detection")
+                require_confirmation(tr_confirm, "running trend detection")
+            except Exception as exc:
+                st.error(str(exc))
+                return
             from analysis.trend_detection import run_trend_detection
 
             res = run_trend_detection(

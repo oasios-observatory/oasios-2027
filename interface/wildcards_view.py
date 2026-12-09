@@ -35,7 +35,29 @@ def render(ctx: ServiceContext) -> None:
         "and parameter validator. No narratives are generated and no perturbations are invented automatically."
     )
 
-    if st.button("Run Wild-Card Stress Test", key="wc_run_btn"):
+    from interface.safeguards import (
+        assert_writable_db,
+        is_demo_db,
+        require_acting_person,
+        require_confirmation,
+    )
+
+    wc_actor = st.text_input(
+        "Acting person's name (required)", value="", key="wc_actor"
+    )
+    wc_confirm = st.checkbox(
+        "Confirm: run and persist wild-card stress test", key="wc_confirm"
+    )
+    if st.button(
+        "Run Wild-Card Stress Test", key="wc_run_btn", disabled=is_demo_db(ctx.db_path)
+    ):
+        try:
+            assert_writable_db(ctx.db_path)
+            require_acting_person(wc_actor, "running wild-card stress test")
+            require_confirmation(wc_confirm, "running wild-card stress test")
+        except Exception as exc:
+            st.error(str(exc))
+            return
         from analysis.wildcard_stress import run_wildcard_stress_test
 
         res = run_wildcard_stress_test(ctx, persist=True)

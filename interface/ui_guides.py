@@ -76,7 +76,7 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "**Experiments Table**: One row per experiment showing "
             "`generation_method` (`speculative`, `evidence_based`, `genetic`), "
             "`status`, `random_seed`, `parameter_sets`, `scenarios_total`, "
-            "`scenarios_validated`, and `scenarios_rejected`.",
+            "well-formed and rejected scenario counts.",
             "**Ablations, Step 19 Confirmatory Runner & Model Check**: Tabs for "
             "`Model Smoke Test`, `Cold-Start Ablation`, and `Pinned Step 19`.",
         ],
@@ -666,6 +666,28 @@ PAGE_GUIDES: dict[str, dict[str, Any]] = {
             "network calls."
         ],
     },
+    "workbench": {
+        "purpose": "Inspect, audit, plan, and run retrospective vs. real-time time-series evaluations across indicator series.",
+        "how_to_read": "Compare series coverage, adequacy gates, and evaluation metrics while keeping retrospective backtests separate from real-time runs.",
+        "limits": "Retrospective evaluations do not guarantee out-of-sample future performance; requires sufficient historical observations per series.",
+        "workflow": "World Indicators -> Time-Series Workbench (Audit -> Recipe -> Plan -> Run -> Record) -> Analysis / Trends.",
+        "related_terms": ["Adequacy", "MDC", "Snapshot", "Well-formed"],
+        "controls": [
+            "**Series Audit & Adequacy Check**: Evaluates observation count, gaps, and minimum data criteria without writing to SQLite.",
+            "**Recipe & Plan Preview (Dry-Run)**: Validates evaluation parameters and horizon splits before execution.",
+            "**Run & Record Evaluation**: Executes the configured time-series evaluation and persists results (requires acting person's name and confirmation).",
+        ],
+        "elements": [
+            "**Series Inventory & Audit Table**: Displays series length, cadence, missingness, and adequacy status.",
+            "**Evaluation Plan & Results Panel**: Shows retrospective vs. real-time splits and summary diagnostics.",
+        ],
+        "filters": [
+            "**Series Selector & Horizon**: Chooses the indicator series, evaluation window, and split mode."
+        ],
+        "active_guidelines": [
+            "**Record Evaluation**: Persists evaluation results to SQLite (requires acting person's name and confirmation)."
+        ],
+    },
     "multi_asi": {
         "purpose": "Explore Multi-ASI strata coverage, dry-run stratified sampling, parent "
         "composition plans, and three-way method comparisons.",
@@ -747,7 +769,23 @@ def render_page_guide(page_key: str, *, expanded: bool = False) -> None:
             st.markdown("**Filters & Selectors**")
             for item in guide["filters"]:
                 st.markdown(f"- {item}")
-        if guide.get("active_guidelines"):
+        controls = guide.get("controls") or guide.get("active_guidelines")
+        if controls:
+            st.markdown("**Controls**")
+            for item in controls:
+                st.markdown(f"- {item}")
+        if (
+            guide.get("active_guidelines")
+            and guide.get("controls")
+            and guide["active_guidelines"] != guide["controls"]
+        ):
             st.markdown("**Active-Control Guidelines**")
             for item in guide["active_guidelines"]:
                 st.markdown(f"- {item}")
+
+
+for _gk, _gv in PAGE_GUIDES.items():
+    if not _gv.get("controls"):
+        _gv["controls"] = list(
+            _gv.get("active_guidelines") or ["Read-only inspection controls."]
+        )

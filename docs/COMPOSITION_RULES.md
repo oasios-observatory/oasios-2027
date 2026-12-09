@@ -1,3 +1,10 @@
+---
+document: Multi-ASI Composition Rules (Revised Draft for Human Approval)
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # Multi-ASI Composition Rules (Revised Draft for Human Approval)
 
 **Status:** Draft for human approval (v2). Composition is blocked until `config/composition.yaml` specifies an approved `world_level_rule`, an approved `parameter_classification`, `approved_config_hash` matching the file contents, `approval_status: approved`, and non-empty `approved_by` and `approved_at` fields.

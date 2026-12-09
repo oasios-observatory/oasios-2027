@@ -1,3 +1,10 @@
+---
+document: OASIOS Methodology
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # OASIOS Methodology
  
 **Open Artificial Superintelligence Ontologies and Scenarios Observatory**
@@ -151,17 +158,20 @@ Each period the corpus is frozen into a hashed, immutable snapshot (signals, reg
 ### 6.3 Indicators [built]
 Indicators are append-only series with a definition, unit, source and update frequency. A revised value is a new row. Freshness checks flag stale series.
  
-### 6.4 Statistical adequacy [in progress]
+### 6.4 Statistical adequacy [built]
 For each indicator the system records the number of observations, history depth, missing and revision rates, seasonality and noise, and estimates the **minimum detectable change (MDC)** by simulation against a reference method (Theil-Sen slope with a Mann-Kendall test). Each indicator is `adequate`, `marginal` or `insufficient`. Insufficient series are not used for trends, signposts or backtests, and results from marginal series are labeled. Backfilled history is flagged and never treated as "known at the time".
  
-### 6.5 Trend detection [planned]
+### 6.5 Trend detection [built]
 - Series are indicators and coverage-adjusted signal series (items per source per week divided by that source's volume). Raw signal counts are never trended.
 - Methods: change-point detection, slope tests and burst detection with an explicit baseline window.
 - Safeguards: a minimum series length, null models (shuffled or phase-randomized series), Benjamini-Hochberg correction across all series tested, and intervals on every result. Changes below the MDC are labeled "below detectable change".
 - Results are reported in two sections, "world signals" and "tool health".
  
-### 6.6 Review triggers and scheduled refresh [planned]
+### 6.6 Review triggers and scheduled refresh [built]
 A trend that survives correction, or a signpost that changes status, creates a proposal for human review. It never starts generation. Scenarios are refreshed on a fixed schedule from a named snapshot with fixed settings, so releases can be compared. If settings differ between releases, differences are not attributed to the world.
+
+### 6.7 Time-Series Workbench [built]
+An interactive workbench (`interface/workbench_view.py`, `docs/TIMESERIES_GUIDE.md`) supports immutable versioned `series_definitions`, pre-audit adequacy and structural-caution checks, SHA-256-hashed `analysis_plans`, and six statistical recipes (growth/doubling time, change points, growth-curve comparison, lagged association, forecast baselines, and seasonal decomposition). Runs without a saved plan are labeled `exploratory, unplanned`, and `retrospective` (`backfilled = 1`) observations are tracked separately from `real_time` (`backfilled = 0`) observations.
  
 ---
  
@@ -170,19 +180,19 @@ A trend that survives correction, or a signpost that changes status, creates a p
 ### 7.1 Archetypes [built]
 Scenarios are clustered (k-means on normalized parameters, with k chosen by silhouette and reported). Clusters are labeled by their dominant parameter values. Coverage of the possibility space and empty regions are reported for a stated grid, and the grid is part of the result.
  
-### 7.2 Consistency matrix [planned or in progress]
+### 7.2 Consistency matrix [built]
 A versioned, human-rated table of which parameter values can coexist (`consistent`, `conditional`, `inconsistent`), with a reason for each non-consistent pair and a named rater. Generation can sample only compatible combinations. Diversity before and after sampling is reported, so the cost of coherence is visible.
  
-### 7.3 Signposts and indicator alignment [planned]
+### 7.3 Signposts and indicator alignment [built]
 Observable indicators are defined for each archetype by a person, each tied to an active hypothesis. A signpost is `triggered` only if the interval around the indicator or trend lies beyond its threshold, `uncertain` if the interval spans it, and `insufficient_data` if the indicator is inadequate. Results are called **indicator alignment**: evidence status for each archetype separately. Values are not normalized across archetypes and are not probabilities. Signposts that fit every archetype are flagged as non-discriminating.
  
-### 7.4 Stress tests [planned]
+### 7.4 Stress tests [built]
 Documented perturbations (for example, a benchmark leap or a treaty collapse) are applied to parameter sets and the result is checked against the matrix. This produces a robustness profile per archetype. Perturbations are authored by people, not invented by a model.
  
-### 7.5 Multi-ASI configurations [planned]
+### 7.5 Multi-ASI configurations [built]
 Most generated scenarios describe one dominant or unified system. The project therefore measures this with a rule-based audit, adds an optional block of parameters (number of independent systems, capability distribution, alignment and interaction between systems, control structure) in a new schema version, and samples configurations by stratified quotas, with no fitness reward. An independent ASI system is defined as a system with its own goals controlled by a distinct actor. Scenarios may also be composed from parts of existing scenarios, with per-system and world-level parameters separated, a pre-approved rule for world-level values, a compatibility check and an explicit interaction setting. Composed scenarios share parents and are not independent samples. Comparing direct generation, composition and perturbation is exploratory, and quotas do not reflect likelihood.
  
-### 7.6 Simulation [planned]
+### 7.6 Simulation [built]
 Simple system-dynamics and agent-based models give scenarios numeric trajectories that indicators can test. Every model parameter has a source or an "assumption" note, and outputs are described as "model output under assumptions". Parameters are not fitted silently.
  
 ---
@@ -197,13 +207,13 @@ Simple system-dynamics and agent-based models give scenarios numeric trajectorie
 ### 8.2 Claims [built]
 A claim has an indicator, a numeric threshold with unit and direction, a resolution date, a resolution source, a stated prediction, an optional probability and a baseline method. Claims are derived from observable indicators or signposts, never from narrative text, and are fixed (hashed) before the outcome is known. Resolutions are append-only, and a correction is a new row.
  
-### 8.3 Calibration and scoring [in progress]
+### 8.3 Calibration and scoring [built]
 Brier and log scores for claims with probabilities, hit rates for the others, skill relative to baselines (base rate, naive extrapolation, last value, a 50% forecast, and external forecasts where licences allow). Calibration curves are drawn only when enough claims have resolved and are shown with intervals and counts. Claims made by different assessors are scored separately.
  
-### 8.4 Backtesting [planned]
+### 8.4 Backtesting [built]
 Stored snapshots are replayed as of past dates using only data known then (by retrieval time, excluding backfilled values), and results are compared with later observations over a stated horizon. The plan (dates, methods, horizon, metrics) is hashed before the run. A leakage guard fails the run if any later record is read.
  
-### 8.5 Expert elicitation [planned]
+### 8.5 Expert elicitation [built]
 Anonymous, structured rounds with probabilities or ranges. Aggregation reports the median, interquartile range and full spread. Language-model panelists are tagged by model family and are not treated as independent of each other.
  
 ---
@@ -225,9 +235,12 @@ Intervals computed inside a fixed model are narrower than the real uncertainty, 
  
 ## 10. Reproducibility
  
-Every experiment records: code revision, model digest, prompt hash, seeds, parameter configuration, influence-model version, consistency-matrix version, schema version, corpus snapshot and its hash, and validation results. Reports state the snapshot, commit and filters used, and fail if the working tree has uncommitted changes. The database is migrated through numbered, additive migrations. Data-changing scripts default to dry-run and make a backup. Provenance bundles (W3C PROV or RO-Crate) include metadata and attribution, and omit full text where licences do not allow it [planned].
+Every experiment records: code revision, model digest, prompt hash, seeds, parameter configuration, influence-model version, consistency-matrix version, schema version, corpus snapshot and its hash, and validation results. Reports state the snapshot, commit and filters used, and fail if the working tree has uncommitted changes. The database is migrated through numbered, additive migrations. Data-changing scripts default to dry-run and make a backup. Provenance bundles (W3C PROV or RO-Crate) include metadata and attribution, and omit full text where licences do not allow it [built].
  
 Language-model output may differ across hardware and threading even with a fixed seed and model digest, so replay tests compare parameters exactly and narratives approximately.
+
+### 10.1 Report findings engine, canonical counts, and metric registry [built]
+`analysis/canonical_counts.py` provides a single source of truth for scenario status counts (excluding `excluded = 1` rows), deduplicated registry counts, unique Consistency Matrix v2 pair counts, `schema_version == "2.0"` Multi-ASI strata counts, signal/corroboration counts, and silhouette-selected archetype clustering (`k`). `analysis/report_findings.py` runs deterministic, rule-based checks across repositories (without LLM calls) to surface data-quality findings and next actions. `config/metrics.yaml` registers 24 report metrics; their `definition` and `how_to_read` fields remain `"Definition pending"` (`TODO`) until authored by a human researcher.
  
 ---
  
@@ -257,6 +270,7 @@ Language-model output may differ across hardware and threading even with a fixed
 10. **Multiple comparisons.** Many series and categories invite chance findings. Correction and null models reduce this, and do not remove it.
 11. **Model-family correlation.** Language-model assessors and panelists share training and are not independent evidence.
 12. **Licence drift.** Source terms change, so reviews expire and are repeated.
+13. **Current audit gaps (2026-12-09).** On the current database, 29 of 32 reviewed sources lack a `terms_url`, 499 of 607 unique pairs in `config/consistency_matrix_v2.yaml` remain `unrated`, scheduled collection runs, claims, and signposts have zero persisted evaluations, and all 24 metric definitions in `config/metrics.yaml` remain pending human authorship.
  
 ---
  
@@ -282,6 +296,7 @@ Report: the OASIOS version and commit, the snapshot ID and hash, the model name 
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | December 2026 | First version, covering Levels 1 to 7 and the multi-ASI extension |
+| 1.1 (0.2.0) | 2026-12-09 | Synced status markers (`[built]`), added Time-Series Workbench, canonical counts, report findings engine, metric registry, and audit limitations |
  
 Update this file whenever a method, default, threshold or label changes, and note which results the change could affect.
  

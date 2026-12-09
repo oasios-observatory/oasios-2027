@@ -1,8 +1,8 @@
 ---
 document: user_guide
-version: 1.0
-last_reviewed: 2026-12-08
-applies_to: OASIOS 0.2.x
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
 ---
  
 # OASIOS User Guide
@@ -34,6 +34,7 @@ Start it with `python main.py dashboard` (see section 12). Pages are in the left
 | Page | What it is for |
 |---|---|
 | **Dashboard** | Overview counts, integrity audit, recent experiments. **Refresh Overview** reloads it. |
+| **Setup Checklist** | Guided 8-step readiness checklist with **Open** navigation buttons to each prerequisite page. |
 | **Experiments** | Create and run an experiment (speculative, evidence-based or genetic) and browse results. |
 | **Scenarios** | Browse generated scenarios, filter by method, model, horizon and takeoff speed, and read the narratives. |
 | **Signals** | Collect and browse signals, see classification, sources, coverage and alerts. |
@@ -44,6 +45,7 @@ Start it with `python main.py dashboard` (see section 12). Pages are in the left
 | **Hypotheses** | Causal hypotheses behind the influence model, signposts and claims. |
 | **Consistency Matrix** | The human-rated table of which parameter values can coexist. |
 | **Trends** | Trend detection on indicators and coverage-adjusted signal series. |
+| **Time-Series Workbench** | Immutable series definitions, adequacy audit, pre-registered analysis plans, and six statistical recipes (`docs/TIMESERIES_GUIDE.md`). |
 | **Signposts** | Indicators defined for each archetype, and indicator alignment. |
 | **Review & Releases** | Review triggers, corpus snapshots and release export. |
 | **Stress Test** | Wild-card perturbations and robustness profiles per archetype. |
@@ -52,6 +54,8 @@ Start it with `python main.py dashboard` (see section 12). Pages are in the left
 | **Knowledge Graph** | Entities mentioned in signals and scenarios. |
 | **Backtesting** | Replays of past snapshots against later data. |
 | **Simulation** | Simple numeric models of scenario trajectories. |
+| **Multi-ASI** | Multi-ASI strata coverage, Consistency Matrix v2 status, dry-run stratified/composition plans, and narrative audits. |
+| **Help & Docs** | Offline documentation viewer, section search, glossary, page guides, and version metadata. |
  
 The sidebar also has a **PDF Report Export** panel for generating reports.
  
@@ -387,3 +391,62 @@ python main.py report --section full
 ```
 Add `--help` to any command for its options.
  
+
+---
+
+## 16. Setup Checklist
+
+Open **Setup Checklist** in the sidebar to see live completion checks across eight readiness steps (health check, source reviews, signal collection, weekly collection coverage, indicator collection & adequacy, claims registration, corpus snapshot, and first experiment). Each item displays its current status and an **Open** button to jump to the corresponding page.
+
+---
+
+## 17. Multi-ASI
+
+Open **Multi-ASI** to work with schema `2.0` multi-system configurations (`docs/MULTI_ASI_PROTOCOL.md`, `docs/COMPOSITION.md`):
+
+- **Strata Quota Coverage & Quota Editor:** Inspect observed counts (`schema_version == "2.0"`) vs. `min_count` targets in `config/multi_asi_strata.yaml`. Use **Save Strata Quotas** (requires editor's name and confirmation; warns when `min_count < 30`).
+- **Consistency Matrix v2:** View deduplicated unique pair counts (`607` total) and export unrated `multi_asi` pairs via **Download Unrated Multi-ASI Pairs (CSV)**.
+- **Stratified & Composition Dry-Run Planners:** Use **Preview Stratified Plan (Dry-Run)** and **Preview Composition Plan (Dry-Run)** without writing to the database.
+- **Narrative Audits:** Run **Run Qualitative Narrative Audit** and **Run Multi-ASI Narrative Audit** to check for qualitative-word vs. numeric-parameter mismatches and entity-count consistency.
+
+---
+
+## 18. Time-Series Workbench
+
+Open **Time-Series Workbench** for pre-registered time-series analysis (`docs/TIMESERIES_GUIDE.md`). The workflow follows seven steps:
+
+1. Formulate a **question**.
+2. Select or create an immutable **series definition** (`retrospective` vs. `real_time`).
+3. **Audit** observation count, gaps, adequacy, MDC, and structural caution flags.
+4. Select a **recipe** (Growth & Doubling Time, Change Points, Growth-Curve Comparison, Lagged Association, Forecast Baselines, or Decomposition).
+5. Save a SHA-256-hashed **analysis plan** (runs without a plan are labeled `exploratory, unplanned`).
+6. **Run** the recipe and inspect null/baseline comparisons.
+7. **Record** the run with acting person's name and confirmation, or use **Practice Mode** on synthetic data.
+
+---
+
+## 19. Report Types and Findings
+
+Generate PDF reports from the sidebar (**Generate PDF Report**) or CLI (`python main.py report`):
+
+- `--type monitoring`: Operational monitoring report (dashboard, signals, indicators, trends, signposts, releases, workbench).
+- `--type study`: Research study report (experiments, scenarios, evolution, analysis, claims, hypotheses, stress test, multi-ASI exploration).
+- `--type full`: Complete observatory report across all sections.
+- `--section`: Single-section or detail export (`full`, `dashboard`, `experiments`, `scenarios`, `signals`, `evolution`, `analysis`, `scenarios_detail`, `signals_detail`).
+
+Every report begins with an **Executive Summary & Data-Quality Findings** section generated by the deterministic rule-based findings engine (`analysis/report_findings.py`, never an LLM). The same rule-based **Next Actions** panel appears on the **Dashboard** page.
+
+---
+
+## 20. Help & Docs
+
+Open **Help & Docs** to browse all local `docs/*.md` files offline with section search (**Search documentation**). Tabs include:
+
+- **Getting started** (`docs/USER_GUIDE.md`, `docs/installation.md`)
+- **How-to guides** (`docs/USER_GUIDE.md`, `docs/experiments.md`, `docs/MULTI_ASI_PROTOCOL.md`)
+- **Research workflows** (links to `docs/TIMESERIES_GUIDE.md` and `docs/USER_GUIDE.md` workflow sections)
+- **Glossary** (`docs/GLOSSARY.md`)
+- **Methodology** (`docs/methodology.md`)
+- **All docs** (selector to read any file in `docs/`)
+- **Page guides** (all 23 page guides with Purpose, How to Read, Limits, Workflow, Related Terms, and Controls)
+- **About** (App version, Docs version, Schema version, DB path, and per-document `version` / `last_reviewed` staleness checks)

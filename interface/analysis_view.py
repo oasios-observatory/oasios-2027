@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from typing import Any, Optional
 
-from analysis.archetype_analysis import analyze_archetypes
 from analysis.evidence_sensitivity import run_evidence_sensitivity_study
 from interface import ServiceContext
 from interface.banners import render_active_banners
@@ -62,10 +61,9 @@ def load_analysis_overview(
         seeds=seeds,
         cold_only=cold_only,
     )
-    archetypes = analyze_archetypes(
-        ctx.scenarios.get_all(),
-        ctx.parameters.get_all(),
-    )
+    from analysis.canonical_counts import get_canonical_archetype_summary
+
+    archetypes = get_canonical_archetype_summary(ctx)
     sensitivity = run_evidence_sensitivity_study(ctx.signals.get_all())
     return {
         "full_report": report,

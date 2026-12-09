@@ -627,9 +627,22 @@ def build_multi_asi_rejection_chart(
                 )
 
     rows = [
-        {"group_type": "method", "group": r["generation_method"], **r}
+        {
+            "group_type": "method",
+            "group": r["generation_method"],
+            "label": f"Method: {r['generation_method']}",
+            **r,
+        }
         for r in by_method
-    ] + [{"group_type": "cell", "group": r["cell"], **r} for r in by_cell]
+    ] + [
+        {
+            "group_type": "cell",
+            "group": r["cell"],
+            "label": f"Cell: {r['cell']}",
+            **r,
+        }
+        for r in by_cell
+    ]
     total_n = sum(int(r.get("total_count") or 0) for r in by_method)
     if total_n == 0:
         return _insufficient(
@@ -675,6 +688,10 @@ def build_multi_asi_rejection_chart(
         badge="tool diagnostics",
         data_rows=rows,
         figure=fig,
+        spec={
+            "x_key": "label",
+            "y_keys": ["rejection_rate", "total_count", "rejected_count"],
+        },
     )
 
 
@@ -915,7 +932,11 @@ def build_indicator_series_chart(
     )
     title = f"{ind_name} (adequacy: {adeq_status})"
 
-    series = list(data.get("series") or [])
+    series = [
+        r
+        for r in (data.get("series") or [])
+        if isinstance(r, dict) and r.get("period") and r.get("classification")
+    ]
     if len(series) < min_n:
         return _insufficient(
             title=title,
@@ -1033,7 +1054,14 @@ def build_signal_coverage_adjusted_chart(
             fig.add_trace(
                 go.Scatter(
                     x=[r.get("period") for r in sub],
-                    y=[r.get("coverage_adjusted_count") for r in sub],
+                    y=[
+                        (
+                            r.get("share")
+                            if "share" in r
+                            else r.get("coverage_adjusted_count")
+                        )
+                        for r in sub
+                    ],
                     mode="lines+markers",
                     name=cat,
                     line={"color": OKABE_ITO_PALETTE[idx % len(OKABE_ITO_PALETTE)]},
@@ -1045,14 +1073,10 @@ def build_signal_coverage_adjusted_chart(
             xaxis_title="Period",
             yaxis_title="Coverage-Adjusted Count",
         )
-    x_k = (
-        "series_id"
-        if series and "series_id" in series[0]
-        else ("period" if series and "period" in series[0] else "classification")
-    )
+    x_k = "period"
     y_ks = [
         k
-        for k in ("coverage_adjusted_count", "n", "statistic")
+        for k in ("share", "coverage_adjusted_count", "n", "statistic")
         if series and k in series[0]
     ]
     return _make_result(

@@ -645,7 +645,7 @@ def render(ctx: ServiceContext) -> None:
     with c3:
         status_filter = st.selectbox(
             "Check status",
-            ["all", "validated", "rejected", "pending", "draft", "archived"],
+            ["all", "well-formed", "rejected", "pending", "draft", "archived"],
             format_func=lambda s: "all" if s == "all" else _display_status(s),
             key="sc_status_filter",
         )
@@ -773,7 +773,9 @@ def render(ctx: ServiceContext) -> None:
         ctx,
         experiment_id=exp_filter,
         method_filter=method_filter,
-        status_filter=status_filter,
+        status_filter=(
+            "validated" if status_filter == "well-formed" else status_filter
+        ),
         search_text=search_text,
         takeoff_filter=takeoff_filter,
         min_horizon=min_horizon if min_horizon > 0 else None,

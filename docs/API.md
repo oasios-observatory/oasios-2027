@@ -1,3 +1,10 @@
+---
+document: OASIOS Local REST API
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # OASIOS Local REST API
 
 The OASIOS API provides local, token-authenticated, read-only access to scenarios, signals, indicators, causal hypotheses, claims, signposts, and snapshots, plus a human-only review workflow and CSV/PDF exports.

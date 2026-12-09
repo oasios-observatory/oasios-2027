@@ -1,3 +1,10 @@
+---
+document: Connector Terms-of-Service Review Checklist
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # Connector Terms-of-Service Review Checklist
 
 **Status:** All four sources below remain `CONDITIONAL` and **`reviewed=false`** (`review_date=null`, `reviewer=null`) in `config/source_registry.json`, `config/sources.yaml`, and `source_registry` until a human reviewer completes and signs off on each checklist item.

@@ -50,9 +50,35 @@ def render(ctx: ServiceContext) -> None:
     with st.expander("Create Panel", expanded=not bool(panels)):
         p_name = st.text_input("Panel name", key="elicit_panel_name")
         p_desc = st.text_input("Description", key="elicit_panel_desc")
-        if st.button("Create Panel", key="elicit_create_panel_btn") and p_name.strip():
-            repo.create_panel(name=p_name.strip(), description=p_desc.strip())
-            st.rerun()
+        from interface.safeguards import (
+            assert_writable_db,
+            is_demo_db,
+            require_acting_person,
+            require_confirmation,
+        )
+
+        el_p_actor = st.text_input(
+            "Acting person's name (required)", value="", key="elicit_p_actor"
+        )
+        el_p_confirm = st.checkbox(
+            "Confirm: create elicitation panel", key="elicit_p_confirm"
+        )
+        if (
+            st.button(
+                "Create Panel",
+                key="elicit_create_panel_btn",
+                disabled=is_demo_db(ctx.db_path),
+            )
+            and p_name.strip()
+        ):
+            try:
+                assert_writable_db(ctx.db_path)
+                require_acting_person(el_p_actor, "creating an elicitation panel")
+                require_confirmation(el_p_confirm, "creating an elicitation panel")
+                repo.create_panel(name=p_name.strip(), description=p_desc.strip())
+                st.rerun()
+            except Exception as exc:
+                st.error(str(exc))
 
     if not panels:
         return
@@ -86,30 +112,78 @@ def render(ctx: ServiceContext) -> None:
                 "Pseudonymous ID (e.g., Expert-A)", key="elicit_m_pseudo"
             )
             m_type = st.selectbox("Member type", ["human", "llm"], key="elicit_m_type")
-            if st.button("Add Member", key="elicit_add_m_btn") and m_pseudo.strip():
-                repo.add_member(
-                    panel_id=panel_id,
-                    pseudonymous_id=m_pseudo.strip(),
-                    member_type=m_type,
+            m_actor = st.text_input(
+                "Acting person's name (required)", value="", key="elicit_m_actor"
+            )
+            m_confirm = st.checkbox("Confirm: add member", key="elicit_m_confirm")
+            if (
+                st.button(
+                    "Add Member",
+                    key="elicit_add_m_btn",
+                    disabled=is_demo_db(ctx.db_path),
                 )
-                st.success(f"Added member {m_pseudo.strip()}.")
-                st.rerun()
+                and m_pseudo.strip()
+            ):
+                try:
+                    assert_writable_db(ctx.db_path)
+                    require_acting_person(m_actor, "adding a panel member")
+                    require_confirmation(m_confirm, "adding a panel member")
+                    repo.add_member(
+                        panel_id=panel_id,
+                        pseudonymous_id=m_pseudo.strip(),
+                        member_type=m_type,
+                    )
+                    st.success(f"Added member {m_pseudo.strip()}.")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(str(exc))
         with t_q:
             q_text = st.text_input(
                 "Question text (binary/probability)", key="elicit_q_text"
             )
-            if st.button("Add Question", key="elicit_add_q_btn") and q_text.strip():
-                repo.add_question(panel_id=panel_id, question_text=q_text.strip())
-                st.success("Added question.")
-                st.rerun()
+            q_actor = st.text_input(
+                "Acting person's name (required)", value="", key="elicit_q_actor"
+            )
+            q_confirm = st.checkbox("Confirm: add question", key="elicit_q_confirm")
+            if (
+                st.button(
+                    "Add Question",
+                    key="elicit_add_q_btn",
+                    disabled=is_demo_db(ctx.db_path),
+                )
+                and q_text.strip()
+            ):
+                try:
+                    assert_writable_db(ctx.db_path)
+                    require_acting_person(q_actor, "adding a question")
+                    require_confirmation(q_confirm, "adding a question")
+                    repo.add_question(panel_id=panel_id, question_text=q_text.strip())
+                    st.success("Added question.")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(str(exc))
         with t_r:
             next_num = (
                 max((int(r.get("round_number") or 0) for r in rounds), default=0) + 1
             )
-            if st.button(f"Open Round {next_num}", key="elicit_open_r_btn"):
-                repo.create_round(panel_id=panel_id, round_number=next_num)
-                st.success(f"Opened Round {next_num}.")
-                st.rerun()
+            r_actor = st.text_input(
+                "Acting person's name (required)", value="", key="elicit_r_actor"
+            )
+            r_confirm = st.checkbox("Confirm: open round", key="elicit_r_confirm")
+            if st.button(
+                f"Open Round {next_num}",
+                key="elicit_open_r_btn",
+                disabled=is_demo_db(ctx.db_path),
+            ):
+                try:
+                    assert_writable_db(ctx.db_path)
+                    require_acting_person(r_actor, "opening an elicitation round")
+                    require_confirmation(r_confirm, "opening an elicitation round")
+                    repo.create_round(panel_id=panel_id, round_number=next_num)
+                    st.success(f"Opened Round {next_num}.")
+                    st.rerun()
+                except Exception as exc:
+                    st.error(str(exc))
 
     st.subheader("Submit Response (Append-Only)")
     st.caption(
@@ -134,7 +208,22 @@ def render(ctx: ServiceContext) -> None:
             step=0.05,
         )
         rationale = st.text_area("Rationale", key="elicit_rationale")
-        if st.button("Submit Response", key="elicit_submit_btn"):
+        sub_actor = st.text_input(
+            "Acting person's name (required)", value="", key="elicit_sub_actor"
+        )
+        sub_confirm = st.checkbox(
+            "Confirm: submit append-only response", key="elicit_sub_confirm"
+        )
+        if st.button(
+            "Submit Response", key="elicit_submit_btn", disabled=is_demo_db(ctx.db_path)
+        ):
+            try:
+                assert_writable_db(ctx.db_path)
+                require_acting_person(sub_actor, "submitting an elicitation response")
+                require_confirmation(sub_confirm, "submitting an elicitation response")
+            except Exception as exc:
+                st.error(str(exc))
+                return
             repo.submit_response(
                 round_id=str(r_map[sel_r]["id"]),
                 question_id=str(q_map[sel_q]["id"]),

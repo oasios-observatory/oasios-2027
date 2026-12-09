@@ -291,7 +291,31 @@ def render(ctx: ServiceContext) -> None:
             "**Extract & Save Mentions:** Creates a `.bak-<timestamp>` backup, seeds entities, "
             "and persists rule-based mentions so they appear in the graph and tables."
         )
-        if st.button("Extract & Save Mentions", key="kg_apply_btn"):
+        from interface.safeguards import (
+            assert_writable_db,
+            is_demo_db,
+            require_acting_person,
+            require_confirmation,
+        )
+
+        kg_actor = st.text_input(
+            "Acting person's name (required)", value="", key="kg_ext_actor"
+        )
+        kg_confirm = st.checkbox(
+            "Confirm: extract and save mentions", key="kg_ext_confirm"
+        )
+        if st.button(
+            "Extract & Save Mentions",
+            key="kg_apply_btn",
+            disabled=is_demo_db(ctx.db_path),
+        ):
+            try:
+                assert_writable_db(ctx.db_path)
+                require_acting_person(kg_actor, "extracting and saving mentions")
+                require_confirmation(kg_confirm, "extracting and saving mentions")
+            except Exception as exc:
+                st.error(str(exc))
+                return
             import shutil
             from datetime import datetime, timezone
 
@@ -397,9 +421,21 @@ def render(ctx: ServiceContext) -> None:
         sel_m = st.selectbox(
             "Select pending mention", list(mention_opts.keys()), key="kg_pend_sel"
         )
+        kg_rev_confirm = st.checkbox(
+            "Confirm: review pending mention", key="kg_rev_confirm"
+        )
         c_app, c_rej = st.columns(2)
         with c_app:
-            if st.button("Approve Mention", key="kg_app_btn"):
+            if st.button(
+                "Approve Mention", key="kg_app_btn", disabled=is_demo_db(ctx.db_path)
+            ):
+                try:
+                    assert_writable_db(ctx.db_path)
+                    require_acting_person(reviewer, "approving a mention")
+                    require_confirmation(kg_rev_confirm, "approving a mention")
+                except Exception as exc:
+                    st.error(str(exc))
+                    return
                 if not reviewer.strip():
                     st.warning("Enter a Reviewer name before approving a mention.")
                 else:
@@ -413,7 +449,16 @@ def render(ctx: ServiceContext) -> None:
                     except Exception as exc:
                         st.error(str(exc))
         with c_rej:
-            if st.button("Reject Mention", key="kg_rej_btn"):
+            if st.button(
+                "Reject Mention", key="kg_rej_btn", disabled=is_demo_db(ctx.db_path)
+            ):
+                try:
+                    assert_writable_db(ctx.db_path)
+                    require_acting_person(reviewer, "rejecting a mention")
+                    require_confirmation(kg_rev_confirm, "rejecting a mention")
+                except Exception as exc:
+                    st.error(str(exc))
+                    return
                 if not reviewer.strip():
                     st.warning("Enter a Reviewer name before rejecting a mention.")
                 else:

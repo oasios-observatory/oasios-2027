@@ -1,3 +1,10 @@
+---
+document: Scheduled Signal Collection (`docs/scheduling.md`)
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # Scheduled Signal Collection (`docs/scheduling.md`)
 
 OASIOS supports unattended weekly collection strictly limited to **human-reviewed `OPEN` sources** in `config/source_registry.json`.

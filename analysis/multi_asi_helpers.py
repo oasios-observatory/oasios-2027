@@ -156,6 +156,9 @@ def compute_strata_table(
     for sc in scenarios:
         if not isinstance(sc, dict) or sc.get("excluded"):
             continue
+        sv = str(sc.get("schema_version") or "").strip()
+        if not sv.startswith("2."):
+            continue
         m = extract_multi_asi_block(sc, pset_by_id)
         if m is not None:
             multi_blocks.append(m)
@@ -234,7 +237,13 @@ def summarize_matrix_v2(
 
     counts = {"consistent": 0, "conditional": 0, "inconsistent": 0, "unrated": 0}
     unrated_multi: list[dict[str, str]] = []
+    seen_keys: dict[tuple[str, str, str, str], Any] = {}
     for pair in matrix.pairs:
+        a = (str(pair.param_a or ""), str(pair.value_a or ""))
+        b = (str(pair.param_b or ""), str(pair.value_b or ""))
+        key = (a[0], a[1], b[0], b[1]) if a <= b else (b[0], b[1], a[0], a[1])
+        seen_keys[key] = pair
+    for pair in seen_keys.values():
         r = str(pair.rating or "unrated").strip().lower()
         if r in counts:
             counts[r] += 1
@@ -255,7 +264,7 @@ def summarize_matrix_v2(
                     "rated_by": "",
                 }
             )
-    counts["total"] = len(matrix.pairs)
+    counts["total"] = len(seen_keys)
 
     if counts["unrated"] == 0:
         status_label = f"Ready (v{matrix.version})"

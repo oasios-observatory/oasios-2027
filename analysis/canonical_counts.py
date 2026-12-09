@@ -16,6 +16,30 @@ from parameter_engine.evidence_generator import (
 from signal_intelligence.connectors.credibility import ASI_TAXONOMY_CATEGORIES
 from signal_intelligence.connectors.source_registry import SourceRegistry
 
+# Single canonical alias table mapping legacy taxonomy labels to the 15-category ASI taxonomy.
+LEGACY_TAXONOMY_ALIASES: dict[str, str] = {
+    "alignment_safety": "alignment_and_safety",
+    "compute_hardware": "compute_and_hardware",
+    "ai_capability": "capability_scaling",
+    "governance_policy": "governance_and_policy",
+    "geopolitics_security": "geopolitics_and_security",
+    "economic_labor": "economic_and_labor",
+    "general_weak_signal": "unclassified",
+}
+
+
+def resolve_taxonomy_category(category: Optional[str]) -> str:
+    """Map any raw or legacy taxonomy category label to its canonical 15-category label or 'unclassified'."""
+    raw = str(category or "").strip().lower()
+    if not raw:
+        return "unclassified"
+    if raw in LEGACY_TAXONOMY_ALIASES:
+        return LEGACY_TAXONOMY_ALIASES[raw]
+    if raw in ASI_TAXONOMY_CATEGORIES or raw == "unclassified":
+        return raw
+    return "unclassified"
+
+
 # Single canonical mapping from every 15-category ASI taxonomy label + 'unclassified'
 # to its influence-model entry in _CLASSIFICATION_DELTAS or explicit 'none'.
 TAXONOMY_INFLUENCE_MAP: dict[str, dict[str, str]] = {
@@ -72,7 +96,9 @@ def get_canonical_scenario_counts(ctx: Any) -> dict[str, int]:
     rejected = 0
     draft = 0
     other = 0
-    for sc in scenarios:
+    non_excluded = [sc for sc in scenarios if not sc.get("excluded")]
+    total = len(non_excluded)
+    for sc in non_excluded:
         st = (
             str(sc.get("status") or sc.get("validation_status") or "draft")
             .strip()
@@ -240,3 +266,49 @@ def deduplicate_replicate_scenarios(
         ),
         "replicate_ids": [str(s.get("id") or "") for s in replicate_scenarios],
     }
+
+
+def get_canonical_signal_counts(
+    ctx: Any,
+    *,
+    reviewed_only: bool = True,
+) -> dict[str, Any]:
+    """Single canonical function for signal and corroboration counts across UI and reports."""
+    from signal_intelligence.connectors.credibility import count_corroboration_by_group
+
+    scoped = ctx.signals.get_all(reviewed_only=reviewed_only)
+    all_sigs = ctx.signals.get_all(reviewed_only=False)
+    reviewed_n = sum(
+        1
+        for s in all_sigs
+        if str(s.get("review_status_at_collection") or "reviewed").strip().lower()
+        != "unreviewed"
+    )
+    unreviewed_n = max(0, len(all_sigs) - reviewed_n)
+    corrob_groups = count_corroboration_by_group(scoped)
+    corroborated_n = sum(1 for v in corrob_groups.values() if v.get("corroborated"))
+    by_cat: Counter[str] = Counter(
+        resolve_taxonomy_category(s.get("classification")) for s in scoped
+    )
+    return {
+        "total": len(scoped),
+        "all_corpus_total": len(all_sigs),
+        "reviewed": reviewed_n,
+        "unreviewed": unreviewed_n,
+        "corroborated_groups": corroborated_n,
+        "corroboration_groups_total": len(corrob_groups),
+        "unclassified": int(by_cat.get("unclassified", 0)),
+        "by_category": {
+            cat: int(by_cat.get(cat, 0))
+            for cat in (*ASI_TAXONOMY_CATEGORIES, "unclassified")
+        },
+    }
+
+
+def get_canonical_archetype_summary(ctx: Any) -> dict[str, Any]:
+    """Single canonical function for archetype clustering summary across UI and reports."""
+    from analysis.archetype_analysis import analyze_archetypes
+
+    scenarios = [s for s in ctx.scenarios.get_all() if not s.get("excluded")]
+    psets = ctx.parameters.get_all()
+    return analyze_archetypes(scenarios, psets)

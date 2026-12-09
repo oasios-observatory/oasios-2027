@@ -8,6 +8,32 @@ OASIOS explores alternative ASI futures through speculative generation, evidence
 
 The platform is designed to investigate the possibility space of ASI development rather than predict future events.
 
+**Exploration, not forecasting:** OASIOS is an exploratory research instrument for mapping ASI possibility spaces, tracking evidence provenance, and evaluating short-horizon empirical indicators. It does not predict when or whether ASI will arrive, and scenario counts are never probabilities.
+
+## Quick Start (Install & Run)
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e .
+python main.py health --check-ollama
+python main.py dashboard
+```
+
+For full setup details (Ollama, `Gemma3:4b`, and CLI options), see [`docs/installation.md`](docs/installation.md) and [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
+
+## Current Features & Status (v0.2.0)
+
+| Component | Status | Notes |
+| --- | --- | --- |
+| Speculative, Evidence-Based & Genetic Generation | **Built** | Local Ollama (`Gemma3:4b`), 3-layer validation, provenance tracking |
+| Signal Intelligence & Source Governance | **Built** | 15-category taxonomy, corroboration clustering, 32-source registry (`29` need `terms_url`) |
+| 23-Page Streamlit UI & 28 CLI Commands | **Built** | Setup Checklist, Multi-ASI, Time-Series Workbench, Help & Docs, safeguards |
+| Monitoring, Snapshots, Indicators, Trends & Signposts | **Built** | Statistical adequacy/MDC, coverage-adjusted trends, alignment counts |
+| Claims, Backtesting, Elicitation, Simulation, Stress Test | **Built** | Pre-registered plans, Brier scoring, dry-run/persisted runs |
+| PDF Reports & Rule-Based Findings Engine | **Built** | `monitoring`, `study`, and `full` types; `24` metrics in `config/metrics.yaml` pending human definitions |
+| Consistency Matrix v2 & Multi-ASI Composition | **In progress** | Schema `2.0` + `compose` CLI built; `499 / 607` unique matrix pairs remain `unrated` |
+| Scheduled Live Collection & Claim Scoring on Local DB | **Planned / Pending data** | `0` scheduled collection runs, `0` claims, and `0` evaluated signposts on `data/oasios.db` |
+
 ---
 
 # 1\. Project Overview
@@ -1000,65 +1026,51 @@ Implementation, testing, integration, and external verification are treated as d
 
 # 15\. Project Documentation
 
-OASIOS maintains three primary project documents with distinct responsibilities.
+All project documentation lives in `docs/`:
 
-| Document | Purpose |
-| --- | --- |
-| `OASIOS_PROJECT_CONTEXT.md` | Research objectives, methodology, and conceptual architecture |
-| `OASIOS_PROJECT_STRUCTURE.md` | Directory organization, subsystem responsibilities, and architectural boundaries |
-| `OASIOS_IMPLEMENTATION_STATUS.md` | Verified implementation progress and testing results |
-
-Additional technical documentation is maintained in `docs/`:
-
-| Document | Purpose |
-| --- | --- |
-| `architecture.md` | Component interactions and architectural decisions |
-| `data_model.md` | Database schema and entity relationships |
-| `development.md` | Development workflow and conventions |
-| `experiments.md` | Experiment design and execution |
-| `installation.md` | Installation and environment setup |
-| `methodology.md` | Research methodology |
-| `testing.md` | Testing strategy and conventions |
-
-These documents should reference one another rather than duplicate detailed information.
-
-The actual filesystem determines file existence. The implementation status document is the authority for verified implementation and testing progress.
+- [`docs/API.md`](docs/API.md)
+- [`docs/AUDIT_REPORT.md`](docs/AUDIT_REPORT.md)
+- [`docs/CALIBRATION_METHOD.md`](docs/CALIBRATION_METHOD.md)
+- [`docs/CLAIMS_PROTOCOL.md`](docs/CLAIMS_PROTOCOL.md)
+- [`docs/COMPOSITION.md`](docs/COMPOSITION.md)
+- [`docs/COMPOSITION_RULES.md`](docs/COMPOSITION_RULES.md)
+- [`docs/CONNECTOR_TERMS_CHECKLIST.md`](docs/CONNECTOR_TERMS_CHECKLIST.md)
+- [`docs/ELICITATION_PROTOCOL.md`](docs/ELICITATION_PROTOCOL.md)
+- [`docs/GLOSSARY.md`](docs/GLOSSARY.md)
+- [`docs/HYPOTHESES.md`](docs/HYPOTHESES.md)
+- [`docs/INDICATORS.md`](docs/INDICATORS.md)
+- [`docs/MULTI_ASI_PROTOCOL.md`](docs/MULTI_ASI_PROTOCOL.md)
+- [`docs/OASIOS_CODING_GUIDELINES.md`](docs/OASIOS_CODING_GUIDELINES.md)
+- [`docs/OASIOS_IMPLEMENTATION_STATUS.md`](docs/OASIOS_IMPLEMENTATION_STATUS.md)
+- [`docs/OASIOS_PROJECT_CONTEXT.md`](docs/OASIOS_PROJECT_CONTEXT.md)
+- [`docs/OASIOS_PROJECT_STRUCTURE.md`](docs/OASIOS_PROJECT_STRUCTURE.md)
+- [`docs/REPRODUCING.md`](docs/REPRODUCING.md)
+- [`docs/SIMULATION_ASSUMPTIONS.md`](docs/SIMULATION_ASSUMPTIONS.md)
+- [`docs/STEP19_PROTOCOL.md`](docs/STEP19_PROTOCOL.md)
+- [`docs/TIMESERIES_GUIDE.md`](docs/TIMESERIES_GUIDE.md)
+- [`docs/TRENDS_METHOD.md`](docs/TRENDS_METHOD.md)
+- [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md)
+- [`docs/experiments.md`](docs/experiments.md)
+- [`docs/installation.md`](docs/installation.md)
+- [`docs/methodology.md`](docs/methodology.md)
+- [`docs/scheduling.md`](docs/scheduling.md)
 
 ---
 
 # 16\. Project Status
 
-**Project Version:** 0.1.0\
-**Project Type:** Experimental Research Platform\
-**Development Stage:** Active Development
+**Project Version:** `0.2.0`  
+**Project Type:** Experimental Research Platform (Exploration, Not Forecasting)  
+**Database Migrations:** `25` (`database/migrations/001`–`025`) | **UI Pages:** `23` | **CLI Commands:** `28`
 
-OASIOS has progressed beyond its initial infrastructure and speculative generation milestones.
-
-The current implementation includes:
-
-- Core infrastructure and centralized configuration.
-- SQLite database and five repositories.
-- Experiment lifecycle and execution orchestration.
-- Speculative parameter generation.
-- Evidence-based parameter generation.
-- Initial genetic parameter-generation components.
-- Scenario generation and assembly.
-- Scenario validation and correction.
-- Signal Intelligence and external connectors.
-- Evidence provenance propagation.
-- Evolutionary persistence.
-- Automated unit and integration testing.
-
-The principal remaining development priorities are genetic algorithm integration, expanded provenance verification, empirical evaluation of scenario quality and evidence sensitivity, comparative analysis, and the user interface.
-
-Features described as planned or awaiting integration verification should not be interpreted as fully operational functionality.
+See [`docs/OASIOS_IMPLEMENTATION_STATUS.md`](docs/OASIOS_IMPLEMENTATION_STATUS.md) and [`docs/AUDIT_REPORT.md`](docs/AUDIT_REPORT.md) for current inventory, known gaps, and verification status.
 
 ---
 
 # 17\. License
 
-**License:** MIT
+**License note:** No `LICENSE` file currently exists in the repository root. Contact the repository author before redistributing or reusing code outside local research.
 
 ---
 
-**OASIOS — Exploring the possibility space of Artificial Superintelligence.**
+**OASIOS — Exploring the possibility space of Artificial Superintelligence (exploration, not forecasting).**

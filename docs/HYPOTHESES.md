@@ -1,3 +1,10 @@
+---
+document: OASIOS Causal Hypothesis Registry
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # OASIOS Causal Hypothesis Registry
 
 The OASIOS causal hypothesis registry makes every assumed relationship in the system—influence-model deltas, categorical overrides, signposts, claims, and simulation parameters—explicit, versioned, and attributable to a named human author.
@@ -26,3 +33,12 @@ Even when an association test returns `consistent`:
 - **Model Dependence:** All intervals and p-values are conditional on the chosen lag range and permutation null model.
 
 Therefore, every test result is explicitly labeled **`association, not causation`** and informs hypothesis review rather than proving causal structure.
+
+## 4. CLI and UI Entry Points
+
+- **CLI (`python main.py hypotheses`):** List, propose, activate (with `--author`, `--mechanism`, `--rationale`), retire, or run lagged association tests (`python main.py hypotheses test <hypothesis_id>`).
+- **UI:** Open the **Hypotheses** page to browse versioned hypotheses, propose new entries, activate or retire entries (with acting person's name and confirmation), and run association tests.
+- **Safety Gate:** Importing influence-model deltas (`tools/import_influence_hypotheses.py`) always creates `proposed` rows that require explicit human review before activation.
+
+- **Persistence Tables:** `causal_hypotheses` (append-only versioned hypotheses) and `hypothesis_tests` (lagged association test results with permutation p-values and FDR-adjusted q-values).
+- **Review & Provenance:** Every activation or retirement records the acting person's name, timestamp, mechanism, and rationale.

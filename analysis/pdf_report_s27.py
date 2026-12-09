@@ -270,7 +270,7 @@ def add_session26_figure_block(
     head_p = tag_toc_flowable(
         Paragraph(cap_text, styles["SubHeading"]),
         "figure",
-        cap_text,
+        f"{fnum}. {title}",
     )
     meta_p = Paragraph(
         f"n={n_val} | scope={scope} | label={label}",
@@ -343,7 +343,7 @@ def add_numbered_table_block(
     head_p = tag_toc_flowable(
         Paragraph(cap_text, styles["SubHeading"]),
         "table",
-        cap_text,
+        f"{tnum}. {caption}",
     )
     meta_p = Paragraph(f"n={n_val} | scope={scope} | label={label}", styles["Caption"])
     tbl = _styled_table_local(rows, col_widths=col_widths)

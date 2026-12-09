@@ -197,7 +197,9 @@ def load_signals_overview(
         ):
             continue
 
-        cls_name = str(sig.get("classification") or "unclassified")
+        from analysis.canonical_counts import resolve_taxonomy_category
+
+        cls_name = resolve_taxonomy_category(sig.get("classification"))
         src_name = str(sig.get("source_name") or "unknown")
         class_counts[cls_name] += 1
         source_counts[src_name] += 1
@@ -235,8 +237,12 @@ def load_signals_overview(
 
     weak_analytics = analyze_weak_signals(filtered_raw)
 
+    from analysis.canonical_counts import get_canonical_signal_counts
+
+    canon_sig = get_canonical_signal_counts(ctx, reviewed_only=reviewed_only)
     return {
-        "total_count": len(all_signals),
+        "total_count": canon_sig["total"],
+        "corroborated_groups": canon_sig["corroborated_groups"],
         "filtered_count": len(filtered),
         "available_classifications": classifications,
         "available_sources": sources,
@@ -763,7 +769,31 @@ def render(ctx: ServiceContext) -> None:
                     new_feed_focus = st.text_input(
                         "Focus tags (comma-separated)", key="new_feed_focus"
                     )
-                if st.button("Add Feed to Presets", key="add_feed_btn"):
+                from interface.safeguards import (
+                    assert_writable_db,
+                    is_demo_db,
+                    require_acting_person,
+                    require_confirmation,
+                )
+
+                feed_actor = st.text_input(
+                    "Acting person's name (required)", value="", key="add_feed_actor"
+                )
+                feed_confirm = st.checkbox(
+                    "Confirm: add feed to config/feeds.json", key="add_feed_confirm"
+                )
+                if st.button(
+                    "Add Feed to Presets",
+                    key="add_feed_btn",
+                    disabled=is_demo_db(ctx.db_path),
+                ):
+                    try:
+                        assert_writable_db(ctx.db_path)
+                        require_acting_person(feed_actor, "adding a feed preset")
+                        require_confirmation(feed_confirm, "adding a feed preset")
+                    except Exception as exc:
+                        st.error(str(exc))
+                        return
                     try:
                         added = save_custom_feed(
                             new_feed_name,
@@ -785,7 +815,27 @@ def render(ctx: ServiceContext) -> None:
             value=False,
             key="scrape_allow_unreviewed",
         )
-        if st.button("Scrape & Ingest Signals"):
+        from interface.safeguards import (
+            assert_writable_db,
+            is_demo_db,
+            require_acting_person,
+            require_confirmation,
+        )
+
+        scrape_actor = st.text_input(
+            "Acting person's name (required)", value="", key="scrape_actor"
+        )
+        scrape_confirm = st.checkbox(
+            "Confirm: scrape and ingest signals", key="scrape_confirm"
+        )
+        if st.button("Scrape & Ingest Signals", disabled=is_demo_db(ctx.db_path)):
+            try:
+                assert_writable_db(ctx.db_path)
+                require_acting_person(scrape_actor, "scraping and ingesting signals")
+                require_confirmation(scrape_confirm, "scraping and ingesting signals")
+            except Exception as exc:
+                st.error(str(exc))
+                return
             with st.spinner(f"Scraping signals from {scrape_source}..."):
                 try:
                     feed_urls = resolved_feed_urls

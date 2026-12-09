@@ -26,17 +26,22 @@ from parameter_engine.evidence_generator import (
 )
 
 _CANONICAL_DOMAIN_DELTAS: tuple[tuple[str, dict[tuple[str, str], float]], ...] = (
-    ("alignment_safety", _ALIGNMENT_DELTAS),
-    ("compute_hardware", _COMPUTE_DELTAS),
-    ("governance_policy", _GOVERNANCE_DELTAS),
-    ("geopolitics_security", _GEOPOLITICS_DELTAS),
-    ("economic_labor", _ECONOMIC_DELTAS),
+    ("alignment_and_safety", _ALIGNMENT_DELTAS),
+    ("compute_and_hardware", _COMPUTE_DELTAS),
+    ("governance_and_policy", _GOVERNANCE_DELTAS),
+    ("geopolitics_and_security", _GEOPOLITICS_DELTAS),
+    ("economic_and_labor", _ECONOMIC_DELTAS),
     ("ai_capability", _CAPABILITY_DELTAS),
 )
 
 _CATEGORICAL_OVERRIDES: tuple[tuple[str, str, str, str], ...] = (
     ("ai_capability", "ai_capability_progression", "pace", "rapid"),
-    ("compute_hardware", "technological_development", "compute_scaling", "exponential"),
+    (
+        "compute_and_hardware",
+        "technological_development",
+        "compute_scaling",
+        "exponential",
+    ),
     (
         "governance_policy",
         "governance_regime",
@@ -55,7 +60,7 @@ _CATEGORICAL_OVERRIDES: tuple[tuple[str, str, str, str], ...] = (
         "corrigibility",
         "verified_corrigible",
     ),
-    ("geopolitics_security", "geopolitical_competition", "polarity", "bipolar"),
+    ("geopolitics_and_security", "geopolitical_competition", "polarity", "bipolar"),
     (
         "economic_labor",
         "technological_concentration",

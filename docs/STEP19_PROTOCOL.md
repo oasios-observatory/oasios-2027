@@ -1,3 +1,10 @@
+---
+document: OASIOS Step 19 Experimental Protocol
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # OASIOS Step 19 Experimental Protocol
 
 **Status: DRAFT FOR HUMAN APPROVAL**

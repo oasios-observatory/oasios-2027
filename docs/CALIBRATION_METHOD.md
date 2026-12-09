@@ -1,3 +1,10 @@
+---
+document: OASIOS Claims Calibration and Scoring Method
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # OASIOS Claims Calibration and Scoring Method
 
 **Pre-registration notice:** This methodology document was written before inspecting any empirical claim scores on the OASIOS database. Scoring definitions, baselines, bin widths, and minimum-sample gates are fixed here and must not be altered after viewing results.

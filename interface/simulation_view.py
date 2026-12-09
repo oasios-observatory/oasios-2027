@@ -119,7 +119,29 @@ def render(ctx: ServiceContext) -> None:
         st.caption(
             "**Persist Simulation Run:** Saves an uncalibrated simulation run with config_hash, model_version, and provenance audits."
         )
-        if st.button("Run & Save Simulation", key="sim_save_btn"):
+        from interface.safeguards import (
+            assert_writable_db,
+            is_demo_db,
+            require_acting_person,
+            require_confirmation,
+        )
+
+        sim_actor = st.text_input(
+            "Acting person's name (required)", value="", key="sim_actor"
+        )
+        sim_confirm = st.checkbox("Confirm: persist simulation run", key="sim_confirm")
+        if st.button(
+            "Run & Save Simulation",
+            key="sim_save_btn",
+            disabled=is_demo_db(ctx.db_path),
+        ):
+            try:
+                assert_writable_db(ctx.db_path)
+                require_acting_person(sim_actor, "saving a simulation run")
+                require_confirmation(sim_confirm, "saving a simulation run")
+            except Exception as exc:
+                st.error(str(exc))
+                return
             cfg = load_simulation_config()
             specs = cfg[model_name]["parameters"]
             params = extract_default_params(specs)

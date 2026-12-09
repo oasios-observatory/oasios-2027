@@ -1,3 +1,10 @@
+---
+document: Reproducing an OASIOS Release from an Open Provenance Bundle
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # Reproducing an OASIOS Release from an Open Provenance Bundle
 
 This guide explains how to export, verify, and reproduce an OASIOS release bundle while respecting source licences.
@@ -39,3 +46,10 @@ Verification exits with code `0` if every file matches its recorded hash, and ex
 1. Confirm the bundle passes `export verify`.
 2. Pin the exact Ollama model digest listed in `manifest.json` (`model_digest`).
 3. Run deterministic parameter regeneration in a clean environment using the bundle's `data/parameter_sets.json` seeds and `data/signals.json` provenance links (`rebuild_from_bundle` in `analysis/provenance_export.py`), then re-run scenario generation with `--cold` (`keep_alive=0`) and the recorded `prompt_version` and `random_seed` values.
+
+## Verification Checklist
+
+- Check database and Ollama health: `python main.py health`
+- Verify snapshot integrity: `python main.py snapshot list`
+- Verify exported PROV-JSON or RO-Crate bundle: `python main.py export verify <bundle_path>`
+- Run documentation consistency checks: `python tools/check_docs.py`

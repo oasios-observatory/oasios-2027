@@ -69,10 +69,29 @@ def render(ctx: ServiceContext) -> None:
         st.caption(
             "**Persist Backtest Run:** Runs the pre-registered plan and stores results in backtest_runs and backtest_outcomes."
         )
-        if st.button("Run & Save Backtest", key="bt_save_btn"):
-            res = run_backtest(ctx.database, persist=True)
-            st.success(f"Saved backtest run {res['backtest_run_id'][:8]}")
-            st.rerun()
+        from interface.safeguards import (
+            assert_writable_db,
+            is_demo_db,
+            require_acting_person,
+            require_confirmation,
+        )
+
+        bt_actor = st.text_input(
+            "Acting person's name (required)", value="", key="bt_actor"
+        )
+        bt_confirm = st.checkbox("Confirm: persist backtest run", key="bt_confirm")
+        if st.button(
+            "Run & Save Backtest", key="bt_save_btn", disabled=is_demo_db(ctx.db_path)
+        ):
+            try:
+                assert_writable_db(ctx.db_path)
+                require_acting_person(bt_actor, "saving a backtest run")
+                require_confirmation(bt_confirm, "saving a backtest run")
+                res = run_backtest(ctx.database, persist=True)
+                st.success(f"Saved backtest run {res['backtest_run_id'][:8]}")
+                st.rerun()
+            except Exception as exc:
+                st.error(str(exc))
 
     st.subheader("Persisted Backtest Runs")
     st.caption(

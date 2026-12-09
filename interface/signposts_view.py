@@ -53,7 +53,29 @@ def render(ctx: ServiceContext) -> None:
     )
     render_active_banners(is_signpost_view=True, has_intervals=has_iv)
     st.info(ov["disclaimer"])
-    if st.button("Evaluate Active Signposts", key="sp_eval_btn"):
+    from interface.safeguards import (
+        assert_writable_db,
+        is_demo_db,
+        require_acting_person,
+        require_confirmation,
+    )
+
+    sp_actor = st.text_input(
+        "Acting person's name (required)", value="", key="sp_actor"
+    )
+    sp_confirm = st.checkbox(
+        "Confirm: evaluate and persist signpost statuses", key="sp_confirm"
+    )
+    if st.button(
+        "Evaluate Active Signposts", key="sp_eval_btn", disabled=is_demo_db(ctx.db_path)
+    ):
+        try:
+            assert_writable_db(ctx.db_path)
+            require_acting_person(sp_actor, "evaluating active signposts")
+            require_confirmation(sp_confirm, "evaluating active signposts")
+        except Exception as exc:
+            st.error(str(exc))
+            return
         from analysis.signpost_evaluator import evaluate_all_signposts
 
         res = evaluate_all_signposts(

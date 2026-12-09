@@ -43,6 +43,61 @@ HELP_DOCUMENTS: dict[str, dict[str, str]] = {
     },
 }
 
+
+def _parse_version_tuple(ver: Optional[str]) -> Optional[tuple[int, ...]]:
+    if not ver:
+        return None
+    cleaned = str(ver).strip().lstrip("vV")
+    parts = cleaned.split(".")
+    nums: list[int] = []
+    for part in parts:
+        m = re.match(r"^(\d+)", part)
+        if not m:
+            return None
+        nums.append(int(m.group(1)))
+    return tuple(nums) if nums else None
+
+
+def is_doc_older_than_app(doc_version: Optional[str], app_version: str) -> bool:
+    """Return True when doc_version is missing or strictly older than app_version."""
+    dv = _parse_version_tuple(doc_version)
+    av = _parse_version_tuple(app_version)
+    if dv is None or av is None:
+        return dv is None
+    n = max(len(dv), len(av))
+    dv_pad = dv + (0,) * (n - len(dv))
+    av_pad = av + (0,) * (n - len(av))
+    return dv_pad < av_pad
+
+
+def discover_help_documents(
+    project_root: Optional[Path] = None,
+) -> dict[str, dict[str, str]]:
+    """Return all HELP_DOCUMENTS plus every remaining markdown file in docs/."""
+    root = Path(project_root or PROJECT_ROOT)
+    docs_map: dict[str, dict[str, str]] = {
+        k: dict(v) for k, v in HELP_DOCUMENTS.items()
+    }
+    docs_map["timeseries_guide"] = {
+        "title": "Time-Series Workbench Guide",
+        "rel_path": "docs/TIMESERIES_GUIDE.md",
+    }
+    known_paths = {v["rel_path"] for v in docs_map.values()}
+    docs_dir = root / "docs"
+    if docs_dir.is_dir():
+        for md_path in sorted(docs_dir.glob("*.md")):
+            rel = f"docs/{md_path.name}"
+            if rel in known_paths:
+                continue
+            stem = md_path.stem
+            key = re.sub(r"[^a-z0-9]+", "_", stem.lower()).strip("_")
+            while key in docs_map:
+                key = f"{key}_doc"
+            title = stem.replace("_", " ").replace("-", " ")
+            docs_map[key] = {"title": title, "rel_path": rel}
+    return docs_map
+
+
 KEY_GLOSSARY_TERMS: tuple[str, ...] = (
     "Well-formed",
     "Indicator alignment",
@@ -238,7 +293,7 @@ def search_docs(
         return []
     root = Path(project_root or PROJECT_ROOT)
     results: list[dict[str, str]] = []
-    for doc_key, meta in HELP_DOCUMENTS.items():
+    for doc_key, meta in discover_help_documents(root).items():
         path = root / meta["rel_path"]
         if not path.exists():
             continue
@@ -391,7 +446,7 @@ def get_about_metadata(
 
     docs_rows: list[dict[str, Any]] = []
     docs_version = app_version
-    for key, meta in HELP_DOCUMENTS.items():
+    for key, meta in discover_help_documents(root).items():
         path = root / meta["rel_path"]
         info = load_doc_content(path)
         fm = info["front_matter"]
@@ -404,6 +459,7 @@ def get_about_metadata(
                 stale = date.fromisoformat(rev_str[:10]) < APP_MINOR_RELEASE_DATE
             except ValueError:
                 stale = True
+        older_ver = is_doc_older_than_app(fm.get("version"), app_version)
         if fm.get("version") and docs_version == app_version:
             docs_version = str(fm["version"])
         docs_rows.append(
@@ -413,8 +469,10 @@ def get_about_metadata(
                 "exists": info["exists"],
                 "is_stub": info["is_stub"],
                 "version": fm.get("version") or "missing",
+                "last_reviewed": rev_str or "missing",
                 "reviewed": rev_str or "missing",
-                "stale_review": stale,
+                "older_than_app_version": older_ver,
+                "stale_review": stale or older_ver,
             }
         )
 

@@ -17,7 +17,6 @@ from analysis.multi_asi_helpers import (
     compute_multi_asi_field_distributions,
     compute_strata_table,
     export_unrated_multi_asi_pairs_csv,
-    summarize_matrix_v2,
     update_strata_min_counts,
 )
 from analysis.narrative_qualitative_audit import (
@@ -30,6 +29,8 @@ from interface.banners import render_active_banners
 from interface.safeguards import (
     assert_writable_db,
     render_security_banner,
+    require_acting_person,
+    require_confirmation,
 )
 from analysis.chart_builders import (
     build_multi_asi_audit_chart,
@@ -57,10 +58,17 @@ def load_multi_asi_overview(
     psets = ctx.parameters.get_all()
     pset_by_id = {str(p["id"]): p for p in psets if isinstance(p, dict) and p.get("id")}
 
-    strata_summary = compute_strata_table(
-        scenarios, pset_by_id, strata_path=strata_path
+    from analysis.canonical_counts import (
+        get_canonical_matrix_summary,
+        get_canonical_strata_counts,
     )
-    matrix_summary = summarize_matrix_v2(matrix_path=matrix_path)
+
+    strata_summary = (
+        get_canonical_strata_counts(ctx)
+        if strata_path is None
+        else compute_strata_table(scenarios, pset_by_id, strata_path=strata_path)
+    )
+    matrix_summary = get_canonical_matrix_summary(matrix_path=matrix_path)
     distributions = compute_multi_asi_field_distributions(scenarios, pset_by_id)
 
     try:
@@ -87,6 +95,8 @@ def load_multi_asi_overview(
     by_method: dict[str, dict[str, int]] = {}
     by_cell: dict[str, dict[str, int]] = {}
     for sc in scenarios:
+        if sc.get("excluded"):
+            continue
         meth = str(sc.get("generation_method") or "unknown").strip().lower()
         st_val = str(sc.get("validation_status") or "").strip().lower()
         is_rej = st_val == "rejected"
@@ -100,8 +110,10 @@ def load_multi_asi_overview(
             pset.get("parameters") if isinstance(pset.get("parameters"), dict) else pset
         )
         masi = params.get("multi_asi") if isinstance(params, dict) else None
-        if isinstance(masi, dict) and masi.get("asi_count_regime"):
-            cell = str(masi["asi_count_regime"])
+        if isinstance(masi, dict) and (
+            masi.get("number_of_asis") or masi.get("asi_count_regime")
+        ):
+            cell = str(masi.get("number_of_asis") or masi.get("asi_count_regime"))
             c_bucket = by_cell.setdefault(cell, {"total": 0, "rejected": 0})
             c_bucket["total"] += 1
             if is_rej:
@@ -319,6 +331,8 @@ def render(ctx: ServiceContext) -> None:
         if st.button("Save Strata Quotas", key="masi_quota_save_btn", disabled=is_demo):
             try:
                 assert_writable_db(ctx.db_path)
+                require_acting_person(q_editor, "saving strata quotas")
+                require_confirmation(q_confirm, "saving strata quotas")
                 res = update_strata_min_counts(
                     new_quotas, editor_name=q_editor, confirmed=q_confirm
                 )

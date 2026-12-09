@@ -61,7 +61,7 @@ CELLS: list[AblationCell] = [
             "--method",
             "evidence_based",
             "--signal-classification",
-            "ai_capability",
+            "capability_scaling",
             "--cold",
         ),
         rationale="Isolates ai_capability signals to see if domain focus changes linked signal count or narrative depth.",

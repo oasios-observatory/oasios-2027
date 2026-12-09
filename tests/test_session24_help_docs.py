@@ -36,6 +36,7 @@ NAV_TO_GUIDE_KEY: dict[str, str] = {
     "Hypotheses": "hypotheses",
     "Consistency Matrix": "consistency",
     "Trends": "trends",
+    "Time-Series Workbench": "workbench",
     "Signposts": "signposts",
     "Review & Releases": "triggers",
     "Stress Test": "wildcards",

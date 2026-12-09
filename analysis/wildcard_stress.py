@@ -8,7 +8,12 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
-from analysis.archetype_analysis import _flatten_params, _run_kmeans, embed_parameters
+from analysis.archetype_analysis import (
+    _flatten_params,
+    _run_kmeans,
+    _select_k_with_min_size,
+    embed_parameters,
+)
 from parameter_engine.consistency_matrix import (
     ConsistencyMatrix,
     load_consistency_matrix,
@@ -178,7 +183,7 @@ def _assign_scenario_archetypes(
     scenarios: Sequence[dict[str, Any]],
     parameter_sets: Sequence[dict[str, Any]],
     *,
-    k: int = 5,
+    k: Optional[int] = None,
     seed: int = 42,
 ) -> list[dict[str, Any]]:
     pset_by_id = {str(p["id"]): p for p in parameter_sets if "id" in p}
@@ -208,8 +213,20 @@ def _assign_scenario_archetypes(
             )
     if not items:
         return []
-    k_val = min(max(1, k), len(items))
-    labels, _ = _run_kmeans(items, k_val, seed)
+    n = len(items)
+    if k is not None:
+        k_val = min(max(1, int(k)), n)
+        labels, _ = _run_kmeans(items, k_val, seed)
+    elif n < 3:
+        k_val = 1
+        labels, _ = _run_kmeans(items, k_val, seed)
+    else:
+        max_k = min(6, n - 1)
+        ext_cap = min(max(8, n // 3), n - 1)
+        upper_k = ext_cap if ext_cap > max_k else max_k
+        k_val, labels, _, _, _ = _select_k_with_min_size(
+            items, range(2, upper_k + 1), seed, min_cluster_size=3
+        )
     for item, cid in zip(items, labels):
         item["archetype_id"] = f"archetype_{cid}"
     return items

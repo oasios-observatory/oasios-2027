@@ -1,6 +1,13 @@
+---
+document: OASIOS Observatory — Implementation Status
+version: 0.2.0
+last_reviewed: 2026-12-09
+applies_to: 0.2.x
+---
+
 # OASIOS Observatory — Implementation Status
 
-**Version:** `0.2.0` | **Previous:** `0.1.0` | **Last Verified:** `2026-12-05`  
+**Version:** `0.2.0` | **Previous:** `0.1.0` | **Last Verified:** `2026-12-09`  
 **Related Docs:** `OASIOS_PROJECT_CONTEXT.md` (research/architecture) | `OASIOS_PROJECT_STRUCTURE.md` (directory layout)
 
 ---
@@ -11,7 +18,7 @@
 project_state:
   version: "0.2.0"
   previous_version: "0.1.0"
-  last_verified: "2026-12-05"
+  last_verified: "2026-12-09"
 
   development_stage:
 - experiment_management
@@ -243,3 +250,36 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 - **Session 21 (Multi-ASI Exploration & Simulation):** `docs/MULTI_ASI_PROTOCOL.md`, `analysis/multi_asi_exploration.py`, `analysis/archetype_analysis.py` (cohort split), `simulation/agent_race.py` (`abm_v2.0` N-actor extension), `config/wildcards.yaml` / `config/indicators.yaml` / `config/signposts.yaml` templates, `multi_asi_exploration` PDF report section.
 - **Session 22 (Multi-ASI Parent Composition):** `docs/COMPOSITION_RULES.md`, `docs/COMPOSITION.md`, `config/composition.yaml` (approval gate), `config/composition_exclusions.yaml`, `composition/` (`config_guard.py`, `parent_selection.py`, `profile.py`, `composer.py`), `database/migrations/023_composition_tables.sql`, `main.py compose`, three-way comparison.
 - **UI & Review Fix Session:** `interface/ui_guides.py` (guides/controls across all 19 pages, editable consistency matrix, KG reviewer validation fix), `audit_source_registry_warnings`, `tools/backfill_signal_review_status.py`, `tools/move_demo_rows.py`, `tools/make_release_zip.py`.
+
+---
+
+# 11. Current Inventory, Sessions 1–28 & Known Gaps (2026-12-09)
+
+## Inventory Snapshot
+- **Database Migrations:** `25` (`database/migrations/001_*.sql` through `025_*.sql`), `54` tables (`24` populated, `30` empty on `data/oasios.db`).
+- **Streamlit Sidebar Pages:** `23` (all with 6-key page guides in `interface/ui_guides.py` and safeguard checks in `interface/safeguards.py`).
+- **CLI Subcommands (`python main.py --help`):** `28` (`dashboard`, `health`, `scrape`, `analyze`, `stats`, `report`, `run`, `collect`, `coverage`, `alerts`, `claims`, `snapshot`, `indicators`, `hypotheses`, `trends`, `signposts`, `triggers`, `refresh`, `release-compare`, `wildcards`, `kg`, `backtest`, `elicit`, `external-forecasts`, `simulate`, `api`, `export`, `compose`).
+- **Test Status:**
+  - Last local full `pytest` run on record: `784 passed, 1 skipped, 0 failed` (`2026-12-05`, prior to Sessions 23–28; local `pytest` / `ruff` / `black` run pending from user).
+  - Audit VM Python shim run (`2026-12-09`): `8/8` tests in `tests/test_audit_phase2_fixes.py` passed (`pytest`, `ruff`, and `black` are not installed in the audit VM).
+
+## Session History (Sessions 1–28)
+- **Sessions 1–18:** Core infrastructure, SQLite repositories (`001`–`021` migrations), speculative/evidence/genetic generation, 3-layer validation, signal intelligence & 15-category taxonomy, source registry & governance, corpus snapshots, world indicators & statistical adequacy/MDC, causal hypotheses, trend detection, signposts & alignment, review triggers & scheduled refresh, claims & Brier calibration, wild-card stress tests, knowledge graph, as-of backtesting, expert elicitation, simulation models, and read-only REST API.
+- **Session 19:** Open provenance export (`analysis/provenance_export.py`, `docs/REPRODUCING.md`, `main.py export`).
+- **Session 20:** Multi-ASI schema `2.0` (`database/migrations/022_multi_asi_schema.sql`), consistency matrix v2 (`config/consistency_matrix_v2.yaml`), strata config, and narrative audit tools.
+- **Session 21:** Multi-ASI exploration, archetype cohort split, N-actor `abm_v2.0` simulation, and `multi_asi_exploration` report section.
+- **Session 22:** Multi-ASI parent composition (`composition/`, `database/migrations/023_composition_tables.sql`, `main.py compose`).
+- **Session 23:** Setup Checklist (`interface/setup_view.py`) and Source Governance / security safeguards (`interface/safeguards.py`).
+- **Session 24:** In-app Help & Docs (`interface/help_view.py`, `interface/docs_helper.py`, `tools/check_docs.py`).
+- **Session 25:** Multi-ASI UI (`interface/multi_asi_view.py`).
+- **Session 26:** Pure-function chart builders (`analysis/chart_builders.py`) & `interface/chart_renderer.py`.
+- **Session 27:** Stronger PDF report layout (`analysis/pdf_report_s27.py`), rule-based findings engine (`analysis/report_findings.py`), and `config/metrics.yaml`.
+- **Session 28:** Time-Series Workbench (`interface/workbench_view.py`, `database/migrations/024`–`025`, `docs/TIMESERIES_GUIDE.md`).
+- **2026-12-09 Audit & Sync:** Unified canonical counts (`analysis/canonical_counts.py`), chart & PDF layout fixes, complete 23 page guides, full `docs/` rendering in Help, Next Actions panel, safeguards across all write views, and documentation sync.
+
+## Known Gaps
+- `29` of `32` reviewed sources in `source_registry` still lack a `terms_url`.
+- `499` of `607` unique pairs in `config/consistency_matrix_v2.yaml` remain `unrated`.
+- `0` scheduled collection runs, `0` claims, and `0` evaluated signposts on `data/oasios.db` (`30` of `54` tables empty).
+- `24` metrics in `config/metrics.yaml` remain `"Definition pending"` (`TODO`) awaiting human authorship.
+- Local `pytest`, `ruff`, `black`, and live Streamlit rendering remain to be executed in the user's environment.
