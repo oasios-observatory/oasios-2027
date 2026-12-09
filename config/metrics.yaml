@@ -1,0 +1,289 @@
+version: "1.0"
+metrics:
+  - id: experiments_count
+    name: Experiments Count
+    definition: TODO
+    computation: database.repositories.experiment_repository.ExperimentRepository.count
+    unit: count
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: Scenario quality or external validity.
+    pitfalls: Includes all recorded runs regardless of completion status.
+    glossary_term: experiment
+    produced_by: experiment_repository
+
+  - id: scenarios_well_formed_count
+    name: Well-Formed Scenarios Count
+    definition: TODO
+    computation: database.repositories.scenario_repository.ScenarioRepository.count(status="validated")
+    unit: count
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: Real-world plausibility or likelihood.
+    pitfalls: Counts structural/semantic/consistency pass only.
+    glossary_term: well-formed
+    produced_by: scenario_repository
+
+  - id: scenarios_rejected_count
+    name: Rejected Scenarios Count
+    definition: TODO
+    computation: database.repositories.scenario_repository.ScenarioRepository.count(status="rejected")
+    unit: count
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: World risk.
+    pitfalls: Reflects validator failures during generation.
+    glossary_term: rejected
+    produced_by: scenario_repository
+
+  - id: signals_count
+    name: Signals Count
+    definition: TODO
+    computation: database.repositories.signal_repository.SignalRepository.count
+    unit: count
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: Independent confirmation; volume reflects collection coverage.
+    pitfalls: Unreviewed sources excluded by default.
+    glossary_term: signal
+    produced_by: signal_repository
+
+  - id: unclassified_share
+    name: Unclassified Signal Share
+    definition: TODO
+    computation: count(classification == 'unclassified') / count(signals)
+    unit: proportion
+    range: "[0, 1]"
+    how_to_read: TODO
+    does_not_show: Off-topic rate alone.
+    pitfalls: High share indicates rule-based taxonomy coverage gaps.
+    glossary_term: unclassified
+    produced_by: signal_classifier
+
+  - id: source_concentration
+    name: Top-Source Signal Share
+    definition: TODO
+    computation: max(source_counts) / count(signals)
+    unit: proportion
+    range: "[0, 1]"
+    how_to_read: TODO
+    does_not_show: Source credibility.
+    pitfalls: Single-source dominance can bias evidence-based runs.
+    glossary_term: source_concentration
+    produced_by: signal_repository
+
+  - id: corroboration_count
+    name: Corroborated Story Groups
+    definition: TODO
+    computation: signal_intelligence.connectors.credibility.count_corroboration_by_group
+    unit: count
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: Truth of claims; measures independent group reporting.
+    pitfalls: Reposts are excluded from distinct groups.
+    glossary_term: corroboration
+    produced_by: credibility
+
+  - id: collection_coverage
+    name: Weekly Collection Coverage
+    definition: TODO
+    computation: database.repositories.collection_repository.CollectionRepository.get_weekly_coverage
+    unit: items_kept
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: World activity; reflects scraper/connector health.
+    pitfalls: Zero-item weeks or >8d gaps indicate tool/source issues.
+    glossary_term: collection_coverage
+    produced_by: collection_repository
+
+  - id: governance_readiness
+    name: Source Governance Readiness
+    definition: TODO
+    computation: interface.governance_view.load_governance_overview
+    unit: sources
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: Content quality of collected signals.
+    pitfalls: Reviewed sources missing terms_url or notes fail audit.
+    glossary_term: reviewed_source
+    produced_by: governance_view
+
+  - id: consistency_matrix_ratings
+    name: Consistency Matrix Pairwise Ratings
+    definition: TODO
+    computation: parameter_engine.consistency_matrix.load_consistency_matrix
+    unit: pairs
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: Empirical probability of parameter combinations.
+    pitfalls: Unrated pairs are not yet checked for coherence.
+    glossary_term: consistency_matrix
+    produced_by: consistency_matrix
+
+  - id: multi_asi_rejection_rate
+    name: Multi-ASI Rejection Rate
+    definition: TODO
+    computation: rejected_count / total_count by method and cell
+    unit: proportion
+    range: "[0, 1]"
+    how_to_read: TODO
+    does_not_show: Plausibility of Multi-ASI regimes.
+    pitfalls: Reflects generator/validator friction.
+    glossary_term: multi_asi
+    produced_by: multi_asi_view
+
+  - id: multi_asi_audit_findings
+    name: Narrative Audit Findings
+    definition: TODO
+    computation: analysis.narrative_qualitative_audit.audit_narrative_against_parameters
+    unit: findings
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: Factual accuracy of narratives.
+    pitfalls: Rule-based leak/mismatch diagnostics only.
+    glossary_term: narrative_audit
+    produced_by: narrative_qualitative_audit
+
+  - id: evolution_fitness
+    name: Evolutionary Generation Fitness
+    definition: TODO
+    computation: database.repositories.evolution_repository.EvolutionRepository.get_generations_by_experiment
+    unit: score
+    range: "[0, 1]"
+    how_to_read: TODO
+    does_not_show: Real-world optimality.
+    pitfalls: Depends on heuristic fitness function.
+    glossary_term: fitness
+    produced_by: evolution_repository
+
+  - id: evolution_novelty
+    name: Evolutionary Novelty vs Fitness
+    definition: TODO
+    computation: database.repositories.evolution_repository.EvolutionRepository.get_individuals_by_generation
+    unit: score
+    range: "[0, 1]"
+    how_to_read: TODO
+    does_not_show: Absolute novelty outside the current population.
+    pitfalls: Depends on the current population.
+    glossary_term: novelty
+    produced_by: evolution_repository
+
+  - id: indicator_adequacy
+    name: World Indicator Adequacy & Series
+    definition: TODO
+    computation: analysis.adequacy.evaluate_indicator_adequacy
+    unit: status
+    range: "{adequate, marginal, insufficient}"
+    how_to_read: TODO
+    does_not_show: Future trajectory.
+    pitfalls: Insufficient series are plotted as points only without lines.
+    glossary_term: adequacy
+    produced_by: adequacy
+
+  - id: indicator_mdc
+    name: Minimum Detectable Change (MDC)
+    definition: TODO
+    computation: analysis.adequacy.evaluate_indicator_adequacy
+    unit: indicator_unit
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: Statistical significance of a single point.
+    pitfalls: Changes smaller than MDC are labeled below detectable change.
+    glossary_term: mdc
+    produced_by: adequacy
+
+  - id: signal_coverage_adjusted
+    name: Coverage-Adjusted Signal Series
+    definition: TODO
+    computation: analysis.trend_detection.run_trend_detection
+    unit: adjusted_count
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: Unbiased world incidence if source coverage shifts abruptly.
+    pitfalls: Conditional on collection coverage stability.
+    glossary_term: coverage_adjusted
+    produced_by: trend_detection
+
+  - id: claims_calibration_brier
+    name: Claims Reliability & Brier Score
+    definition: TODO
+    computation: forecasting.scoring.score_claims
+    unit: brier_score
+    range: "[0, 1]"
+    how_to_read: TODO
+    does_not_show: Calibration when resolved count is below threshold.
+    pitfalls: Requires >= min_resolved claims.
+    glossary_term: brier_score
+    produced_by: scoring
+
+  - id: claims_skill_score
+    name: Claims Brier Skill Score vs Baselines
+    definition: TODO
+    computation: forecasting.scoring.score_claims
+    unit: skill_score
+    range: "(-inf, 1]"
+    how_to_read: TODO
+    does_not_show: Out-of-sample generalization on small n.
+    pitfalls: Missing baselines are marked not available.
+    glossary_term: skill_score
+    produced_by: scoring
+
+  - id: signpost_alignment
+    name: Signpost Alignment Counts
+    definition: TODO
+    computation: analysis.signpost_evaluator.compute_alignment_summary
+    unit: count
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: Probability or likelihood of any archetype.
+    pitfalls: Unnormalized counts; non-discriminating signposts excluded.
+    glossary_term: signpost_alignment
+    produced_by: signpost_evaluator
+
+  - id: signpost_evidence_interval
+    name: Signpost Evidence Interval vs Threshold
+    definition: TODO
+    computation: analysis.signpost_evaluator.evaluate_all_signposts
+    unit: indicator_unit
+    range: "(-inf, inf)"
+    how_to_read: TODO
+    does_not_show: Unconditional certainty.
+    pitfalls: Conditional on the model structure.
+    glossary_term: signpost
+    produced_by: signpost_evaluator
+
+  - id: stress_test_coherence
+    name: Stress Test Perturbation Coherence
+    definition: TODO
+    computation: analysis.wildcard_stress.compute_robustness_profile
+    unit: count
+    range: ">= 0"
+    how_to_read: TODO
+    does_not_show: Probability of wild-card events.
+    pitfalls: Checks consistency matrix coherence under perturbation only.
+    glossary_term: stress_test
+    produced_by: wildcard_stress
+
+  - id: simulation_trajectory
+    name: Simulation Trajectory
+    definition: TODO
+    computation: simulation.run_system_dynamics
+    unit: model_unit
+    range: "(-inf, inf)"
+    how_to_read: TODO
+    does_not_show: Calibrated real-world forecasts.
+    pitfalls: Model output under assumptions; uncalibrated.
+    glossary_term: simulation
+    produced_by: simulation
+
+  - id: backtest_hit_rate
+    name: As-Of Backtest Hit Rate
+    definition: TODO
+    computation: analysis.backtesting.run_backtest
+    unit: proportion
+    range: "[0, 1]"
+    how_to_read: TODO
+    does_not_show: Future performance if regime changes.
+    pitfalls: Excludes backfilled rows to prevent look-ahead leakage.
+    glossary_term: backtest
+    produced_by: backtesting

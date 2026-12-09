@@ -1,0 +1,15 @@
+version: "1.0"
+thresholds:
+  unclassified_share_warn: 0.15
+  source_concentration_warn: 0.50
+  min_corroborated_groups: 1
+  signals_without_review_warn: 1
+  registry_missing_terms_url_warn: 1
+  indicators_insufficient_warn: 1
+  claims_due_warn: 1
+  min_scenarios_per_condition: 30
+  rejection_rate_warn: 0.30
+  narrative_audit_findings_warn: 1
+  matrix_unrated_share_warn: 0.10
+  stale_collection_days: 8
+  open_alerts_warn: 1
