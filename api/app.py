@@ -81,8 +81,28 @@ def dispatch_request(
         clean_path = path.rstrip("/") or "/"
         upper_m = method.upper()
 
-        if upper_m == "GET" and clean_path == "/api/v1/scenarios":
+        parts = [p for p in clean_path.split("/") if p]
+        resource_id = (
+            parts[3]
+            if len(parts) == 4 and parts[0] == "api" and parts[1] == "v1"
+            else None
+        )
+        base_resource = (
+            f"/api/v1/{parts[2]}"
+            if len(parts) >= 3 and parts[0] == "api" and parts[1] == "v1"
+            else clean_path
+        )
+
+        if upper_m == "GET" and clean_path == "/api/v1/health":
+            out_bytes = json.dumps(service.health(), default=str).encode("utf-8")
+
+        elif (
+            upper_m == "GET"
+            and base_resource == "/api/v1/scenarios"
+            and len(parts) in (3, 4)
+        ):
             payload = service.get_scenarios(
+                item_id=resource_id or _q_str(params, "id"),
                 generation_method=_q_str(params, "generation_method"),
                 status=_q_str(params, "status"),
                 include_rejected=_q_bool(params, "include_rejected", False),
@@ -92,8 +112,13 @@ def dispatch_request(
             )
             out_bytes = json.dumps(payload, default=str).encode("utf-8")
 
-        elif upper_m == "GET" and clean_path == "/api/v1/signals":
+        elif (
+            upper_m == "GET"
+            and base_resource == "/api/v1/signals"
+            and len(parts) in (3, 4)
+        ):
             payload = service.get_signals(
+                item_id=resource_id or _q_str(params, "id"),
                 source_name=_q_str(params, "source_name"),
                 classification=_q_str(params, "classification"),
                 reviewed_only=_q_bool(params, "reviewed_only", True),
@@ -103,8 +128,13 @@ def dispatch_request(
             )
             out_bytes = json.dumps(payload, default=str).encode("utf-8")
 
-        elif upper_m == "GET" and clean_path == "/api/v1/indicators":
+        elif (
+            upper_m == "GET"
+            and base_resource == "/api/v1/indicators"
+            and len(parts) in (3, 4)
+        ):
             payload = service.get_indicators(
+                item_id=resource_id or _q_str(params, "id"),
                 status=_q_str(params, "status"),
                 adequacy_status=_q_str(params, "adequacy_status"),
                 snapshot_id=_q_str(params, "snapshot_id"),
@@ -113,8 +143,13 @@ def dispatch_request(
             )
             out_bytes = json.dumps(payload, default=str).encode("utf-8")
 
-        elif upper_m == "GET" and clean_path == "/api/v1/hypotheses":
+        elif (
+            upper_m == "GET"
+            and base_resource == "/api/v1/hypotheses"
+            and len(parts) in (3, 4)
+        ):
             payload = service.get_hypotheses(
+                item_id=resource_id or _q_str(params, "id"),
                 status=_q_str(params, "status"),
                 include_rejected=_q_bool(params, "include_rejected", False),
                 snapshot_id=_q_str(params, "snapshot_id"),
@@ -123,8 +158,13 @@ def dispatch_request(
             )
             out_bytes = json.dumps(payload, default=str).encode("utf-8")
 
-        elif upper_m == "GET" and clean_path == "/api/v1/claims":
+        elif (
+            upper_m == "GET"
+            and base_resource == "/api/v1/claims"
+            and len(parts) in (3, 4)
+        ):
             payload = service.get_claims(
+                item_id=resource_id or _q_str(params, "id"),
                 status=_q_str(params, "status") or "all",
                 assessed_by=_q_str(params, "assessed_by"),
                 snapshot_id=_q_str(params, "snapshot_id"),
@@ -133,8 +173,13 @@ def dispatch_request(
             )
             out_bytes = json.dumps(payload, default=str).encode("utf-8")
 
-        elif upper_m == "GET" and clean_path == "/api/v1/signposts":
+        elif (
+            upper_m == "GET"
+            and base_resource == "/api/v1/signposts"
+            and len(parts) in (3, 4)
+        ):
             payload = service.get_signposts(
+                item_id=resource_id or _q_str(params, "id"),
                 status=_q_str(params, "status"),
                 snapshot_id=_q_str(params, "snapshot_id"),
                 limit=_q_int(params, "limit", 50),
@@ -323,13 +368,25 @@ def serve_api(
     port: int = 8000,
 ) -> None:
     """Run the local OASIOS API server bound to 127.0.0.1 by default."""
-    from wsgiref.simple_server import make_server
-
     db = Database(db_path or "data/oasios.db")
     db.initialize()
-    wsgi = OASIOSWsgiApp(db)
-    print(f"Serving OASIOS local API on http://{host}:{port} (Ctrl+C to stop)")
     try:
+        try:
+            import uvicorn
+
+            app = create_api_app(db)
+            if not isinstance(app, OASIOSWsgiApp):
+                print(
+                    f"Serving OASIOS FastAPI on http://{host}:{port} (Ctrl+C to stop)"
+                )
+                uvicorn.run(app, host=host, port=int(port))
+                return
+        except ImportError:
+            pass
+        from wsgiref.simple_server import make_server
+
+        wsgi = OASIOSWsgiApp(db)
+        print(f"Serving OASIOS local API on http://{host}:{port} (Ctrl+C to stop)")
         with make_server(host, int(port), wsgi) as httpd:
             httpd.serve_forever()
     finally:

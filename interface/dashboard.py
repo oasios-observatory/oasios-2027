@@ -153,9 +153,9 @@ def render_overview(ctx: ServiceContext) -> None:
             st.rerun()
     with b2:
         if st.button("Check Health", key="dash_health_btn"):
-            from main import _cmd_health
+            from core.health import check_system_health
 
-            st.json(_cmd_health(str(ctx.db_path), check_ollama=True))
+            st.json(check_system_health(str(ctx.db_path), check_ollama=True))
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Experiments", counts["experiments"])
@@ -455,39 +455,48 @@ def run_app(db_path: Optional[str] = None) -> None:
 
     st.set_page_config(page_title="OASIOS Observatory", layout="wide")
 
-    page = st.sidebar.radio(
-        "Navigation",
-        [
-            "Dashboard",
-            "Setup Checklist",
-            "Experiments",
-            "Scenarios",
+    _NAV_GROUPS: dict[str, list[str]] = {
+        "Overview & Setup": ["Dashboard", "Setup Checklist"],
+        "Core Pipeline": ["Experiments", "Scenarios", "Evolution", "Multi-ASI"],
+        "Signals & World Data": [
             "Signals",
-            "Evolution",
-            "Analysis",
-            "Claims",
             "World Indicators",
-            "Hypotheses",
-            "Consistency Matrix",
             "Trends",
             "Time-Series Workbench",
-            "Signposts",
-            "Review & Releases",
-            "Stress Test",
-            "Source Governance",
-            "Elicitation",
             "Knowledge Graph",
+        ],
+        "Evaluation & Modeling": [
+            "Analysis",
+            "Claims",
+            "Hypotheses",
+            "Consistency Matrix",
+            "Signposts",
+            "Stress Test",
             "Backtesting",
             "Simulation",
-            "Multi-ASI",
-            "Help & Docs",
+            "Elicitation",
         ],
+        "Governance & Help": ["Review & Releases", "Source Governance", "Help & Docs"],
+    }
+    section = st.sidebar.selectbox(
+        "Section",
+        list(_NAV_GROUPS.keys()),
+        key="oasios_nav_section",
+    )
+    page = st.sidebar.radio(
+        "Navigation",
+        _NAV_GROUPS[section],
         key="oasios_nav",
     )
     st.sidebar.info(LOCAL_ONLY_NOTICE)
 
-    ctx = open_services(db_path=db_path, with_ollama=(page == "Experiments"))
+    ctx = open_services(
+        db_path=db_path,
+        with_ollama=(page in ("Experiments", "Evolution")),
+    )
     try:
+        if page != "Dashboard":
+            render_security_banner(ctx)
         if page == "Dashboard":
             render_overview(ctx)
         elif page == "Setup Checklist":
@@ -660,7 +669,7 @@ def run_app(db_path: Optional[str] = None) -> None:
             )
             allow_pending_ui = st.checkbox(
                 "Allow pending metric definitions ('Definition pending')",
-                value=True,
+                value=False,
                 key="pdf_allow_pending_defs",
             )
             if st.button("Generate PDF Report", key="gen_pdf_btn"):

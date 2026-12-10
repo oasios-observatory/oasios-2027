@@ -31,6 +31,8 @@ from database.repositories.trigger_repository import TriggerRepository
 from database.repositories.wildcard_repository import WildcardRepository
 from database.repositories.workbench_repository import WorkbenchRepository
 
+_INITIALIZED_DBS: set[str] = set()
+
 
 @dataclass
 class ServiceContext:
@@ -88,7 +90,10 @@ def open_services(
     resolved.parent.mkdir(parents=True, exist_ok=True)
 
     database = Database(database_path=str(resolved))
-    database.initialize()
+    db_key = str(resolved.resolve())
+    if db_key not in _INITIALIZED_DBS:
+        database.initialize()
+        _INITIALIZED_DBS.add(db_key)
 
     experiments = ExperimentRepository(database)
     parameters = ParameterRepository(database)

@@ -17,11 +17,15 @@ COPY scenario_engine/ ./scenario_engine/
 COPY validation/ ./validation/
 COPY signal_intelligence/ ./signal_intelligence/
 COPY genetic_algorithm/ ./genetic_algorithm/
+COPY composition/ ./composition/
+COPY forecasting/ ./forecasting/
+COPY simulation/ ./simulation/
 COPY analysis/ ./analysis/
 COPY interface/ ./interface/
 COPY api/ ./api/
 COPY tools/ ./tools/
 COPY config/ ./config/
+COPY prompts/ ./prompts/
 COPY docs/ ./docs/
 
 RUN pip install --no-cache-dir -e ".[api]" && mkdir -p /app/data /app/logs

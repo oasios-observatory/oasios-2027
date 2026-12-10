@@ -63,13 +63,23 @@ REQUIRED_GUIDE_KEYS = (
 
 def test_every_navigation_page_has_complete_guide():
     dash_text = (ROOT / "interface" / "dashboard.py").read_text(encoding="utf-8")
-    m = re.search(
-        r'st\.sidebar\.radio\(\s*"Navigation",\s*\[(.*?)\]',
+    gm = re.search(
+        r"_NAV_GROUPS\s*(?::[^=]+)?=\s*\{(.*?)\n\s*\}",
         dash_text,
         re.DOTALL,
     )
-    assert m is not None
-    nav_pages = re.findall(r'"([^"]+)"', m.group(1))
+    if gm is not None:
+        nav_pages = []
+        for list_m in re.finditer(r":\s*\[(.*?)\]", gm.group(1), re.DOTALL):
+            nav_pages.extend(re.findall(r'"([^"]+)"', list_m.group(1)))
+    else:
+        m = re.search(
+            r'st\.sidebar\.radio\(\s*"Navigation",\s*\[(.*?)\]',
+            dash_text,
+            re.DOTALL,
+        )
+        assert m is not None
+        nav_pages = re.findall(r'"([^"]+)"', m.group(1))
     assert "Help & Docs" in nav_pages
     for page in nav_pages:
         assert page in NAV_TO_GUIDE_KEY, f"Missing guide mapping for nav page {page!r}"

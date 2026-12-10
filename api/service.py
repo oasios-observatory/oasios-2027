@@ -45,12 +45,24 @@ class OASIOSApiService:
         self.reviews = ReviewRepository(database)
 
     def _active_snapshot_id(self, requested: Optional[str] = None) -> Optional[str]:
-        if requested:
-            return str(requested)
         snaps = self.snapshots.list_snapshots()
+        if requested:
+            req = str(requested)
+            known = {str(s["id"]) for s in snaps}
+            if req not in known:
+                raise ValueError(f"Unknown snapshot_id: {req}")
+            return req
         if snaps:
             return str(snaps[0]["id"])
         return None
+
+    def health(self) -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "epistemic_status": "system_diagnostic",
+            "snapshot_id": self._active_snapshot_id(),
+            "database": "connected" if self.database.is_connected() else "disconnected",
+        }
 
     def _envelope(
         self,
@@ -79,6 +91,7 @@ class OASIOSApiService:
     def get_scenarios(
         self,
         *,
+        item_id: Optional[str] = None,
         generation_method: Optional[str] = None,
         status: Optional[str] = None,
         include_rejected: bool = False,
@@ -93,6 +106,8 @@ class OASIOSApiService:
         filtered: list[dict[str, Any]] = []
         for r in rows:
             sid = str(r["id"])
+            if item_id and sid != item_id:
+                continue
             if not include_rejected and sid in rejected:
                 continue
             if generation_method and r.get("generation_method") != generation_method:
@@ -134,6 +149,7 @@ class OASIOSApiService:
     def get_signals(
         self,
         *,
+        item_id: Optional[str] = None,
         source_name: Optional[str] = None,
         classification: Optional[str] = None,
         reviewed_only: bool = True,
@@ -141,11 +157,21 @@ class OASIOSApiService:
         limit: int = 50,
         offset: int = 0,
     ) -> dict[str, Any]:
-        rows = self.signals.get_all(include_excluded=False, reviewed_only=reviewed_only)
+        active_snap = self._active_snapshot_id(snapshot_id)
+        if snapshot_id is not None:
+            snap_payload = self.snapshots.load_snapshot_payload(snapshot_id)
+            rows = list(snap_payload.get("signals") or [])
+        else:
+            rows = self.signals.get_all(
+                include_excluded=False, reviewed_only=reviewed_only
+            )
         fulltext_map = self.reviews.get_fulltext_allowed_map()
 
         filtered: list[dict[str, Any]] = []
         for r in rows:
+            sig_id = str(r["id"])
+            if item_id and sig_id != item_id:
+                continue
             src = str(r.get("source_name") or "").strip().lower()
             if source_name and src != source_name.strip().lower():
                 continue
@@ -175,13 +201,14 @@ class OASIOSApiService:
             items=page,
             pagination=pag,
             epistemic_status="observed_signal",
-            snapshot_id=self._active_snapshot_id(snapshot_id),
+            snapshot_id=active_snap,
             provenance_links=["/api/v1/snapshots"],
         )
 
     def get_indicators(
         self,
         *,
+        item_id: Optional[str] = None,
         status: Optional[str] = None,
         adequacy_status: Optional[str] = None,
         snapshot_id: Optional[str] = None,
@@ -192,6 +219,8 @@ class OASIOSApiService:
         filtered: list[dict[str, Any]] = []
         for r in rows:
             ind_id = str(r["id"])
+            if item_id and ind_id != item_id:
+                continue
             if status and r.get("status") != status:
                 continue
             ad = self.indicators.get_latest_adequacy(ind_id)
@@ -224,6 +253,7 @@ class OASIOSApiService:
     def get_hypotheses(
         self,
         *,
+        item_id: Optional[str] = None,
         status: Optional[str] = None,
         include_rejected: bool = False,
         snapshot_id: Optional[str] = None,
@@ -235,6 +265,8 @@ class OASIOSApiService:
         filtered: list[dict[str, Any]] = []
         for r in rows:
             hid = str(r["id"])
+            if item_id and hid != item_id:
+                continue
             if not include_rejected and hid in rejected:
                 continue
             filtered.append(
@@ -256,6 +288,7 @@ class OASIOSApiService:
     def get_claims(
         self,
         *,
+        item_id: Optional[str] = None,
         status: str = "all",
         assessed_by: Optional[str] = None,
         snapshot_id: Optional[str] = None,
@@ -286,6 +319,7 @@ class OASIOSApiService:
     def get_signposts(
         self,
         *,
+        item_id: Optional[str] = None,
         status: Optional[str] = None,
         snapshot_id: Optional[str] = None,
         limit: int = 50,

@@ -65,15 +65,27 @@ def _extract_pdf_text(pdf_path: Path) -> str:
 def test_metric_registry_pending_definitions_and_how_to_read() -> None:
     reg = load_metric_registry()
     assert "signals_count" in reg
+    todo_reg = {
+        **reg,
+        "synthetic_todo": {
+            "id": "synthetic_todo",
+            "name": "Synthetic TODO",
+            "definition": "TODO",
+            "how_to_read": "TODO",
+        },
+    }
     pending = find_pending_definitions(
-        ["signals_count", "nonexistent_metric"], registry=reg
+        ["signals_count", "synthetic_todo", "nonexistent_metric"], registry=todo_reg
     )
-    assert "signals_count" in pending
+    assert "signals_count" not in pending
+    assert "synthetic_todo" in pending
     assert "nonexistent_metric" in pending
 
-    box = format_how_to_read_box(["signals_count", "nonexistent_metric"], registry=reg)
+    box = format_how_to_read_box(
+        ["signals_count", "synthetic_todo", "nonexistent_metric"], registry=todo_reg
+    )
     assert "Definition pending" in box["text"]
-    assert "signals_count" in box["pending_definitions"]
+    assert "synthetic_todo" in box["pending_definitions"]
 
 
 def test_chart_builders_return_spec_and_matplotlib_empty_state() -> None:
@@ -265,7 +277,7 @@ def test_findings_engine_planted_vs_clean_and_delta_tracking(tmp_path: Path) -> 
 def test_no_llm_calls_in_report_modules() -> None:
     report_files = [
         "analysis/pdf_report.py",
-        "analysis/pdf_report_s27.py",
+        "analysis/pdf_report_sections.py",
         "analysis/pdf_charts.py",
         "analysis/report_findings.py",
         "analysis/metric_registry.py",

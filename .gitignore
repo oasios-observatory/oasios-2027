@@ -25,3 +25,4 @@ dist/
 *.png
 *.jpg
 *.jpeg
+*.egg-info/

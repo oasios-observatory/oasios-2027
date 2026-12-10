@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_no_env_db_or_backup_files_tracked_by_git():
+    if not (ROOT / ".git").exists():
+        pytest.skip("Not a git checkout")
     tracked = subprocess.check_output(
         ["git", "ls-files"], cwd=str(ROOT), text=True
     ).splitlines()

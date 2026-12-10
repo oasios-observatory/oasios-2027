@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import os
 import time
 from collections import deque
@@ -68,9 +69,9 @@ class ApiSecurity:
 
         reviewer_tokens = self._load_tokens("OASIOS_API_REVIEWER_TOKENS")
         reader_tokens = self._load_tokens("OASIOS_API_READER_TOKENS")
-        if token in reviewer_tokens:
+        if any(hmac.compare_digest(token, t) for t in reviewer_tokens):
             role = "reviewer"
-        elif token in reader_tokens:
+        elif any(hmac.compare_digest(token, t) for t in reader_tokens):
             role = "reader"
         else:
             raise ApiAuthError("Invalid API token.")
@@ -90,6 +91,10 @@ class ApiSecurity:
                 f"Rate limit exceeded ({self.rate_limit_per_min} requests/minute)."
             )
         win.append(now)
+        if len(self._windows) > 256:
+            stale = [k for k, v in self._windows.items() if not v or v[-1] < cutoff]
+            for k in stale:
+                del self._windows[k]
 
     @staticmethod
     def require_reviewer(role: str) -> None:

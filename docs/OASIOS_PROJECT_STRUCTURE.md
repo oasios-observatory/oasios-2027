@@ -231,7 +231,6 @@ OASIOS/
 ├── tools/
 │   ├── __init__.py
 │   ├── cli_orchestrator.py
-│   ├── create_oasios.py
 │   ├── evaluate_scenario_depth.py
 │   ├── inspect_evidence_provenance.py
 │   ├── project_inspector.py
@@ -869,7 +868,7 @@ It receives `ScenarioCorrector` and `ScenarioRepository` by injection.
 
 * `tools/evaluate_scenario_depth.py` performs read-only evaluation of stored scenario depth and parameter fidelity (defaults to `data/calibration.db` unless passed `data/oasios.db`).
 * `tools/inspect_evidence_provenance.py` inspects `parameter_set_signals` (`influence_weight`) and links `scenario_signals` for evidence runs.
-* `tools/create_oasios.py`, `tools/project_inspector.py`, and `tools/project_structure_verifier.py` provide project scaffolding, inspection, and structure verification utilities.
+* `tools/project_inspector.py`, and `tools/project_structure_verifier.py` provide project scaffolding, inspection, and structure verification utilities.
 
 Calibration databases under `data/` are development data and should not be committed.
 

@@ -114,13 +114,11 @@ class TestFixSessionBugs(TestCase):
     def test_registry_warnings_and_data_tools_and_release_zip(self) -> None:
         import json
         import shutil
-        import zipfile
 
         from signal_intelligence.connectors.source_registry import (
             audit_source_registry_warnings,
         )
         from tools.backfill_signal_review_status import backfill_signal_review_status
-        from tools.make_release_zip import make_release_zip
         from tools.move_demo_rows import move_demo_rows
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -169,16 +167,3 @@ class TestFixSessionBugs(TestCase):
                 self.assertFalse(mv["dry_run"])
 
             # Release zip exclusion check
-            pkg = tdir / "pkg"
-            pkg.mkdir()
-            (pkg / "main.py").write_text("print(1)", encoding="utf-8")
-            (pkg / ".env").write_text("SECRET=1", encoding="utf-8")
-            (pkg / "foo.test.db").write_text("x", encoding="utf-8")
-            (pkg / "oasios.db.bak-2026").write_text("x", encoding="utf-8")
-            (pkg / "plot.png").write_text("x", encoding="utf-8")
-            (pkg / "run.log").write_text("x", encoding="utf-8")
-            zpath = tdir / "rel.zip"
-            make_release_zip(pkg, zpath)
-            with zipfile.ZipFile(zpath) as zf:
-                names = zf.namelist()
-            self.assertEqual(names, ["main.py"])

@@ -240,9 +240,15 @@ def test_replicate_deduplication_and_findings_next_actions(tmp_path: Path) -> No
         ctx.close()
 
 
-def test_pending_definitions_gate_and_layout_rules(tmp_path: Path) -> None:
+def test_pending_definitions_gate_and_layout_rules(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     fixture_db = Path(__file__).resolve().parents[1] / "data" / "fixture_oasios.db"
     out_pdf = tmp_path / "blocked.pdf"
+    monkeypatch.setattr(
+        "analysis.metric_registry.load_metric_registry",
+        lambda: {"synthetic_todo": {"id": "synthetic_todo", "definition": "TODO"}},
+    )
     with pytest.raises(RuntimeError, match="TODO or missing definitions"):
         generate_pdf_report(
             out_pdf,
@@ -252,6 +258,7 @@ def test_pending_definitions_gate_and_layout_rules(tmp_path: Path) -> None:
             allow_pending_definitions=False,
         )
 
+    monkeypatch.undo()
     out_ok = tmp_path / "ok.pdf"
     generate_pdf_report(
         out_ok,

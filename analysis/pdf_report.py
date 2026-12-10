@@ -220,7 +220,7 @@ def _add_chart_block(
 ) -> None:
     import re as _re
 
-    from analysis.pdf_report_s27 import tag_toc_flowable
+    from analysis.pdf_report_sections import tag_toc_flowable
 
     clean_title = _re.sub(
         r"^(?:Visualization|Figure)\s+\d+:\s*", "", str(title)
@@ -258,7 +258,7 @@ def _build_provenance_header(
     integrity = collect_integrity_summary(ctx.database)
     inf_ver = ctx.config.get("evidence_influence.version", "1.0.0")
     snap = getattr(ctx, "active_snapshot", None)
-    from analysis.pdf_report_s27 import wrap_long_token
+    from analysis.pdf_report_sections import wrap_long_token
 
     snap_id_str = wrap_long_token(str(snap["id"])) if snap else "live_db (no snapshot)"
     # Standard 8-character SHA-256 prefix matching _file_sha256_short and snapshot IDs.
@@ -2475,7 +2475,7 @@ def _append_section_charts(
     reviewed_only: bool,
 ) -> None:
     from analysis import chart_builders as cb
-    from analysis.pdf_report_s27 import add_session26_figure_block
+    from analysis.pdf_report_sections import add_session26_figure_block
     from interface.governance_view import (
         build_registry_audit_rows,
         load_collection_control_status,
@@ -2742,7 +2742,7 @@ def generate_pdf_report(
     snapshot_id: Optional[str] = None,
 ) -> Path:
     """Generate a PDF report containing selected sections or a report type ('monitoring', 'study', 'full')."""
-    from analysis.pdf_report_s27 import (
+    from analysis.pdf_report_sections import (
         NumberedCanvas,
         ReportTracker,
         TrackingDocTemplate,
