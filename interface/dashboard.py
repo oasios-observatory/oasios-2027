@@ -101,6 +101,11 @@ def load_dashboard_overview(ctx: ServiceContext) -> dict[str, Any]:
             for e in recent
         ],
         "tool_health": {
+            "recent_runs": (
+                ctx.collection.get_collection_runs(limit=10)
+                if hasattr(ctx, "collection") and ctx.collection is not None
+                else []
+            ),
             "weekly_coverage": (
                 ctx.collection.get_weekly_coverage(weeks=8)
                 if hasattr(ctx, "collection") and ctx.collection is not None
@@ -185,6 +190,23 @@ def render_overview(ctx: ServiceContext) -> None:
         tool_health, {"scope": "reviewed-only"}
     )
     render_chart_result(st, cov_chart, key="dash_cov_heatmap")
+    recent_runs = tool_health.get("recent_runs") or []
+    if recent_runs:
+        st.caption("Recent scheduled collection runs (tool diagnostic)")
+        st.dataframe(
+            [
+                {
+                    "source_id": r.get("source_id"),
+                    "started_at": r.get("started_at"),
+                    "items_fetched": r.get("items_fetched"),
+                    "items_kept": r.get("items_kept"),
+                    "duplicates": r.get("duplicates_count"),
+                    "error": r.get("error_text") or "",
+                }
+                for r in recent_runs
+            ],
+            width="stretch",
+        )
     weekly_cov = tool_health.get("weekly_coverage") or []
     if weekly_cov:
         st.dataframe(weekly_cov, width="stretch")
@@ -196,6 +218,164 @@ def render_overview(ctx: ServiceContext) -> None:
         st.dataframe(open_alerts, width="stretch")
     else:
         st.success("No open collection alerts.")
+
+    with st.expander("Scheduled Collection (OS cron / systemd)", expanded=False):
+        from interface.safeguards import require_acting_person, require_confirmation
+        from interface.scheduler_helper import (
+            build_cron_line,
+            build_systemd_units,
+            get_scheduler_status,
+            install_cron,
+            install_systemd_timer,
+            remove_cron,
+            remove_systemd_timer,
+        )
+
+        repo_root = Path(__file__).resolve().parent.parent
+        sched_status = get_scheduler_status()
+        s_c1, s_c2 = st.columns(2)
+        s_c1.metric(
+            "cron entry",
+            "Installed" if sched_status["cron_installed"] else "Not installed",
+        )
+        s_c2.metric(
+            "systemd --user timer",
+            (
+                "Enabled"
+                if sched_status["systemd_enabled"]
+                else (
+                    "Files present"
+                    if sched_status["systemd_files_present"]
+                    else "Not installed"
+                )
+            ),
+        )
+
+        sched_backend = st.selectbox(
+            "Scheduler backend",
+            ["cron", "systemd --user"],
+            index=0,
+            key="sched_backend",
+        )
+        sched_cadence = st.selectbox(
+            "Cadence", ["weekly", "daily"], index=0, key="sched_cadence"
+        )
+        col_w, col_h, col_m = st.columns(3)
+        sched_weekday = col_w.selectbox(
+            "Weekday (weekly)",
+            [
+                "Sunday",
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday",
+                "Saturday",
+            ],
+            index=0,
+            disabled=(sched_cadence == "daily"),
+            key="sched_weekday",
+        )
+        sched_hour = int(
+            col_h.number_input(
+                "Hour (0-23)", min_value=0, max_value=23, value=3, key="sched_hour"
+            )
+        )
+        sched_minute = int(
+            col_m.number_input(
+                "Minute (0-59)", min_value=0, max_value=59, value=0, key="sched_minute"
+            )
+        )
+
+        if sched_backend == "cron":
+            st.code(
+                build_cron_line(
+                    repo_root=repo_root,
+                    cadence=sched_cadence,
+                    weekday=sched_weekday,
+                    hour=sched_hour,
+                    minute=sched_minute,
+                ),
+                language="bash",
+            )
+        else:
+            svc_txt, tmr_txt = build_systemd_units(
+                repo_root=repo_root,
+                cadence=sched_cadence,
+                weekday=sched_weekday,
+                hour=sched_hour,
+                minute=sched_minute,
+            )
+            st.code(
+                f"# oasios-collect.service\n{svc_txt}\n# oasios-collect.timer\n{tmr_txt}",
+                language="ini",
+            )
+
+        sched_actor = st.text_input(
+            "Acting person's name (required to apply)",
+            value="",
+            key="sched_actor",
+        )
+        sched_apply = st.checkbox(
+            "Apply changes to OS scheduler (unchecked = dry-run preview)",
+            value=False,
+            key="sched_apply",
+        )
+        sched_confirm = st.checkbox(
+            "Confirm: install or remove scheduled collection job",
+            value=False,
+            key="sched_confirm",
+        )
+        b_col1, b_col2 = st.columns(2)
+        if b_col1.button("Install / Update Schedule", key="sched_install_btn"):
+            try:
+                if sched_apply:
+                    require_acting_person(
+                        sched_actor, "installing scheduled collection"
+                    )
+                    require_confirmation(
+                        sched_confirm, "installing scheduled collection"
+                    )
+                if sched_backend == "cron":
+                    res = install_cron(
+                        repo_root=repo_root,
+                        cadence=sched_cadence,
+                        weekday=sched_weekday,
+                        hour=sched_hour,
+                        minute=sched_minute,
+                        dry_run=not sched_apply,
+                    )
+                else:
+                    res = install_systemd_timer(
+                        repo_root=repo_root,
+                        cadence=sched_cadence,
+                        weekday=sched_weekday,
+                        hour=sched_hour,
+                        minute=sched_minute,
+                        dry_run=not sched_apply,
+                    )
+                if res.get("status") == "error":
+                    st.error(res.get("error") or "Scheduler update failed.")
+                else:
+                    st.json(res)
+            except Exception as exc:
+                st.error(str(exc))
+
+        if b_col2.button("Remove Schedule", key="sched_remove_btn"):
+            try:
+                if sched_apply:
+                    require_acting_person(sched_actor, "removing scheduled collection")
+                    require_confirmation(sched_confirm, "removing scheduled collection")
+                if sched_backend == "cron":
+                    res = remove_cron(dry_run=not sched_apply)
+                else:
+                    res = remove_systemd_timer(dry_run=not sched_apply)
+                if res.get("status") == "error":
+                    st.error(res.get("error") or "Scheduler removal failed.")
+                else:
+                    st.json(res)
+            except Exception as exc:
+                st.error(str(exc))
 
     st.subheader("Next Actions")
     st.caption(

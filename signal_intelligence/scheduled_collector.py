@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import logging
+import sys
+import time
 from datetime import datetime, timezone
 from typing import Any, Callable, Optional, Sequence
 
@@ -162,6 +165,7 @@ def collect_reviewed_sources(
     max_items: int = 10,
     anomaly_factor: float = 2.0,
     connector_factories: Optional[dict[str, ConnectorFactory]] = None,
+    sleep_fn: Optional[Callable[[float], None]] = None,
 ) -> dict[str, Any]:
     """Run scheduled collection strictly on reviewed OPEN sources; refuses unreviewed or excluded sources."""
     cfg = config or ConfigManager()
@@ -187,11 +191,22 @@ def collect_reviewed_sources(
 
     runs: list[dict[str, Any]] = []
     alerts_created: list[dict[str, Any]] = []
+    warnings_list: list[dict[str, str]] = []
+    _sleep = sleep_fn or time.sleep
+    _mod_logger = logging.getLogger(__name__)
+    _app_logger = log_mgr.get_logger("application")
 
-    for sid in target_sources:
+    for idx, sid in enumerate(target_sources):
         entry = reg.assert_allowed(
             sid, allow_conditional_if_reviewed=False, allow_unreviewed=False
         )
+        if not str(getattr(entry, "terms_url", None) or "").strip():
+            warn_msg = f"Source '{sid}' has no terms_url recorded in source_registry."
+            _mod_logger.warning(warn_msg)
+            _app_logger.warning(warn_msg)
+            print(f"WARNING: {warn_msg}", file=sys.stderr)
+            warnings_list.append({"source_id": sid, "warning": warn_msg})
+
         started_at = _utc_now_iso()
         items_fetched = 0
         items_kept = 0
@@ -206,6 +221,17 @@ def collect_reviewed_sources(
             if factory is None:
                 raise ValueError(f"No connector registered for source {sid!r}.")
             connector = factory(cfg, log_mgr, reg)
+            rate_limit_sec = float(getattr(entry, "rate_limit_seconds", 0.0) or 0.0)
+            if rate_limit_sec > 0.0:
+                if hasattr(connector, "min_request_interval"):
+                    current_interval = float(
+                        getattr(connector, "min_request_interval", 0.0) or 0.0
+                    )
+                    connector.min_request_interval = max(
+                        current_interval, rate_limit_sec
+                    )
+                if idx > 0:
+                    _sleep(rate_limit_sec)
             raw_items = connector.fetch_signals(query=query, max_items=max_items)
             items_fetched = len(raw_items)
             rate_limit_events = int(getattr(connector, "rate_limit_events", 0) or 0)
@@ -315,6 +341,8 @@ def collect_reviewed_sources(
         "sources_run": target_sources,
         "runs_count": len(runs),
         "alerts_created_count": len(alerts_created),
+        "warnings_count": len(warnings_list),
+        "warnings": warnings_list,
         "runs": runs,
         "alerts": alerts_created,
     }

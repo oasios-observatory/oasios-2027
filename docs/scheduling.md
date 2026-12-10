@@ -9,6 +9,8 @@ applies_to: 0.2.x
 
 OASIOS supports unattended weekly collection strictly limited to **human-reviewed `OPEN` sources** in `config/source_registry.json`.
 
+> **Note:** OASIOS does not install background jobs automatically. A human operator must install and enable the `cron` entry or `systemd` timer below.
+
 ## Commands
 - **Collect all reviewed sources:**
   ```bash

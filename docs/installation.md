@@ -193,6 +193,33 @@ Only reviewed sources run. The machine must be on at the scheduled time.
 Delete the project folder and the virtual environment. To remove models, run `ollama rm <model>`. Your database file contains all stored scenarios, signals and claims, so keep a copy if you may need them.
 ---
 
+## Docker (optional)
+
+Build the image (excludes `data/`, `.env`, and backups via `.dockerignore`):
+```bash
+docker build -t oasios .
+```
+
+Run the Streamlit UI with a mounted `data/` volume and Ollama reached over the network:
+```bash
+docker run --rm -p 8501:8501 \
+  -v "$(pwd)/data:/app/data" \
+  -e OLLAMA_HOST=http://host.docker.internal:11434 \
+  --add-host=host.docker.internal:host-gateway \
+  oasios
+```
+
+Run CLI commands (for example `health` or `collect`) against the same mounted `data/` volume:
+```bash
+docker run --rm \
+  -v "$(pwd)/data:/app/data" \
+  -e OLLAMA_HOST=http://host.docker.internal:11434 \
+  --add-host=host.docker.internal:host-gateway \
+  oasios python main.py health --check-ollama
+```
+
+---
+
 ## Post-Install Verification
 
 Verify database migrations, Ollama connectivity, and documentation consistency:

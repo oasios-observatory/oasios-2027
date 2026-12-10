@@ -1211,6 +1211,39 @@ def _build_parser() -> argparse.ArgumentParser:
     p_comp.add_argument("--seed", type=int, default=42)
     p_comp.add_argument("--db-path", default=None, help="Path to SQLite database.")
 
+    # backup
+    p_backup = sub.add_parser(
+        "backup",
+        help="Create a timestamped SQLite backup (.bak-<UTC>) of the database.",
+    )
+    p_backup.add_argument("--db-path", default=None, help="Path to SQLite database.")
+
+    # backups
+    p_backups = sub.add_parser(
+        "backups",
+        help="List or prune timestamped database backups (.bak-*).",
+    )
+    p_backups.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    p_backups.add_argument(
+        "--prune",
+        action="store_true",
+        default=False,
+        help="Delete older backups beyond --keep N (requires confirmation).",
+    )
+    p_backups.add_argument(
+        "--keep",
+        type=int,
+        default=None,
+        help="Number of newest backups to retain when using --prune.",
+    )
+    p_backups.add_argument(
+        "-y",
+        "--yes",
+        action="store_true",
+        default=False,
+        help="Confirm pruning without interactive prompt.",
+    )
+
     return parser
 
 
@@ -1368,6 +1401,124 @@ def _cmd_mark_abandoned(
         }
     finally:
         ctx.close()
+
+
+def _resolve_db_path(db_path: Optional[str]) -> Path:
+    if db_path:
+        return Path(db_path)
+    from core.config_manager import ConfigManager
+
+    cfg = ConfigManager()
+    return Path(str(cfg.get("database.path", "data/oasios.db")))
+
+
+def _list_db_backups(db_file: Path) -> list[Path]:
+    pattern = f"{db_file.name}.bak-*"
+    candidates = [p for p in db_file.parent.glob(pattern) if p.is_file()]
+    candidates.sort(key=lambda p: (p.stat().st_mtime, p.name), reverse=True)
+    return candidates
+
+
+def _cmd_backup(db_path: Optional[str]) -> tuple[int, dict[str, Any]]:
+    import sqlite3
+    from datetime import datetime, timezone
+
+    db_file = _resolve_db_path(db_path)
+    if not db_file.exists():
+        return 1, {"status": "error", "error": f"Database not found: {db_file}"}
+
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    bak_path = db_file.with_name(f"{db_file.name}.bak-{ts}")
+    idx = 1
+    while bak_path.exists():
+        bak_path = db_file.with_name(f"{db_file.name}.bak-{ts}-{idx}")
+        idx += 1
+
+    src_conn = sqlite3.connect(str(db_file))
+    dst_conn = sqlite3.connect(str(bak_path))
+    try:
+        src_conn.backup(dst_conn)
+    finally:
+        dst_conn.close()
+        src_conn.close()
+
+    return 0, {
+        "status": "ok",
+        "database": str(db_file),
+        "backup_path": str(bak_path),
+        "size_bytes": bak_path.stat().st_size,
+    }
+
+
+def _cmd_backups(
+    db_path: Optional[str],
+    *,
+    prune: bool = False,
+    keep: Optional[int] = None,
+    assume_yes: bool = False,
+) -> tuple[int, dict[str, Any]]:
+    db_file = _resolve_db_path(db_path)
+    backups = _list_db_backups(db_file) if db_file.parent.exists() else []
+
+    if not prune:
+        return 0, {
+            "database": str(db_file),
+            "count": len(backups),
+            "backups": [
+                {
+                    "path": str(b),
+                    "name": b.name,
+                    "size_bytes": b.stat().st_size,
+                }
+                for b in backups
+            ],
+        }
+
+    if keep is None or keep < 0:
+        return 1, {
+            "status": "error",
+            "error": "--prune requires --keep N with N >= 0.",
+        }
+
+    to_keep = backups[:keep]
+    to_delete = backups[keep:]
+    if not to_delete:
+        return 0, {
+            "status": "ok",
+            "database": str(db_file),
+            "kept": [str(b) for b in to_keep],
+            "deleted": [],
+            "message": "Nothing to prune.",
+        }
+
+    print("Backups scheduled for deletion:")
+    for b in to_delete:
+        print(f"  - {b} ({b.stat().st_size} bytes)")
+
+    if not assume_yes:
+        try:
+            ans = input(f"Delete {len(to_delete)} backup file(s)? [y/N]: ")
+        except (EOFError, KeyboardInterrupt):
+            ans = ""
+        if ans.strip().lower() not in {"y", "yes"}:
+            return 1, {
+                "status": "aborted",
+                "database": str(db_file),
+                "would_delete": [str(b) for b in to_delete],
+                "deleted": [],
+            }
+
+    deleted: list[str] = []
+    for b in to_delete:
+        b.unlink()
+        deleted.append(str(b))
+
+    return 0, {
+        "status": "ok",
+        "database": str(db_file),
+        "kept": [str(b) for b in to_keep],
+        "deleted": deleted,
+    }
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -2679,6 +2830,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return 0
         finally:
             ctx.close()
+
+    if args.command == "backup":
+        code, payload = _cmd_backup(args.db_path)
+        print(json.dumps(payload, indent=2))
+        return code
+
+    if args.command == "backups":
+        code, payload = _cmd_backups(
+            args.db_path,
+            prune=bool(getattr(args, "prune", False)),
+            keep=getattr(args, "keep", None),
+            assume_yes=bool(getattr(args, "yes", False)),
+        )
+        print(json.dumps(payload, indent=2))
+        return code
 
     return 1
 
