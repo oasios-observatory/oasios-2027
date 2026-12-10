@@ -5,6 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Optional
 
+from analysis.chart_builders import (
+    build_multi_asi_audit_chart,
+    build_multi_asi_rejection_chart,
+)
 from analysis.multi_asi_exploration import (
     EXPLORATION_LABEL,
     SAMPLING_QUOTA_LINE,
@@ -26,17 +30,13 @@ from analysis.narrative_qualitative_audit import (
 from composition.composer import plan_composition_dry_run
 from interface import ServiceContext
 from interface.banners import render_active_banners
+from interface.chart_renderer import render_chart_result
 from interface.safeguards import (
     assert_writable_db,
     render_security_banner,
     require_acting_person,
     require_confirmation,
 )
-from analysis.chart_builders import (
-    build_multi_asi_audit_chart,
-    build_multi_asi_rejection_chart,
-)
-from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 from parameter_engine.multi_asi import plan_multi_asi_run
 

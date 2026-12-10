@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 
@@ -259,3 +260,14 @@ def test_configuration_export(config_environment):
     exported["ollama"]["model"] = "modified"
 
     assert manager.get("ollama.model") == "Gemma3:4b"
+
+
+def test_models_json_and_ollama_json_agree_on_default_model():
+    root = Path(__file__).resolve().parent.parent
+    models_cfg = json.loads(
+        (root / "config" / "models.json").read_text(encoding="utf-8")
+    )
+    ollama_cfg = json.loads(
+        (root / "config" / "ollama.json").read_text(encoding="utf-8")
+    )
+    assert models_cfg["default_model"] == ollama_cfg["model"]

@@ -6,13 +6,13 @@ from typing import Any
 
 from analysis.release_refresh import compare_releases
 from interface import ServiceContext
+from interface.docs_helper import render_term_help
 from interface.safeguards import (
     assert_writable_db,
     render_security_banner,
     require_acting_person,
     require_confirmation,
 )
-from interface.docs_helper import render_term_help
 from interface.ui_guides import render_page_guide
 
 

@@ -247,14 +247,12 @@ class CollectionRepository:
         anomaly_factor: float = 2.0,
     ) -> list[dict[str, Any]]:
         """Return weekly source coverage with trailing 4-week median, anomaly flags, and source_events."""
-        rows = self.database.fetchall(
-            """
+        rows = self.database.fetchall("""
             SELECT source_id, iso_week, run_count, items_fetched, items_kept,
                    items_rejected, duplicates_count, rate_limit_events
             FROM source_coverage
             ORDER BY source_id ASC, iso_week ASC
-            """
-        )
+            """)
         events = self.get_source_events()
         events_by_key: dict[tuple[str, str], list[dict[str, Any]]] = {}
         for ev in events:

@@ -298,8 +298,15 @@ def render(ctx: ServiceContext) -> None:
             "Run a local Ollama model smoke test, a single cold-start signal ablation cell, "
             "or a digest-pinned Step 19 confirmatory condition."
         )
-        t_mod, t_abl, t_s19 = st.tabs(
-            ["Model Smoke Test", "Cold-Start Ablation", "Pinned Step 19"]
+        from contextlib import nullcontext
+
+        _tabs = list(
+            st.tabs(["Model Smoke Test", "Cold-Start Ablation", "Pinned Step 19"]) or []
+        )
+        t_mod, t_abl, t_s19 = (
+            _tabs[0] if len(_tabs) > 0 else nullcontext(),
+            _tabs[1] if len(_tabs) > 1 else nullcontext(),
+            _tabs[2] if len(_tabs) > 2 else nullcontext(),
         )
         with t_mod:
             chk_model = st.text_input(

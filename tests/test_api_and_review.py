@@ -59,16 +59,14 @@ def _seed_api_db(tmp_path: Path) -> Database:
     exp_id = str(uuid.uuid4())
     ps_id = str(uuid.uuid4())
     with db.transaction():
-        db.execute(
-            """
+        db.execute("""
             INSERT OR IGNORE INTO source_registry (
                 source_id, display_name, access_class, reviewed, review_date, reviewer,
                 metadata_allowed, full_text_allowed
             ) VALUES
                 ('src_open', 'Open Source', 'OPEN', 1, '2026-12-06', 'Mike', 1, 1),
                 ('src_restricted', 'Restricted Source', 'CONDITIONAL', 1, '2026-12-06', 'Mike', 1, 0)
-            """
-        )
+            """)
         db.execute(
             "INSERT INTO experiments (id, name, generation_method, random_seed, status) VALUES (?, 'api-exp', 'speculative', 42, 'completed')",
             (exp_id,),
@@ -90,8 +88,7 @@ def _seed_api_db(tmp_path: Path) -> Database:
             """,
             (exp_id, ps_id),
         )
-        db.execute(
-            """
+        db.execute("""
             INSERT INTO signals (
                 id, title, description, source_name, source_url, signal_type,
                 classification, relevance_score, classification_confidence,
@@ -100,16 +97,13 @@ def _seed_api_db(tmp_path: Path) -> Database:
                 ('sig-open', 'Open Signal', 'Open desc', 'src_open', 'https://open.org/1', 'weak_signal', 'ai_capability', 0.8, 0.9, 'Full open text', 'h_open', 'reviewed', 0),
                 ('sig-restr', 'Restricted Signal', 'Secret desc', 'src_restricted', 'https://restr.org/1', 'weak_signal', 'ai_capability', 0.8, 0.9, 'Restricted full text', 'h_restr', 'reviewed', 0),
                 ('sig-excl', 'Excluded Signal', 'Excluded desc', 'src_open', 'https://open.org/2', 'weak_signal', 'ai_capability', 0.8, 0.9, 'Excluded', 'h_excl', 'reviewed', 1)
-            """
-        )
-        db.execute(
-            """
+            """)
+        db.execute("""
             INSERT INTO corpus_snapshots (
                 id, label, signal_count, registry_state_hash, taxonomy_version,
                 classifier_version, influence_model_version, schema_version, content_hash, file_path
             ) VALUES ('snap-1', 'v1', 2, 'rhash', 'v1', 'v1', 'v1', '1.0', 'chash', 'data/snapshots/snap1.json')
-            """
-        )
+            """)
     return db
 
 

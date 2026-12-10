@@ -1,6 +1,5 @@
-"""Scenario generation and assembly tests."""
+"""Scenario generation and assembly tests.
 
-"""
 OASIOS Scenario Engine Tests.
 
 Tests:

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from analysis.chart_builders import build_simulation_trajectory_shell
 from database.repositories.indicator_repository import IndicatorRepository
 from database.repositories.simulation_repository import SimulationRepository
 from interface import ServiceContext
 from interface.banners import render_active_banners
-from analysis.chart_builders import build_simulation_trajectory_shell
 from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 from simulation import (

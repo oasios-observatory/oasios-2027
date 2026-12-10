@@ -408,15 +408,13 @@ def test_setup_checklist_statuses_across_stages(tmp_path: Path):
         now = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
         # 1 reviewed source missing evidence -> in progress
         with ctx2.database.transaction():
-            ctx2.database.execute(
-                """
+            ctx2.database.execute("""
                 INSERT INTO source_registry (
                     source_id, display_name, access_class, reviewed, review_date,
                     reviewer, license, attribution, terms_url, metadata_allowed,
                     full_text_allowed, rate_limit_seconds, notes
                 ) VALUES ('arxiv', 'arXiv', 'OPEN', 1, '2026-12-01', 'Alice', 'CC0', 'arXiv', '', 1, 0, 3.0, '')
-                """
-            )
+                """)
         # Old collection run (> 8 days) + 1 open alert -> both in progress
         old_ts = (now - timedelta(days=12)).isoformat().replace("+00:00", "Z")
         ctx2.collection.record_collection_run(
@@ -504,15 +502,13 @@ def test_setup_checklist_statuses_across_stages(tmp_path: Path):
     try:
         now = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
         with ctx3.database.transaction():
-            ctx3.database.execute(
-                """
+            ctx3.database.execute("""
                 INSERT INTO source_registry (
                     source_id, display_name, access_class, reviewed, review_date,
                     reviewer, license, attribution, terms_url, metadata_allowed,
                     full_text_allowed, rate_limit_seconds, notes
                 ) VALUES ('arxiv', 'arXiv', 'OPEN', 1, '2026-12-01', 'Alice', 'arXiv-API-Terms', 'arXiv', 'https://info.arxiv.org/help/api/tou.html', 1, 0, 3.0, 'Verified')
-                """
-            )
+                """)
         recent_ts = (now - timedelta(days=1)).isoformat().replace("+00:00", "Z")
         ctx3.collection.record_collection_run(
             source_id="arxiv", started_at=recent_ts, ended_at=recent_ts, items_kept=5

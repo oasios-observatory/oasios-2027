@@ -57,8 +57,7 @@ def _safe_json(raw: Any) -> dict[str, Any]:
 def evaluate_database(db_path: Path) -> dict[str, Any]:
     db = Database(database_path=str(db_path))
     try:
-        rows = db.fetchall(
-            """
+        rows = db.fetchall("""
             SELECT
                 s.id AS scenario_id,
                 s.experiment_id,
@@ -75,8 +74,7 @@ def evaluate_database(db_path: Path) -> dict[str, Any]:
             FROM scenarios s
             LEFT JOIN parameter_sets p ON s.parameter_set_id = p.id
             ORDER BY s.rowid ASC
-            """
-        )
+            """)
     finally:
         db.close()
 

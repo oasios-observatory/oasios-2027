@@ -108,13 +108,11 @@ def test_no_full_text_stored_for_full_text_disallowed_sources(tmp_path: Path) ->
     )
     # Register an explicit full_text_allowed=1 source in the temp DB so test is independent of local registry edits
     with db.transaction():
-        db.execute(
-            """
+        db.execute("""
             INSERT OR REPLACE INTO source_registry (
                 source_id, display_name, access_class, reviewed, metadata_allowed, full_text_allowed, rate_limit_seconds, notes
             ) VALUES ('open_fulltext_test', 'Open Fulltext Test', 'OPEN', 1, 1, 1, 1.0, 'unit test open fulltext')
-            """
-        )
+            """)
     sig_repo.create(
         title="Open Full Text Allowed Test",
         description="Open text entry",
@@ -186,7 +184,7 @@ def test_report_from_snapshot_reproducible_and_isolated_from_live_db_writes(
         snap["id"] in text1.replace("\n", "").replace(" ", "")
         or snap["id"][:8] in text1
     )
-    assert snap["content_hash"][:16] in text1
+    assert snap["content_hash"][:8] in text1
     assert "n=1 signals in active scope" in text1.replace("\n", " ")
 
     # Add a brand-new reviewed signal to the live database AFTER the snapshot

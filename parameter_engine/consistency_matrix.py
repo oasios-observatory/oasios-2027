@@ -13,6 +13,13 @@ VALID_RATINGS = frozenset({"consistent", "conditional", "inconsistent"})
 ALL_TEMPLATE_RATINGS = frozenset(
     {"consistent", "conditional", "inconsistent", "unrated"}
 )
+EXAMPLE_MATRIX_LABEL = "example matrix, not human-reviewed"
+
+
+def is_example_matrix_version(version: Optional[str]) -> bool:
+    """Return True when matrix_version refers to a bundled example matrix."""
+    return str(version or "").strip().lower().startswith("example")
+
 
 _SCHEMA_PATH = (
     Path(__file__).resolve().parents[1] / "config" / "schemas" / "parameter_schema.json"

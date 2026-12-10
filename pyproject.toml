@@ -1,12 +1,62 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "oasios"
 version = "0.2.0"
 description = "Open Artificial Superintelligence Ontologies and Scenarios Observatory"
 requires-python = ">=3.10"
-dependencies = [ "requests>=2.31.0", "pydantic>=2.5.0", "python-dotenv>=1.0.0", "streamlit>=1.30.0", "pandas>=2.1.0", "numpy>=1.26.0", "plotly>=5.18.0", "deap>=1.4.1", "beautifulsoup4>=4.12.0", "jsonschema>=4.20.0", "reportlab>=4.0.0", "pyyaml>=6.0", "matplotlib>=3.8.0", ]
+dependencies = [
+    "requests>=2.31.0",
+    "pydantic>=2.5.0",
+    "python-dotenv>=1.0.0",
+    "streamlit>=1.30.0",
+    "pandas>=2.1.0",
+    "numpy>=1.26.0",
+    "plotly>=5.18.0",
+    "deap>=1.4.1",
+    "beautifulsoup4>=4.12.0",
+    "jsonschema>=4.20.0",
+    "reportlab>=4.0.0",
+    "pyyaml>=6.0",
+    "matplotlib>=3.8.0",
+    "pypdf>=4.0.0",
+]
 
 [project.optional-dependencies]
-dev = [ "pytest>=7.4.0", "pytest-cov>=4.1.0", "black>=23.12.0", "ruff>=0.1.9", ]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "pytest-xdist>=3.5.0",
+    "black>=23.12.0",
+    "ruff>=0.1.9",
+]
+api = [
+    "fastapi>=0.110.0",
+    "uvicorn>=0.29.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = [
+    "analysis*",
+    "api*",
+    "composition*",
+    "core*",
+    "database*",
+    "forecasting*",
+    "genetic_algorithm*",
+    "interface*",
+    "parameter_engine*",
+    "pyactx*",
+    "scenario_engine*",
+    "signal_intelligence*",
+    "simulation*",
+    "tools*",
+    "validation*",
+]
+exclude = ["tests*", "data*", "docs*", "logs*", "backups*", "exports*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -24,6 +74,17 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
 ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"audit_scenarios.py" = ["E402"]
+"calibrate_validation.py" = ["E402"]
+"run_experiment.py" = ["E402"]
+"select_model.py" = ["E402"]
+"interface/dashboard.py" = ["E402"]
+"analysis/claim_registry.py" = ["E402"]
+"analysis/pdf_charts.py" = ["E402"]
+"analysis/pdf_report.py" = ["E402"]
+"tools/*.py" = ["E402"]
 
 [tool.coverage.run]
 source = ["core", "database", "parameter_engine", "scenario_engine", "validation", "signal_intelligence", "genetic_algorithm", "analysis", "interface", "tools"]

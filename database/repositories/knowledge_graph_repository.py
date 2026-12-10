@@ -455,8 +455,7 @@ class KnowledgeGraphRepository:
                 (entity_id, entity_id),
             )
         else:
-            rows = self.database.fetchall(
-                """
+            rows = self.database.fetchall("""
                 SELECT r.*,
                        ef.canonical_name AS from_name, ef.type AS from_type,
                        et.canonical_name AS to_name, et.type AS to_type
@@ -464,8 +463,7 @@ class KnowledgeGraphRepository:
                 JOIN entities ef ON ef.id = r.from_entity_id
                 JOIN entities et ON et.id = r.to_entity_id
                 ORDER BY r.created_at DESC
-                """
-            )
+                """)
         return [dict(r) for r in rows]
 
     # --------------------------------------------------------
@@ -614,8 +612,7 @@ class KnowledgeGraphRepository:
             else "m1.resolution_status = 'resolved' AND m1.assessed_by != 'llm' "
             "AND m2.resolution_status = 'resolved' AND m2.assessed_by != 'llm'"
         )
-        rows = self.database.fetchall(
-            f"""
+        rows = self.database.fetchall(f"""
             SELECT m1.entity_id AS entity_a_id, e1.canonical_name AS entity_a_name, e1.type AS entity_a_type,
                    m2.entity_id AS entity_b_id, e2.canonical_name AS entity_b_name, e2.type AS entity_b_type,
                    s.id AS signal_id, s.source_name, s.metadata_json
@@ -630,8 +627,7 @@ class KnowledgeGraphRepository:
             WHERE m1.signal_id IS NOT NULL
               AND COALESCE(s.excluded, 0) = 0
               AND {status_clause}
-            """
-        )
+            """)
 
         pairs: dict[tuple[str, str], dict[str, Any]] = {}
         for r in rows:

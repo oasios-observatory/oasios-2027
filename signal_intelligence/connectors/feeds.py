@@ -15,7 +15,11 @@ from typing import Iterable, Optional, Sequence
 
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager
-from signal_intelligence.connectors.base import BaseConnector, ConnectorError
+from signal_intelligence.connectors.base import (
+    BaseConnector,
+    ConnectorError,
+    normalize_publication_date,
+)
 from signal_intelligence.scraper import RawCollectedItem
 
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -225,13 +229,18 @@ class FeedConnector(BaseConnector):
                 continue
 
             uri = link or f"{feed_url}#item-{idx}"
+            norm_published = normalize_publication_date(
+                published,
+                logger=getattr(self, "logger", None),
+                source=self.source_name,
+            )
             items.append(
                 RawCollectedItem(
                     source=self.source_name,
                     uri=uri,
                     title=title or uri,
                     content=content or title,
-                    published_at=published,
+                    published_at=norm_published,
                     metadata={
                         "source_kind": "blog_or_feed",
                         "feed_url": feed_url,

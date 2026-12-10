@@ -421,8 +421,7 @@ class HypothesisRepository:
         self, *, status: Optional[str] = None, latest_only: bool = True
     ) -> list[dict[str, Any]]:
         if latest_only:
-            rows = self.database.fetchall(
-                """
+            rows = self.database.fetchall("""
                 SELECT h.*
                 FROM causal_hypotheses h
                 INNER JOIN (
@@ -431,8 +430,7 @@ class HypothesisRepository:
                     GROUP BY hypothesis_key
                 ) m ON h.hypothesis_key = m.hypothesis_key AND h.version = m.max_v
                 ORDER BY h.hypothesis_key ASC
-                """
-            )
+                """)
         else:
             rows = self.database.fetchall(
                 "SELECT * FROM causal_hypotheses ORDER BY hypothesis_key ASC, version ASC"
@@ -468,8 +466,7 @@ class HypothesisRepository:
     def get_unlinked_claims(self) -> list[dict[str, Any]]:
         """Return forecast_claims that have no hypothesis_links row (linked_type='claim')."""
         try:
-            rows = self.database.fetchall(
-                """
+            rows = self.database.fetchall("""
                 SELECT c.id, c.title, c.indicator, c.resolution_date
                 FROM forecast_claims c
                 WHERE NOT EXISTS (
@@ -477,8 +474,7 @@ class HypothesisRepository:
                     WHERE l.linked_type = 'claim' AND l.linked_ref = c.id
                 )
                 ORDER BY c.resolution_date ASC
-                """
-            )
+                """)
             return [dict(r) for r in rows]
         except Exception:
             return []

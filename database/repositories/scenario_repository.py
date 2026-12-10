@@ -1,6 +1,5 @@
-"""Scenario storage and retrieval."""
+"""Scenario storage and retrieval.
 
-"""
 OASIOS Scenario Repository.
 
 Responsibilities:

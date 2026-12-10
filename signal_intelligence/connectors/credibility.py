@@ -566,7 +566,7 @@ def count_corroboration_by_group(
 
 
 def coverage_report_by_source(
-    signals: Sequence[dict[str, Any]]
+    signals: Sequence[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     """Produce a per-source coverage report with attribution, unique stories, and corroboration."""
     corrob = count_corroboration_by_group(signals)

@@ -38,6 +38,27 @@ def _build_parser() -> argparse.ArgumentParser:
         default=False,
         help="Verify live Ollama server connectivity.",
     )
+    p_health.add_argument(
+        "--stale-hours",
+        type=float,
+        default=24.0,
+        help="Hours without a checkpoint before a running experiment is flagged stale.",
+    )
+
+    # mark-abandoned
+    p_abandon = sub.add_parser(
+        "mark-abandoned",
+        help="Explicitly mark a stale running experiment as abandoned (status='cancelled').",
+    )
+    p_abandon.add_argument("experiment_id", help="Experiment ID to mark abandoned.")
+    p_abandon.add_argument("--db-path", default=None, help="Path to SQLite database.")
+    p_abandon.add_argument(
+        "-y",
+        "--yes",
+        action="store_true",
+        default=False,
+        help="Confirm marking the experiment abandoned without interactive prompt.",
+    )
 
     # scrape
     p_scrape = sub.add_parser("scrape", help="Collect and persist weak signals.")
@@ -1193,7 +1214,76 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _cmd_health(db_path: Optional[str], check_ollama: bool) -> dict[str, Any]:
+def _parse_utc_iso(raw: Optional[str]) -> Optional[Any]:
+    from datetime import datetime, timezone
+
+    if not raw or not str(raw).strip():
+        return None
+    s = str(raw).strip()
+    if s.endswith("Z") or s.endswith("z"):
+        s = s[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _find_stale_running_experiments(
+    ctx: Any,
+    *,
+    stale_hours: float = 24.0,
+) -> list[dict[str, Any]]:
+    from datetime import datetime, timedelta, timezone
+
+    running = ctx.experiments.get_by_status("running")
+    if not running:
+        return []
+
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=float(stale_hours))
+    stale: list[dict[str, Any]] = []
+    for exp in running:
+        exp_id = str(exp.get("id") or "")
+        latest_cp: Optional[str] = None
+        try:
+            row = ctx.database.fetchone(
+                "SELECT MAX(updated_at) AS latest_cp FROM run_checkpoints WHERE experiment_id = ?",
+                (exp_id,),
+            )
+            if row is not None:
+                latest_cp = row["latest_cp"]
+        except Exception:
+            latest_cp = None
+
+        last_activity = (
+            latest_cp
+            or exp.get("started_at")
+            or exp.get("updated_at")
+            or exp.get("created_at")
+        )
+        last_dt = _parse_utc_iso(last_activity)
+        if last_dt is None or last_dt < cutoff:
+            stale.append(
+                {
+                    "id": exp_id,
+                    "name": exp.get("name"),
+                    "status": exp.get("status"),
+                    "created_at": exp.get("created_at"),
+                    "last_checkpoint_at": latest_cp,
+                    "last_activity_at": last_activity,
+                    "suggested_command": f"python main.py mark-abandoned {exp_id}",
+                }
+            )
+    return stale
+
+
+def _cmd_health(
+    db_path: Optional[str],
+    check_ollama: bool,
+    stale_hours: float = 24.0,
+) -> dict[str, Any]:
     ctx = open_services(db_path=db_path, with_ollama=check_ollama)
     try:
         snap = ResourceManager().snapshot("health")
@@ -1209,6 +1299,8 @@ def _cmd_health(db_path: Optional[str], check_ollama: bool) -> dict[str, Any]:
                 ollama_status["connected"] = False
                 ollama_status["error"] = str(exc)
 
+        stale_running = _find_stale_running_experiments(ctx, stale_hours=stale_hours)
+
         return {
             "status": "ok",
             "database": {
@@ -1220,12 +1312,59 @@ def _cmd_health(db_path: Optional[str], check_ollama: bool) -> dict[str, Any]:
                 "signals": ctx.signals.count(),
                 "evolution_generations": ctx.evolution.count_generations(),
             },
+            "stale_running_experiments": stale_running,
             "resource_telemetry": {
                 "process_rss_mb": snap.process_rss_mb,
                 "system_available_mb": snap.system_available_mb,
                 "load_avg_1m": snap.load_avg_1m,
             },
             "ollama": ollama_status,
+        }
+    finally:
+        ctx.close()
+
+
+def _cmd_mark_abandoned(
+    experiment_id: str,
+    db_path: Optional[str],
+    assume_yes: bool = False,
+) -> tuple[int, dict[str, Any]]:
+    ctx = open_services(db_path=db_path, with_ollama=False)
+    try:
+        exp = ctx.experiments.get_by_id(experiment_id)
+        if exp is None:
+            return 1, {
+                "status": "error",
+                "error": f"Experiment not found: {experiment_id}",
+            }
+        if exp.get("status") != "running":
+            return 1, {
+                "status": "error",
+                "error": (
+                    f"Experiment {experiment_id} has status {exp.get('status')!r}, "
+                    "not 'running'."
+                ),
+            }
+        if not assume_yes:
+            try:
+                ans = input(
+                    f"Mark running experiment {experiment_id} ({exp.get('name')}) "
+                    "as abandoned (status='cancelled')? [y/N]: "
+                )
+            except (EOFError, KeyboardInterrupt):
+                ans = ""
+            if ans.strip().lower() not in {"y", "yes"}:
+                return 1, {
+                    "status": "aborted",
+                    "experiment_id": experiment_id,
+                    "experiment_status": "running",
+                }
+        ctx.experiments.update_status(experiment_id, "cancelled")
+        return 0, {
+            "status": "ok",
+            "experiment_id": experiment_id,
+            "previous_status": "running",
+            "new_status": "cancelled",
         }
     finally:
         ctx.close()
@@ -1254,9 +1393,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return subprocess.call(cmd)
 
     if args.command == "health":
-        report = _cmd_health(args.db_path, args.check_ollama)
+        report = _cmd_health(
+            args.db_path,
+            args.check_ollama,
+            stale_hours=float(getattr(args, "stale_hours", 24.0)),
+        )
         print(json.dumps(report, indent=2))
         return 0
+
+    if args.command == "mark-abandoned":
+        code, payload = _cmd_mark_abandoned(
+            args.experiment_id,
+            args.db_path,
+            assume_yes=bool(getattr(args, "yes", False)),
+        )
+        print(json.dumps(payload, indent=2))
+        return code
 
     if args.command == "scrape":
         ctx = open_services(db_path=args.db_path, with_ollama=False)

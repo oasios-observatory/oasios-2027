@@ -44,10 +44,14 @@ source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.
 ### Step 3: Install the dependencies
 ```bash
 pip install -r requirements-lock.txt     # pinned versions (recommended)
-# or
-pip install -r requirements.txt
+# or editable install from pyproject.toml:
+pip install -e ".[dev,api]"
 ```
-If the pinned file fails on your platform, use `requirements.txt`. For development you also need `pytest`, `ruff` and `black`, which the lock file includes.
+`pyproject.toml` is the single source of truth for dependencies (`requirements.txt` points to `-e .[dev]`, and `api` adds `fastapi` and `uvicorn` for the REST server). To regenerate `requirements-lock.txt`:
+```bash
+pip install -e ".[dev,api]"
+pip freeze --exclude-editable > requirements-lock.txt
+```
 
 ### Step 4: Create your settings file
 ```bash

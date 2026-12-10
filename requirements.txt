@@ -1,6 +1,2 @@
-# OASIOS Python dependencies.
-streamlit
-requests
-pydantic
-python-dotenv
-pytest
+# OASIOS dependencies are managed in pyproject.toml (single source of truth).
+-e .[dev]

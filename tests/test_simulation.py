@@ -92,41 +92,33 @@ def test_calibrated_and_uncalibrated_runs_labeled_differently(tmp_path: Path) ->
     db.initialize()
     try:
         with db.transaction():
-            db.execute(
-                """
+            db.execute("""
                 INSERT OR IGNORE INTO source_registry (
                     source_id, display_name, access_class, reviewed
                 ) VALUES ('src_sim', 'Sim Source', 'OPEN', 1)
-                """
-            )
-            db.execute(
-                """
+                """)
+            db.execute("""
                 INSERT INTO indicators (
                     id, name, definition, unit, source_id, update_frequency,
                     direction_note, licence_note, active, status
                 ) VALUES
                     ('training_compute_notable_models', 'Compute', 'FLOPs', 'log10_FLOPs', 'src_sim', 'quarterly', 'Up', 'CC-BY', 1, 'active'),
                     ('data_centre_electricity_demand', 'Power', 'TWh', 'TWh/year', 'src_sim', 'quarterly', 'Up', 'CC-BY', 1, 'active')
-                """
-            )
+                """)
             # Adequate indicator with observations
-            db.execute(
-                """
+            db.execute("""
                 INSERT INTO indicator_adequacy (
                     id, indicator_id, n_observations, history_days, expected_interval_days, noise_level,
                     mdc_value, mdc_method, mdc_alpha, mdc_power, mdc_runs, mdc_seed, adequacy_status
                 ) VALUES ('ad_1', 'training_compute_notable_models', 20, 1825, 90.0, 0.2, 0.3, 'bootstrap', 0.05, 0.8, 100, 42, 'adequate')
-                """
-            )
+                """)
             # Insufficient indicator (must be skipped!)
-            db.execute(
-                """
+            db.execute("""
                 INSERT INTO indicator_adequacy (
                     id, indicator_id, n_observations, history_days, expected_interval_days, noise_level,
                     mdc_value, mdc_method, mdc_alpha, mdc_power, mdc_runs, mdc_seed, adequacy_status
                 ) VALUES ('ad_2', 'data_centre_electricity_demand', 2, 180, 90.0, 1.0, 5.0, 'bootstrap', 0.05, 0.8, 100, 42, 'insufficient')
-                """
-            )
+                """)
             for i in range(4):
                 oid = str(uuid.uuid4())
                 db.execute(
@@ -204,8 +196,7 @@ def test_hypothesis_links_and_sensitivity_analysis() -> None:
     db.initialize()
     try:
         with db.transaction():
-            db.execute(
-                """
+            db.execute("""
                 INSERT INTO causal_hypotheses (
                     id, hypothesis_key, version, title, cause_type, cause_ref,
                     effect_type, effect_ref, direction, evidence_basis, author, status
@@ -214,14 +205,11 @@ def test_hypothesis_links_and_sensitivity_analysis() -> None:
                     'parameter', 'compute_growth_rate_per_year', 'indicator', 'training_compute_notable_models',
                     'increases', 'literature', 'Mike', 'active'
                 )
-                """
-            )
-            db.execute(
-                """
+                """)
+            db.execute("""
                 INSERT INTO hypothesis_links (id, hypothesis_id, linked_type, linked_ref, note)
                 VALUES ('hl_sim_1', 'hyp_sim_1', 'simulation_parameter', 'compute_growth_rate_per_year', 'Core scaling link')
-                """
-            )
+                """)
 
         cfg = load_simulation_config("config/simulation_models.yaml")
         specs = cfg["system_dynamics"]["parameters"]

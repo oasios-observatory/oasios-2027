@@ -219,6 +219,7 @@ def _add_chart_block(
     fig: Any,
 ) -> None:
     import re as _re
+
     from analysis.pdf_report_s27 import tag_toc_flowable
 
     clean_title = _re.sub(
@@ -260,6 +261,7 @@ def _build_provenance_header(
     from analysis.pdf_report_s27 import wrap_long_token
 
     snap_id_str = wrap_long_token(str(snap["id"])) if snap else "live_db (no snapshot)"
+    # Standard 8-character SHA-256 prefix matching _file_sha256_short and snapshot IDs.
     snap_hash_str = str(snap["content_hash"])[:8] if snap else "n/a"
     snap_created_str = str(snap["created_at"])[:19] if snap else "n/a"
     snap_count_str = (
@@ -1322,9 +1324,19 @@ def _build_analysis_section(
                 styles["SubHeading"],
             )
         )
+        from parameter_engine.consistency_matrix import (
+            EXAMPLE_MATRIX_LABEL,
+            is_example_matrix_version,
+        )
+
+        example_tag = (
+            f" ({EXAMPLE_MATRIX_LABEL})"
+            if is_example_matrix_version(cov.get("version"))
+            else ""
+        )
         story.append(
             Paragraph(
-                f"Matrix v{cov['version']} excludes {cov['excluded_share']:.1%} of rated pairs "
+                f"Matrix v{cov['version']}{example_tag} excludes {cov['excluded_share']:.1%} of rated pairs "
                 f"({cov['inconsistent_pairs']}/{cov['total_pairs']}); "
                 f"{cov['existing_scenarios_inconsistent']}/{cov['existing_scenarios_checked']} existing scenarios are inconsistent. "
                 f"{comp['tradeoff_note']}",
@@ -2241,6 +2253,8 @@ def _build_stress_test_section(
     prof = ov["robustness_profile"]
     runs = ov["runs"]
 
+    from parameter_engine.consistency_matrix import EXAMPLE_MATRIX_LABEL
+
     story.append(Paragraph("14. Stress Test of Assumptions", styles["SectionHeading"]))
     story.append(
         Paragraph(
@@ -2249,6 +2263,14 @@ def _build_stress_test_section(
             styles["Body"],
         )
     )
+    if ov.get("uses_example_matrix"):
+        m_vers = ", ".join(ov.get("matrix_versions") or [])
+        story.append(
+            Paragraph(
+                f"Matrix notice ({m_vers}): {EXAMPLE_MATRIX_LABEL}.",
+                styles["Body"],
+            )
+        )
     if prof:
         p_rows = [
             [
@@ -2584,6 +2606,7 @@ def _append_section_charts(
     elif sec_name == "trends":
         from collections import Counter as _Counter
         from datetime import datetime as _dt
+
         from analysis.canonical_counts import resolve_taxonomy_category
 
         sigs = ctx.signals.get_all(reviewed_only=reviewed_only)
@@ -2686,20 +2709,20 @@ def _append_section_charts(
             metric_ids=["signpost_evidence_interval"],
         )
     elif sec_name == "stress_test":
+        from interface.wildcards_view import load_wildcards_overview
+        from parameter_engine.consistency_matrix import EXAMPLE_MATRIX_LABEL
+
+        wc_ov = load_wildcards_overview(ctx)
+        st_scope = "stress test perturbations"
+        if wc_ov.get("uses_example_matrix"):
+            st_scope = f"stress test perturbations ({EXAMPLE_MATRIX_LABEL})"
         add_session26_figure_block(
             story,
             styles,
             tracker,
             chart_result=cb.build_stress_test_coherence_shell(
-                {
-                    "robustness_profile": __import__(
-                        "interface.wildcards_view", fromlist=["load_wildcards_overview"]
-                    )
-                    .load_wildcards_overview(ctx)
-                    .get("robustness_profile")
-                    or []
-                },
-                {"scope": "stress test perturbations", "include_plotly": False},
+                {"robustness_profile": wc_ov.get("robustness_profile") or []},
+                {"scope": st_scope, "include_plotly": False},
             ),
             metric_ids=["stress_test_coherence"],
         )
@@ -2862,7 +2885,7 @@ def generate_pdf_report(
                 prev_run = None
 
         def _assemble_story(
-            toc_entries: Optional[list[dict[str, Any]]]
+            toc_entries: Optional[list[dict[str, Any]]],
         ) -> tuple[list[Any], dict[str, Any]]:
             global _CURRENT_TRACKER
             tracker = ReportTracker()

@@ -43,15 +43,13 @@ def clean_smoke_test_data(
     db.initialize()
 
     try:
-        smoke_rows = db.fetchall(
-            """
+        smoke_rows = db.fetchall("""
             SELECT id, title, source_name
             FROM signals
             WHERE LOWER(COALESCE(source_name, '')) = 'smoke_test'
                OR LOWER(COALESCE(title, '')) LIKE '%smoke_test%'
                OR LOWER(COALESCE(title, '')) LIKE '%smoke test%'
-            """
-        )
+            """)
         smoke_ids = [str(r["id"]) for r in smoke_rows]
 
         linked_pset_ids: set[str] = set()

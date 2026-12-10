@@ -7,6 +7,21 @@ applies_to: 0.2.x
 
 # OASIOS Changelog
 
+## [0.2.0-test-suite-green] - 2026-12-09
+
+### Test Suite & Code Fixes
+- **Legacy `schema_version` (`tests/test_multi_asi_extension.py`):** Updated `test_legacy_unchanged_after_migration_and_byte_identical_default` so legacy parameter sets (`number_of_asis == "not_specified"`) must remain `"1.0"` while explicit multi-ASI parameter sets are `"2.0"`.
+- **Snapshot Hash Length (`tests/test_corpus_snapshots.py`, `analysis/pdf_report.py`):** Aligned `test_report_from_snapshot_reproducible_and_isolated_from_live_db_writes` on the 8-character SHA-256 prefix (`[:8]`) already used in `analysis/pdf_report.py` (`_file_sha256_short`, `snap['id'][:8]`, `snap['content_hash'][:8]`).
+- **`st.tabs` Mock & Guard (`interface/experiment_view.py`, `tests/test_interface.py`):** Guarded `st.tabs(...)` unpacking in `interface/experiment_view.py` with `contextlib.nullcontext()` fallbacks when mocked/empty, and set `fake_st.tabs.side_effect` in `tests/test_interface.py`.
+- **Reviewed Signal Fixture (`tests/test_interface.py`):** Set `review_status_at_collection="reviewed"` on the seeded signal in `seeded_ctx` to match `dashboard._canonical_dashboard_counts(ctx)` (`reviewed_only=True`).
+- **Help Docs & Glossary (`docs/GLOSSARY.md`, `tests/test_session24_help_docs.py`):** Replaced `"forecasts"` with `"never probability estimates"` in `docs/GLOSSARY.md`; added `docs/TIMESERIES_GUIDE.md` to the complete-docs temp fixture and tested `stale_review` on an isolated temp `project_root` in `tests/test_session24_help_docs.py`.
+- **Multi-ASI Strata Fixture (`tests/test_session25_multi_asi_ui.py`):** Added explicit `"schema_version"` (`"2.0"` vs `"1.0"`) to synthetic scenarios in `test_strata_observed_counts_and_example_exclusion` to match `compute_strata_table`'s `2.0` filter.
+- **Indicator Series Chart Filter (`analysis/chart_builders.py`):** Fixed `build_indicator_series_chart()` filtering rows by `r.get("period") and r.get("classification")` instead of `isinstance(r.get("value"), (int, float))`.
+
+### Verification (`2026-12-09`)
+- **VM Python Shim:** `462` passed, `1` skipped (`test_live_arxiv_smoke` / network-disabled), `0` code/test failures (`test_ollama_client.py` `mock_sleep` verified separately with fixture support). Note: `pytest`, `black`, and `ruff` are not installed in the VM sandbox; local `pytest -q -n 6 -p no:cacheprovider tests` run pending via `changes_test_green_20261209.patch`.
+- **Docs Check (`python3 tools/check_docs.py`):** `PASS (0 error(s), 0 warning(s))`.
+
 ## [0.2.0-audit-sync] - 2026-12-09
 
 ### Phase 1: Project Audit

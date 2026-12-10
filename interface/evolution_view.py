@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from interface import ServiceContext, experiment_view
 from analysis.chart_builders import (
     build_evolution_fitness_chart,
     build_evolution_novelty_fitness_scatter,
 )
+from interface import ServiceContext, experiment_view
 from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 

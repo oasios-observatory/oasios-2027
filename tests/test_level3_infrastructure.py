@@ -4,13 +4,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import sys
 from pathlib import Path
 from unittest.mock import MagicMock
-
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
 from analysis.statistical_runner import (
     bootstrap_ci,
@@ -33,6 +28,8 @@ from database.repositories.parameter_repository import ParameterRepository
 from database.repositories.scenario_repository import ScenarioRepository
 from database.repositories.signal_repository import SignalRepository
 from parameter_engine.speculative_generator import SpeculativeParameterGenerator
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_database_migrations_upgrade_in_place_without_data_loss(tmp_path):

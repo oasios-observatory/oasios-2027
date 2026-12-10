@@ -8,6 +8,12 @@ from typing import Any, Optional, Sequence
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import (
+    ParagraphStyle as _PStyle,
+)
+from reportlab.lib.styles import (
+    getSampleStyleSheet as _getSS,
+)
 from reportlab.lib.units import inch
 from reportlab.pdfgen import canvas as rl_canvas
 from reportlab.platypus import (
@@ -138,11 +144,6 @@ class ReportTracker:
             if mid not in self.used_metrics:
                 self.used_metrics.append(mid)
 
-
-from reportlab.lib.styles import (
-    ParagraphStyle as _PStyle,
-    getSampleStyleSheet as _getSS,
-)
 
 _LOCAL_CELL = _PStyle(
     "LocalAutoCell",

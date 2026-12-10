@@ -1,0 +1,200 @@
+{
+  "_note": "Updated ONLY by a deliberate human commit. See AGENTS.md and tests/test_invariants.py.",
+  "migrations_count": 25,
+  "migration_hashes": {
+    "001_initial_schema.sql": "0058dabf070751e23407b0b6591904b44cd7fbb528c9c0ac2717be8e13fa62f0",
+    "002_add_run_checkpoints.sql": "8fa14e68093236ffbc192eff99767e938e1f3895e5b489c13536a014df25e0b6",
+    "003_fix_scenario_generation_method.sql": "e886ecd4b7ddcfc3847b5ede7d14af489542d8b24f183a03e11e5ebb2230ebc8",
+    "004_source_registry_and_integrity.sql": "44da47fc1dee98f2ccbfadff1049212cb6c1346865f03b8496fe7737884bf276",
+    "005_registry_governance_reset.sql": "eea650d1cd5afa5f5659aec19a056cdff94a703310caec14874943e91758b3ce",
+    "006_collection_runs_coverage_alerts.sql": "844018f061ec34d614798d924715fdc1e87e3c06d62a9ec13d79f76b3a2bef80",
+    "007_forecast_claims_and_resolutions.sql": "4a69383024a82fc00a02955fd44e50d2484f26c059a765c695c1684ff4868467",
+    "008_corpus_snapshots.sql": "9bb9ecee7396e213f0f4f8efef430211e1aca769e97bb42ce9576cb20c3fdc50",
+    "009_indicators.sql": "c002700e7f9927faa47d998cba4abd3a38755d7596c562eca3fa6b6797e5f0a7",
+    "010_indicator_adequacy.sql": "b240b692b46f5005aeae0b2247f74f725544bc1464e97b99550d5a896f12bc03",
+    "011_causal_hypotheses.sql": "c85573dc95657ce890fe0687ae6c9caa8dba233e6a0876ebc250290caaed2bba",
+    "012_trend_results.sql": "a66606ba71b9189fb3be106c7c776cdd2ecb872ab20d10456a6f65ddd1a20604",
+    "013_signposts.sql": "e0c43609c19d1009915a357326b47455c3837442f7317785e2c39f68b78b6def",
+    "014_review_triggers_and_releases.sql": "2f99803dcd1d6d4032be678e5b70dcebabc1badbe3407b709be80eb54394dc05",
+    "015_wildcard_runs.sql": "fb68798acb9a28ff5a500217eeb67d716eb0c9a37416fec2b4d3525dcebbcce6",
+    "016_knowledge_graph.sql": "9b197a9bae99901c9bda63507f416308ebb7f5f2df2e8b8ea8f4b44f65e28756",
+    "017_backtest_runs.sql": "ea99d94965cccb7eaca8b6a105da577908efe367f9f595955f3a1ea8b2c28414",
+    "018_elicitation_delphi.sql": "0c4bb854f3a6bba08068f8724df6b31071ace0f519b03269e7e83d1d6c121b5e",
+    "019_external_forecasts.sql": "abc24133230017cfecd849bbebf0fc10f7537c6ee5f5c257ccfeaff940d5cdcd",
+    "020_simulation_runs.sql": "f0ba71eaf8df51deb92e295f151232f670b8a665f831995bc461c27551a21c93",
+    "021_review_workflow.sql": "03e824c4b640856c2420cee4985a2703be9824dc57e30280b783796927f40b65",
+    "022_multi_asi_schema.sql": "dac8aa7ed0754ba7a82a1f40a1bde8ab27cf3b6402805989eea1e38975a3bd99",
+    "023_composition_tables.sql": "77b1243690a9841c033d1bd6c1dff637854010b7670fe39b7a9207baf9ead992",
+    "024_report_runs_delta.sql": "b2ce277980970b6e02efaeac873d256f056e5e1967ead2d3e01378a3b6ab8bc4",
+    "025_timeseries_workbench.sql": "71578720a06abb484cc2a0edb01a1cc80a43820e178ae087c6d1b35007668445"
+  },
+  "source_registry_sha256": "7339dc00d92a752988eb1732922c22e9d0b1826f5ec632a646c705805365f42f",
+  "source_registry_decisions": {
+    "arxiv": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "human_maintainer"
+    },
+    "caisi": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "congress_gov": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "crossref": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "eia": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "epoch_ai": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "eur_lex": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "federal_register": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "gdelt": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "github": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "gjopen": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "huggingface": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "iea": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "infer": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "manifold": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "metaculus": {
+      "access_class": "EXCLUDED",
+      "reviewed": true,
+      "reviewer": "human_maintainer"
+    },
+    "metr": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "nist": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "oecd_ai": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "openalex": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "openreview": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "patentsview": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "policy_feed": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "polymarket": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "sec_edgar": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "semantic_scholar": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "stanford_ai_index": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "tech_feed": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "uk_aisi": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "usgs": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "uspto": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    },
+    "wikipedia_pageviews": {
+      "access_class": "OPEN",
+      "reviewed": true,
+      "reviewer": "M"
+    }
+  },
+  "classification_deltas_sha256": "7bfa6137a93a1e4f73d54cef821eec8531d3765161c4c0e134ba7ab4d7f38d9d",
+  "fixture_db_empty_tables": [
+    "forecast_claims",
+    "signposts",
+    "causal_hypotheses"
+  ]
+}

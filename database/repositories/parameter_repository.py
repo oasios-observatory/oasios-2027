@@ -1,6 +1,5 @@
-"""Parameter storage and retrieval."""
+"""Parameter storage and retrieval.
 
-"""
 OASIOS Parameter Repository.
 
 Responsibilities:
@@ -531,12 +530,10 @@ class ParameterRepository:
         else:
 
             excl_sql = "" if include_excluded else " WHERE COALESCE(excluded, 0) = 0"
-            row = self.database.fetchone(
-                f"""
+            row = self.database.fetchone(f"""
                 SELECT COUNT(*) AS total
                 FROM parameter_sets{excl_sql}
-                """
-            )
+                """)
 
         return row["total"]
 

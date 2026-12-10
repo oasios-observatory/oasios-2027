@@ -183,8 +183,7 @@ def run_multi_asi_audit(
         conn = sqlite3.connect(f"file:{copy_db}?mode=ro", uri=True)
         conn.row_factory = sqlite3.Row
         try:
-            rows = conn.execute(
-                """
+            rows = conn.execute("""
                 SELECT sc.id, sc.title, sc.summary, sc.narrative,
                        sc.assembled_data_json, sc.status,
                        ps.parameters_json
@@ -192,8 +191,7 @@ def run_multi_asi_audit(
                 LEFT JOIN parameter_sets ps ON ps.id = sc.parameter_set_id
                 WHERE COALESCE(sc.excluded, 0) = 0
                 ORDER BY sc.created_at ASC, sc.id ASC
-                """
-            ).fetchall()
+                """).fetchall()
         finally:
             conn.close()
 

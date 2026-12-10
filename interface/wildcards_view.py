@@ -4,24 +4,52 @@ from __future__ import annotations
 
 from typing import Any
 
+from analysis.chart_builders import build_stress_test_coherence_shell
 from analysis.wildcard_stress import compute_robustness_profile
 from interface import ServiceContext
-from analysis.chart_builders import build_stress_test_coherence_shell
 from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
+from parameter_engine.consistency_matrix import (
+    EXAMPLE_MATRIX_LABEL,
+    is_example_matrix_version,
+)
 
 
 def load_wildcards_overview(ctx: ServiceContext) -> dict[str, Any]:
     """Load latest wild-card stress-test runs and per-archetype robustness profile."""
     if not hasattr(ctx, "wildcards") or ctx.wildcards is None:
-        return {"runs": [], "robustness_profile": []}
+        return {
+            "runs": [],
+            "robustness_profile": [],
+            "matrix_versions": [],
+            "uses_example_matrix": False,
+        }
     runs = ctx.wildcards.list_wildcard_runs(limit=500)
     if not runs:
-        return {"runs": [], "robustness_profile": []}
+        return {
+            "runs": [],
+            "robustness_profile": [],
+            "matrix_versions": [],
+            "uses_example_matrix": False,
+        }
     latest_run_id = runs[0]["run_id"]
     latest_runs = [r for r in runs if r["run_id"] == latest_run_id]
     profile = compute_robustness_profile(latest_runs)
-    return {"run_id": latest_run_id, "runs": latest_runs, "robustness_profile": profile}
+    matrix_versions = sorted(
+        {
+            str(r.get("matrix_version") or "").strip()
+            for r in latest_runs
+            if str(r.get("matrix_version") or "").strip()
+        }
+    )
+    uses_example_matrix = any(is_example_matrix_version(v) for v in matrix_versions)
+    return {
+        "run_id": latest_run_id,
+        "runs": latest_runs,
+        "robustness_profile": profile,
+        "matrix_versions": matrix_versions,
+        "uses_example_matrix": uses_example_matrix,
+    }
 
 
 def render(ctx: ServiceContext) -> None:
@@ -67,6 +95,10 @@ def render(ctx: ServiceContext) -> None:
         st.rerun()
 
     ov = load_wildcards_overview(ctx)
+    if ov.get("uses_example_matrix"):
+        st.warning(
+            f"Matrix version {', '.join(ov.get('matrix_versions') or [])}: {EXAMPLE_MATRIX_LABEL}."
+        )
     wc_chart = build_stress_test_coherence_shell(
         {"runs": ov["runs"]},
         {"scope": "stress test perturbations"},

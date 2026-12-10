@@ -10,19 +10,19 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
+from analysis.chart_builders import (
+    build_collection_coverage_heatmap,
+    build_governance_readiness_chart,
+)
 from interface import ServiceContext
+from interface.chart_renderer import render_chart_result
+from interface.docs_helper import render_term_help
 from interface.safeguards import (
     assert_writable_db,
     render_security_banner,
     require_acting_person,
     require_confirmation,
 )
-from analysis.chart_builders import (
-    build_collection_coverage_heatmap,
-    build_governance_readiness_chart,
-)
-from interface.chart_renderer import render_chart_result
-from interface.docs_helper import render_term_help
 from interface.ui_guides import render_page_guide
 from signal_intelligence.connectors.source_registry import (
     VALID_ACCESS_CLASSES,

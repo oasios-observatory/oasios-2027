@@ -128,29 +128,25 @@ class TrendRepository:
 
     def get_reviewed_signal_week_rows(self) -> list[dict[str, Any]]:
         """Fetch reviewed, non-excluded signals with collection week and source for coverage-adjusted series."""
-        rows = self.database.fetchall(
-            """
+        rows = self.database.fetchall("""
             SELECT id, source_name, classification,
                    COALESCE(NULLIF(collection_date, ''), created_at) AS ts
             FROM signals
             WHERE COALESCE(excluded, 0) = 0
               AND review_status_at_collection = 'reviewed'
             ORDER BY ts ASC
-            """
-        )
+            """)
         return [dict(r) for r in rows]
 
     def get_tool_health_fitness_rows(self) -> list[dict[str, Any]]:
         """Fetch weekly fitness rows from evolutionary_individuals for Tool Health trends."""
         try:
-            rows = self.database.fetchall(
-                """
+            rows = self.database.fetchall("""
                 SELECT fitness, created_at
                 FROM evolutionary_individuals
                 WHERE fitness IS NOT NULL
                 ORDER BY created_at ASC
-                """
-            )
+                """)
             return [dict(r) for r in rows]
         except Exception:
             return []

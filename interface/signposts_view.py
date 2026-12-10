@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from analysis.signpost_evaluator import ALIGNMENT_DISCLAIMER, compute_alignment_summary
-from interface import ServiceContext
-from interface.banners import render_active_banners
-from interface.docs_helper import render_term_help
 from analysis.chart_builders import (
     build_signpost_alignment_chart,
     build_signpost_bullet_chart,
 )
+from analysis.signpost_evaluator import ALIGNMENT_DISCLAIMER, compute_alignment_summary
+from interface import ServiceContext
+from interface.banners import render_active_banners
 from interface.chart_renderer import render_chart_result
+from interface.docs_helper import render_term_help
 from interface.ui_guides import render_page_guide
 
 

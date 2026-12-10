@@ -14,6 +14,7 @@ if "interface" in sys.modules:
     if _mod_file and str(PROJECT_ROOT) not in str(Path(_mod_file).resolve()):
         del sys.modules["interface"]
 
+from analysis.chart_builders import build_collection_coverage_heatmap
 from core.resource_manager import ResourceManager
 from interface import (
     ServiceContext,
@@ -41,7 +42,6 @@ from interface import (
     wildcards_view,
     workbench_view,
 )
-from analysis.chart_builders import build_collection_coverage_heatmap
 from interface.chart_renderer import render_chart_result
 from interface.docs_helper import render_term_help
 from interface.safeguards import LOCAL_ONLY_NOTICE, render_security_banner

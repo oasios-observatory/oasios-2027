@@ -5,20 +5,20 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from typing import Any, Optional
 
+from analysis.chart_builders import (
+    build_claims_reliability_diagram,
+    build_claims_skill_scores_chart,
+)
 from forecasting.claim_import import import_claims_records, parse_claims_upload
 from interface import ServiceContext
+from interface.chart_renderer import render_chart_result
+from interface.docs_helper import render_term_help
 from interface.safeguards import (
     assert_writable_db,
     render_security_banner,
     require_acting_person,
     require_confirmation,
 )
-from interface.docs_helper import render_term_help
-from analysis.chart_builders import (
-    build_claims_reliability_diagram,
-    build_claims_skill_scores_chart,
-)
-from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 
 

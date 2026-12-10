@@ -5,15 +5,12 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-import sys
 from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
 import main as oasios_main
 from database.database import Database
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_main_health_scrape_analyze(tmp_path):

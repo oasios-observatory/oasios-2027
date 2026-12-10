@@ -5,12 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from interface import ServiceContext
 from analysis.chart_builders import build_consistency_matrix_heatmap
+from interface import ServiceContext
 from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 from parameter_engine.consistency_matrix import (
+    EXAMPLE_MATRIX_LABEL,
     ConsistencyMatrixError,
+    is_example_matrix_version,
     load_consistency_matrix,
 )
 
@@ -61,6 +63,8 @@ def render(ctx: ServiceContext) -> None:
     cov = ov["coverage"]
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Matrix Version", cov["version"])
+    if is_example_matrix_version(cov.get("version")):
+        st.warning(f"Matrix version {cov.get('version')}: {EXAMPLE_MATRIX_LABEL}.")
     c2.metric("Total Pairs", cov["total_pairs"])
     c3.metric("Excluded Share", f"{cov['excluded_share']:.1%}")
     c4.metric("Existing Inconsistent Scenarios", cov["existing_scenarios_inconsistent"])

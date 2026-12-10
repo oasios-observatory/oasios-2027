@@ -17,6 +17,7 @@ from database.database import Database
 from database.repositories.parameter_repository import ParameterRepository
 from database.repositories.scenario_repository import ScenarioRepository
 from database.repositories.signal_repository import SignalRepository
+from signal_intelligence.connectors.base import normalize_publication_date
 from signal_intelligence.connectors.source_registry import SourceRegistry
 from signal_intelligence.duplicate_detector import NearDuplicateDetector
 from signal_intelligence.relevance_scorer import RelevanceScorer
@@ -154,7 +155,11 @@ class SignalIntelligenceManager:
                 for sig in scored:
                     meta = dict(sig.get("metadata") or {})
                     source_url = meta.get("source_uri")
-                    pub_date = meta.get("published_at")
+                    pub_date = normalize_publication_date(
+                        meta.get("published_at"),
+                        logger=getattr(self, "logger", None),
+                        source=str(sig.get("source") or ""),
+                    )
                     col_date = meta.get("collected_at")
                     review_status = meta.get(
                         "review_status_at_collection"

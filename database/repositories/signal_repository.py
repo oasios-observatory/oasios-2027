@@ -1,6 +1,5 @@
-"""Signal storage and retrieval."""
+"""Signal storage and retrieval.
 
-"""
 OASIOS Signal Repository.
 
 Responsibilities:

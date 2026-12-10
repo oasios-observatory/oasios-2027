@@ -9,9 +9,11 @@ standard-library helpers for external weak-signal collection.
 from __future__ import annotations
 
 import json
+import logging
 import time
 from abc import ABC, abstractmethod
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, Optional
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse
@@ -21,6 +23,71 @@ from urllib.robotparser import RobotFileParser
 from core.config_manager import ConfigManager
 from core.logging_manager import LoggingManager, logging_manager
 from signal_intelligence.scraper import RawCollectedItem
+
+_DATE_LOGGER = logging.getLogger(__name__)
+
+
+def normalize_publication_date(
+    raw: Optional[str],
+    *,
+    logger: Optional[Any] = None,
+    source: Optional[str] = None,
+) -> str:
+    """Normalize a publication_date string to ISO 8601 UTC, or '' on empty/unparseable.
+
+    Supports ISO 8601 (date-only, 'Z', timezone offsets, naive) and RFC-822/2822
+    date strings. Unparseable non-empty values emit a warning and return ''
+    without guessing.
+    """
+    if raw is None:
+        return ""
+    s = str(raw).strip()
+    if not s:
+        return ""
+
+    dt: Optional[datetime] = None
+
+    # 1. ISO 8601 date-only (Python 3.10 compatibility: date.fromisoformat)
+    if len(s) == 10 and s[4:5] == "-" and s[7:8] == "-":
+        try:
+            d = date.fromisoformat(s)
+            dt = datetime(d.year, d.month, d.day, tzinfo=timezone.utc)
+        except ValueError:
+            dt = None
+
+    # 2. ISO 8601 datetime (normalize trailing Z/z for Python 3.10 compatibility)
+    if dt is None:
+        iso_candidate = s[:-1] + "+00:00" if s[-1] in ("Z", "z") else s
+        try:
+            dt = datetime.fromisoformat(iso_candidate)
+        except ValueError:
+            dt = None
+
+    # 3. RFC-822 / RFC-2822 (e.g., "Wed, 21 Oct 2026 12:00:20 GMT")
+    if dt is None:
+        try:
+            parsed = parsedate_to_datetime(s)
+            if isinstance(parsed, datetime):
+                dt = parsed
+        except (TypeError, ValueError, IndexError, OverflowError):
+            dt = None
+
+    if dt is None:
+        src_tag = f"[{source}] " if source else ""
+        msg = f"{src_tag}Unparseable publication_date {s!r}; storing empty string."
+        _DATE_LOGGER.warning(msg)
+        if logger is not None and hasattr(logger, "warning"):
+            try:
+                logger.warning(msg)
+            except Exception:
+                pass
+        return ""
+
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    else:
+        dt = dt.astimezone(timezone.utc)
+    return dt.isoformat()
 
 
 class ConnectorError(Exception):

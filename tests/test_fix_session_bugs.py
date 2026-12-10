@@ -74,14 +74,11 @@ class TestFixSessionBugs(TestCase):
             db = Database(str(Path(tmp) / "ind.db"))
             db.initialize()
             with db.transaction():
-                db.execute(
-                    """
+                db.execute("""
                     INSERT INTO source_registry (source_id, display_name, access_class, reviewed)
                     VALUES ('unrev_src', 'Unreviewed', 'CONDITIONAL', 0)
-                    """
-                )
-                db.execute(
-                    """
+                    """)
+                db.execute("""
                     INSERT INTO indicators (
                         id, name, definition, unit, source_id, update_frequency,
                         direction_note, licence_note, active, status
@@ -89,8 +86,7 @@ class TestFixSessionBugs(TestCase):
                         'ind_unrev', 'Test', 'Desc', 'u', 'unrev_src', 'monthly',
                         'Up', 'MIT', 1, 'active'
                     )
-                    """
-                )
+                    """)
             repo = IndicatorRepository(db)
             with self.assertRaises(SourceAccessError):
                 backfill_indicator(

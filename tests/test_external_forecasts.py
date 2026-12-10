@@ -156,13 +156,11 @@ def test_external_probabilities_never_treated_as_observed_outcome() -> None:
 
         # Raw SQL CHECK constraint prevents observed_outcome
         try:
-            db.execute(
-                """
+            db.execute("""
                 INSERT INTO external_forecasts (
                     id, source_id, question_text, probability, as_of, url, licence_note, assessed_by
                 ) VALUES ('ef-bad', 'gjopen', 'Test', 0.5, '2026-12-06', 'https://x.org', 'Open', 'observed_outcome')
-                """
-            )
+                """)
             raise AssertionError("Expected DatabaseError")
         except DatabaseError:
             pass

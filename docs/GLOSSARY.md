@@ -22,7 +22,7 @@ applies_to: 0.2.x
 - **real_time**: Observations collected and time-stamped as they occurred (`backfilled = 0`).
 - **retrospective**: Observations backfilled from historical archives using publication or event dates (`backfilled = 1`), reflecting historical availability rather than real-time awareness.
 - **Reviewed source**: A signal or indicator source in `source_registry` (`reviewed = 1`) whose access class (`OPEN`, `CONDITIONAL`, `EXCLUDED`), license, and `terms_url` have been audited by a human reviewer.
-- **Scenario**: A structured parameter configuration paired with a narrative generated under `speculative`, `evidence_based`, `genetic`, or `composed` pathways; scenarios are exploratory possibilities, not forecasts.
+- **Scenario**: A structured parameter configuration paired with a narrative generated under `speculative`, `evidence_based`, `genetic`, or `composed` pathways; scenarios are exploratory possibilities, never probability estimates.
 - **series_definition**: An immutable, versioned specification of a time series (source, query, frequency, transformation, time basis, mode).
 - **Signpost**: A human-authored observable condition linked to an indicator, trend, or signal query and associated with one or more scenario archetypes.
 - **Snapshot**: An immutable, SHA-256-hashed frozen corpus of signals (`corpus_snapshots`) used to anchor reproducible analysis, evidence-based generation, and backtesting.

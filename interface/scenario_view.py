@@ -846,6 +846,15 @@ def render(ctx: ServiceContext) -> None:
         s4.metric("inter_asi_interaction", strat["inter_asi_interaction"])
         s5.metric("control_structure", strat["control_structure"])
         s6.metric("matrix_version", strat["matrix_version"])
+        from parameter_engine.consistency_matrix import (
+            EXAMPLE_MATRIX_LABEL,
+            is_example_matrix_version,
+        )
+
+        if is_example_matrix_version(strat.get("matrix_version")):
+            st.warning(
+                f"Matrix version {strat['matrix_version']}: {EXAMPLE_MATRIX_LABEL}."
+            )
 
         st.markdown(
             f"**Schema Version:** `{strat['schema_version']}` | "

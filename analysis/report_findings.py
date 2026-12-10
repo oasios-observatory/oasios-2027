@@ -150,11 +150,33 @@ def build_next_actions(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             }
         )
     if "unclassified_share_high" in f_by_id:
+        f_unc = f_by_id["unclassified_share_high"]
+        u_n = f_unc.get("unclassified_count")
+        tot_n = f_unc.get("total_signals")
+        if u_n is not None and tot_n is not None:
+            act_text = (
+                f"Review {u_n} unclassified signal(s) (of {tot_n}) "
+                "and expand taxonomy keywords where appropriate."
+            )
+        else:
+            act_text = "Review unclassified signals and expand taxonomy keywords where appropriate."
         actions.append(
             {
                 "priority": "medium",
-                "action": "Review unclassified signals and expand taxonomy keywords where appropriate.",
+                "action": act_text,
                 "finding_id": "unclassified_share_high",
+            }
+        )
+    elif "unclassified_signals_present" in f_by_id:
+        u_n = f_by_id["unclassified_signals_present"]["value"]
+        actions.append(
+            {
+                "priority": "low",
+                "action": (
+                    f"Review {u_n} unclassified signal(s) "
+                    "and expand taxonomy keywords where appropriate."
+                ),
+                "finding_id": "unclassified_signals_present",
             }
         )
     if "matrix_unrated_share_high" in f_by_id:
@@ -218,17 +240,33 @@ def evaluate_report_findings(
     )
     unclassified_share = (unclassified_n / n_signals) if n_signals else 0.0
     if n_signals > 0 and unclassified_share > float(th["unclassified_share_warn"]):
+        unc_finding = _finding(
+            fid="unclassified_share_high",
+            severity="warning",
+            statement=(
+                f"Unclassified signal share is {unclassified_share:.1%} "
+                f"({unclassified_n}/{n_signals}), exceeding threshold {float(th['unclassified_share_warn']):.1%}."
+            ),
+            metric="unclassified_share",
+            value=round(unclassified_share, 4),
+            threshold=float(th["unclassified_share_warn"]),
+            figure="Signals: Classification Distribution",
+        )
+        unc_finding["unclassified_count"] = unclassified_n
+        unc_finding["total_signals"] = n_signals
+        findings.append(unc_finding)
+    elif n_signals > 0 and unclassified_n > 0:
         findings.append(
             _finding(
-                fid="unclassified_share_high",
-                severity="warning",
+                fid="unclassified_signals_present",
+                severity="info",
                 statement=(
-                    f"Unclassified signal share is {unclassified_share:.1%} "
-                    f"({unclassified_n}/{n_signals}), exceeding threshold {float(th['unclassified_share_warn']):.1%}."
+                    f"{unclassified_n} of {n_signals} signal(s) are unclassified "
+                    f"({unclassified_share:.1%})."
                 ),
-                metric="unclassified_share",
-                value=round(unclassified_share, 4),
-                threshold=float(th["unclassified_share_warn"]),
+                metric="unclassified_count",
+                value=unclassified_n,
+                threshold=0,
                 figure="Signals: Classification Distribution",
             )
         )
@@ -641,6 +679,7 @@ def evaluate_report_findings(
         "scenarios_rejected_count": scen_counts["rejected"],
         "scenarios_effective_n": rep_info["effective_n"],
         "signals_count": n_signals,
+        "unclassified_count": unclassified_n,
         "unclassified_share": round(unclassified_share, 4),
         "corroboration_count": corrob_n,
         "same_source_duplicates_count": same_src_dup_n,

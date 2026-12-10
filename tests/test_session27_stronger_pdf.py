@@ -194,13 +194,11 @@ def test_findings_engine_planted_vs_clean_and_delta_tracking(tmp_path: Path) -> 
         # Plant 9-day stale collection gap and missing terms_url on a reviewed source
         old_ts = (datetime.now(timezone.utc) - timedelta(days=9)).isoformat()
         with ctx.database.transaction():
-            ctx.database.execute(
-                """
+            ctx.database.execute("""
                 INSERT OR REPLACE INTO source_registry (
                     source_id, display_name, access_class, reviewed, terms_url, notes
                 ) VALUES ('planted_src', 'Planted', 'OPEN', 1, '', '')
-                """
-            )
+                """)
             ctx.database.execute(
                 """
                 INSERT INTO collection_runs (

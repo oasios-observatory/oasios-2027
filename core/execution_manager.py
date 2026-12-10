@@ -400,8 +400,7 @@ class ExecutionManager:
         if db is None or not hasattr(db, "execute"):
             return
         try:
-            db.execute(
-                """
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS run_checkpoints (
                     experiment_id TEXT NOT NULL,
                     scenario_index INTEGER NOT NULL,
@@ -412,8 +411,7 @@ class ExecutionManager:
                     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
                     PRIMARY KEY (experiment_id, scenario_index)
                 )
-                """
-            )
+                """)
         except Exception:
             pass
 

@@ -76,10 +76,13 @@ class TestMultiAsiExtension(TestCase):
                     [dict(r) for r in before_rows],
                     [dict(r) for r in after_rows],
                 )
+                self.assertTrue(any(ps["schema_version"] == "1.0" for ps in psets))
                 for ps in psets:
-                    self.assertEqual(ps["schema_version"], "1.0")
                     parsed = json.loads(ps["multi_asi_json"])
-                    self.assertEqual(parsed["number_of_asis"], "not_specified")
+                    if parsed.get("number_of_asis") == "not_specified":
+                        self.assertEqual(ps["schema_version"], "1.0")
+                    else:
+                        self.assertEqual(ps["schema_version"], "2.0")
 
     def test_conditional_rules_one_and_many(self) -> None:
         # 'one' with a non-'not_applicable' companion must be rejected

@@ -122,7 +122,17 @@ def test_help_page_renders_docs_search_and_about(tmp_path: Path, monkeypatch):
         assert about["app_version"] == "0.2.0"
         assert about["schema_version"].isdigit()
         assert str(ctx.db_path) == about["db_path"]
-        assert any(d["stale_review"] is True for d in about["documents"])
+        assert all("stale_review" in d for d in about["documents"])
+
+        stale_root = tmp_path / "stale_docs"
+        (stale_root / "docs").mkdir(parents=True)
+        (stale_root / "docs" / "methodology.md").write_text(
+            "---\nversion: 0.1.0\nreviewed: 2020-01-01\n---\n# Method\n"
+            + "\n".join(f"Line {i}" for i in range(35)),
+            encoding="utf-8",
+        )
+        stale_ov = help_view.load_help_overview(ctx, project_root=stale_root)
+        assert any(d["stale_review"] is True for d in stale_ov["about"]["documents"])
 
         # Smoke render
         fake_st = MagicMock()
@@ -218,6 +228,7 @@ def test_check_docs_passes_when_complete_and_fails_on_stub_or_missing_button(
     _write_full_doc(docs_dir / "installation.md", "Installation")
     _write_full_doc(docs_dir / "experiments.md", "Experiments")
     _write_full_doc(docs_dir / "MULTI_ASI_PROTOCOL.md", "Multi-ASI Protocol")
+    _write_full_doc(docs_dir / "TIMESERIES_GUIDE.md", "Time-Series Guide")
     _write_full_doc(
         docs_dir / "USER_GUIDE.md",
         "User Guide",

@@ -62,21 +62,25 @@ def test_strata_observed_counts_and_example_exclusion(tmp_path: Path):
         {
             "id": "s1",
             "parameter_set_id": "p1",
+            "schema_version": "2.0",
             "excluded": False,
         },
         {
             "id": "s2",
             "parameter_set_id": "p2",
+            "schema_version": "2.0",
             "excluded": False,
         },
         {
             "id": "s3_excluded",
             "parameter_set_id": "p2",
+            "schema_version": "2.0",
             "excluded": True,
         },
         {
             "id": "s4_legacy",
             "parameter_set_id": "p_legacy",
+            "schema_version": "1.0",
             "excluded": False,
         },
     ]

@@ -25,13 +25,11 @@ from database.repositories.indicator_repository import IndicatorRepository
 
 def _setup_indicator(db: Database, indicator_id: str = "ind_bt_1") -> None:
     with db.transaction():
-        db.execute(
-            """
+        db.execute("""
             INSERT OR IGNORE INTO source_registry (
                 source_id, display_name, access_class, reviewed
             ) VALUES ('src_bt', 'Backtest Source', 'OPEN', 1)
-            """
-        )
+            """)
         db.execute(
             """
             INSERT INTO indicators (

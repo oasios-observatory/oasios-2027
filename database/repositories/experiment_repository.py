@@ -1,6 +1,5 @@
-"""Experiment data access operations."""
+"""Experiment data access operations.
 
-"""
 OASIOS Experiment Repository.
 
 Responsibilities:
@@ -487,12 +486,10 @@ class ExperimentRepository:
 
         else:
 
-            row = self.database.fetchone(
-                """
+            row = self.database.fetchone("""
                 SELECT COUNT(*) AS total
                 FROM experiments
-                """
-            )
+                """)
 
         return row["total"]
 

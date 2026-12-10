@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from interface import ServiceContext
 from analysis.chart_builders import build_signal_coverage_adjusted_chart
+from interface import ServiceContext
 from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 

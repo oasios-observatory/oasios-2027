@@ -1,6 +1,5 @@
-"""Parameter generation and validation tests."""
+"""Parameter generation and validation tests.
 
-"""
 OASIOS Parameter Engine Tests.
 
 Tests:

@@ -67,6 +67,7 @@ def seeded_ctx(tmp_path: Path):
         relevance_score=0.91,
         confidence_score=0.85,
         content="Formal safety bounds.",
+        review_status_at_collection="reviewed",
     )
     ctx.scenarios.add_signal(
         scenario_id=scen["id"],
@@ -146,6 +147,7 @@ def test_dashboard_and_view_loaders_return_expected_data(seeded_ctx):
 def test_render_functions_work_with_mocked_streamlit(seeded_ctx, monkeypatch):
     fake_st = MagicMock()
     fake_st.columns.side_effect = lambda n: [MagicMock() for _ in range(n)]
+    fake_st.tabs.side_effect = lambda labels: [MagicMock() for _ in labels]
     fake_st.expander.return_value.__enter__ = lambda s: s
     fake_st.expander.return_value.__exit__ = lambda s, *a: False
     fake_st.selectbox.side_effect = lambda label, options, **kw: options[0]
@@ -426,6 +428,7 @@ def test_offline_interface_views_smoke_empty_db_and_ingestion_timing_label(
     try:
         fake_st = MagicMock()
         fake_st.columns.side_effect = lambda n: [MagicMock() for _ in range(n)]
+        fake_st.tabs.side_effect = lambda labels: [MagicMock() for _ in labels]
         fake_st.expander.return_value.__enter__ = lambda s: s
         fake_st.expander.return_value.__exit__ = lambda s, *a: False
         fake_st.selectbox.side_effect = lambda label, options, **kw: (

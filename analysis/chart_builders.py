@@ -935,7 +935,7 @@ def build_indicator_series_chart(
     series = [
         r
         for r in (data.get("series") or [])
-        if isinstance(r, dict) and r.get("period") and r.get("classification")
+        if isinstance(r, dict) and isinstance(r.get("value"), (int, float))
     ]
     if len(series) < min_n:
         return _insufficient(

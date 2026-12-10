@@ -23,14 +23,12 @@ def inspect_and_link(
 ) -> dict[str, object]:
     db = Database(database_path=str(db_path))
     try:
-        scenario_rows = db.fetchall(
-            """
+        scenario_rows = db.fetchall("""
             SELECT id AS scenario_id, experiment_id, parameter_set_id, status
             FROM scenarios
             WHERE parameter_set_id IS NOT NULL
             ORDER BY rowid ASC
-            """
-        )
+            """)
 
         findings: list[dict[str, object]] = []
         linked_count = 0

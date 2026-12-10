@@ -1,6 +1,5 @@
-"""Experiment execution tests."""
+"""Experiment execution tests.
 
-"""
 OASIOS Experiment Manager Tests.
 
 Tests:

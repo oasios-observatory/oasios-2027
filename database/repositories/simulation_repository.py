@@ -122,14 +122,12 @@ class SimulationRepository:
 
     def get_simulation_parameter_links(self) -> list[dict[str, Any]]:
         """Return causal hypothesis links with linked_type='simulation_parameter'."""
-        rows = self.database.fetchall(
-            """
+        rows = self.database.fetchall("""
             SELECT hl.id AS link_id, hl.hypothesis_id, hl.linked_ref AS parameter_name,
                    hl.note, ch.hypothesis_key, ch.title, ch.status, ch.direction
             FROM hypothesis_links hl
             JOIN causal_hypotheses ch ON ch.id = hl.hypothesis_id
             WHERE hl.linked_type = 'simulation_parameter'
             ORDER BY hl.linked_ref, ch.version DESC
-            """
-        )
+            """)
         return [dict(r) for r in rows]

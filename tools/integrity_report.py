@@ -78,14 +78,12 @@ def collect_integrity_summary(
                 }
             )
 
-    pending_cancelled_rows = db.fetchall(
-        """
+    pending_cancelled_rows = db.fetchall("""
         SELECT id, name, generation_method, status, created_at
         FROM experiments
         WHERE status IN ('pending', 'cancelled')
         ORDER BY created_at DESC
-        """
-    )
+        """)
     pending_or_cancelled = [
         {
             "id": str(r["id"]),
@@ -97,16 +95,14 @@ def collect_integrity_summary(
         for r in pending_cancelled_rows
     ]
 
-    orphan_pset_rows = db.fetchall(
-        """
+    orphan_pset_rows = db.fetchall("""
         SELECT ps.id, ps.experiment_id, ps.generation_method, ps.created_at
         FROM parameter_sets ps
         LEFT JOIN scenarios s ON s.parameter_set_id = ps.id
         WHERE COALESCE(ps.excluded, 0) = 0
           AND s.id IS NULL
         ORDER BY ps.created_at DESC
-        """
-    )
+        """)
     parameter_sets_without_scenarios = [
         {
             "id": str(r["id"]),
@@ -116,16 +112,14 @@ def collect_integrity_summary(
         for r in orphan_pset_rows
     ]
 
-    empty_genetic_rows = db.fetchall(
-        """
+    empty_genetic_rows = db.fetchall("""
         SELECT e.id, e.name, e.status, e.created_at
         FROM experiments e
         LEFT JOIN evolutionary_generations g ON g.experiment_id = e.id
         WHERE e.generation_method = 'genetic'
           AND g.id IS NULL
         ORDER BY e.created_at DESC
-        """
-    )
+        """)
     genetic_without_generations = [
         {
             "id": str(r["id"]),

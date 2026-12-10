@@ -225,29 +225,25 @@ class ExternalForecastRepository:
     def get_matched_external_probabilities(self) -> dict[str, dict[str, Any]]:
         """Return latest matched external probability per claim_id (from matches or direct links)."""
         out: dict[str, dict[str, Any]] = {}
-        direct_rows = self.database.fetchall(
-            """
+        direct_rows = self.database.fetchall("""
             SELECT id AS external_forecast_id, source_id, probability, as_of,
                    matched_claim_id AS claim_id, match_quality, licence_note, assessed_by
             FROM external_forecasts
             WHERE matched_claim_id IS NOT NULL
             ORDER BY as_of ASC, retrieved_at ASC
-            """
-        )
+            """)
         for r in direct_rows:
             d = dict(r)
             out[str(d["claim_id"])] = d
 
-        match_rows = self.database.fetchall(
-            """
+        match_rows = self.database.fetchall("""
             SELECT m.claim_id, m.match_quality, m.matched_by, m.matched_at,
                    ef.id AS external_forecast_id, ef.source_id, ef.probability,
                    ef.as_of, ef.licence_note, ef.assessed_by
             FROM external_forecast_matches m
             JOIN external_forecasts ef ON ef.id = m.external_forecast_id
             ORDER BY m.matched_at ASC, ef.as_of ASC
-            """
-        )
+            """)
         for r in match_rows:
             d = dict(r)
             out[str(d["claim_id"])] = d

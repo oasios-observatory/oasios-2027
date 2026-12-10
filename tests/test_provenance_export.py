@@ -33,8 +33,7 @@ def _seed_release_db(
     params = SpeculativeParameterGenerator().generate_parameters(random_seed=202)
 
     with db.transaction():
-        db.execute(
-            """
+        db.execute("""
             INSERT OR IGNORE INTO source_registry (
                 source_id, display_name, access_class, reviewed, review_date, reviewer,
                 license, attribution, metadata_allowed, full_text_allowed
@@ -42,8 +41,7 @@ def _seed_release_db(
                 ('src_open', 'Open ArXiv', 'OPEN', 1, '2026-12-06', 'Mike', 'CC-BY-4.0', 'Open ArXiv Attribution', 1, 1),
                 ('src_restricted', 'Restricted Feed', 'CONDITIONAL', 1, '2026-12-06', 'Mike', 'Metadata-Only', 'Restricted Feed Attribution', 1, 0),
                 ('src_excluded', 'Excluded Source', 'EXCLUDED', 1, '2026-12-06', 'Mike', 'Restricted-No-Redist', 'Excluded Attribution', 0, 0)
-            """
-        )
+            """)
         db.execute(
             """
             INSERT INTO corpus_snapshots (
@@ -89,8 +87,7 @@ def _seed_release_db(
             """,
             (scen_id, exp_id, ps_id),
         )
-        db.execute(
-            """
+        db.execute("""
             INSERT INTO signals (
                 id, title, description, source_name, source_url, signal_type,
                 classification, relevance_score, classification_confidence,
@@ -98,8 +95,7 @@ def _seed_release_db(
             ) VALUES
                 ('sig-open-1', 'Open Paper', 'Open desc', 'src_open', 'https://open.org/1', 'weak_signal', 'ai_capability', 0.8, 0.9, 'Open full text', 'h1', 'reviewed', 0),
                 ('sig-restr-1', 'Restricted Item', 'SECRET_RESTRICTED_DESC', 'src_restricted', 'https://restr.org/1', 'weak_signal', 'ai_capability', 0.7, 0.8, 'SECRET_RESTRICTED_FULLTEXT', 'h2', 'reviewed', 0)
-            """
-        )
+            """)
         db.execute(
             "INSERT INTO scenario_signals (scenario_id, signal_id, relationship_description) VALUES (?, 'sig-open-1', 'Used')",
             (scen_id,),
@@ -109,15 +105,13 @@ def _seed_release_db(
             (scen_id,),
         )
         if include_excluded_signal:
-            db.execute(
-                """
+            db.execute("""
                 INSERT INTO signals (
                     id, title, description, source_name, source_url, signal_type,
                     classification, relevance_score, classification_confidence,
                     content, content_hash, review_status_at_collection, excluded
                 ) VALUES ('sig-excl-1', 'Excluded', 'Excl', 'src_excluded', 'https://excl.org/1', 'weak_signal', 'ai_capability', 0.5, 0.5, 'Excl', 'h3', 'excluded', 0)
-                """
-            )
+                """)
             db.execute(
                 "INSERT INTO scenario_signals (scenario_id, signal_id, relationship_description) VALUES (?, 'sig-excl-1', 'Used')",
                 (scen_id,),

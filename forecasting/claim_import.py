@@ -10,12 +10,12 @@ from pathlib import Path
 from typing import Any, Optional
 
 from database.repositories.claim_repository import (
+    _VAGUE_TOKENS,
     VALID_ASSESSED_BY,
     VALID_BASELINE_METHODS,
     VALID_DIRECTIONS,
     ClaimRepository,
     ClaimValidationError,
-    _VAGUE_TOKENS,
 )
 
 

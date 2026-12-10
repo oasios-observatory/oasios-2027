@@ -176,14 +176,12 @@ class ReviewRepository:
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='entity_mentions'"
             )
             if has_em is not None:
-                rows = self.database.fetchall(
-                    """
+                rows = self.database.fetchall("""
                     SELECT m.id, e.canonical_name, m.matched_text, m.resolution_status, m.assessed_by
                     FROM entity_mentions m
                     JOIN entities e ON e.id = m.entity_id
                     ORDER BY m.created_at DESC LIMIT 100
-                    """
-                )
+                    """)
                 for r in rows:
                     _append(
                         "entity_mention",

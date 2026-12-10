@@ -12,24 +12,24 @@ from core.experiment_manager import ExperimentManager
 from core.logging_manager import LoggingManager
 from core.ollama_client import OllamaClient
 from database.database import Database
-from database.repositories.evolution_repository import EvolutionRepository
-from database.repositories.collection_repository import CollectionRepository
 from database.repositories.claim_repository import ClaimRepository
+from database.repositories.collection_repository import CollectionRepository
+from database.repositories.evolution_repository import EvolutionRepository
 from database.repositories.experiment_repository import ExperimentRepository
+from database.repositories.hypothesis_repository import HypothesisRepository
+from database.repositories.indicator_repository import IndicatorRepository
 from database.repositories.parameter_repository import ParameterRepository
 from database.repositories.scenario_repository import ScenarioRepository
 from database.repositories.signal_repository import SignalRepository
-from database.repositories.indicator_repository import IndicatorRepository
-from database.repositories.hypothesis_repository import HypothesisRepository
-from database.repositories.trend_repository import TrendRepository
-from database.repositories.trigger_repository import TriggerRepository
-from database.repositories.wildcard_repository import WildcardRepository
-from database.repositories.workbench_repository import WorkbenchRepository
 from database.repositories.signpost_repository import SignpostRepository
 from database.repositories.snapshot_repository import (
     SnapshotRepository,
     SnapshotSignalRepository,
 )
+from database.repositories.trend_repository import TrendRepository
+from database.repositories.trigger_repository import TriggerRepository
+from database.repositories.wildcard_repository import WildcardRepository
+from database.repositories.workbench_repository import WorkbenchRepository
 
 
 @dataclass

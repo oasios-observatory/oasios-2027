@@ -7,10 +7,6 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
-
-# Adjust import path according to your project structure
 from core.ollama_client import (
     OllamaClient,
     OllamaClientError,
@@ -20,6 +16,8 @@ from core.ollama_client import (
     OllamaModelError,
     OllamaResponseError,
 )
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture

@@ -195,15 +195,13 @@ class Database:
             if migrations_dir is not None
             else Path(__file__).resolve().parent / "migrations"
         )
-        connection.execute(
-            """
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS schema_migrations (
                 version INTEGER PRIMARY KEY,
                 name TEXT NOT NULL,
                 applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
             )
-            """
-        )
+            """)
         if not mig_root.exists():
             return []
 
@@ -411,15 +409,13 @@ class Database:
     def get_tables(self) -> list:
         """Return all user-defined database tables."""
 
-        results = self.fetchall(
-            """
+        results = self.fetchall("""
             SELECT name
             FROM sqlite_master
             WHERE type = 'table'
             AND name NOT LIKE 'sqlite_%'
             ORDER BY name
-            """
-        )
+            """)
 
         return [row["name"] for row in results]
 

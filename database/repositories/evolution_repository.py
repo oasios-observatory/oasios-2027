@@ -1,6 +1,5 @@
-"""Evolutionary history storage and retrieval."""
+"""Evolutionary history storage and retrieval.
 
-"""
 OASIOS Evolution Repository.
 
 Responsibilities:
@@ -377,12 +376,10 @@ class EvolutionRepository:
 
         if experiment_id is None:
 
-            row = self.database.fetchone(
-                """
+            row = self.database.fetchone("""
                 SELECT COUNT(*) AS total
                 FROM evolutionary_generations
-                """
-            )
+                """)
 
         else:
 
@@ -1015,12 +1012,10 @@ class EvolutionRepository:
 
         if generation_id is None:
 
-            row = self.database.fetchone(
-                """
+            row = self.database.fetchone("""
                 SELECT COUNT(*) AS total
                 FROM evolutionary_individuals
-                """
-            )
+                """)
 
         else:
 
@@ -1079,13 +1074,11 @@ class EvolutionRepository:
 
     def get_all_generations(self) -> list[dict]:
         """Return all evolutionary generations."""
-        rows = self.database.fetchall(
-            """
+        rows = self.database.fetchall("""
             SELECT *
             FROM evolutionary_generations
             ORDER BY created_at ASC
-            """
-        )
+            """)
 
         return [dict(row) for row in rows]
 
@@ -1112,13 +1105,11 @@ class EvolutionRepository:
 
     def get_all_individuals(self) -> list[dict]:
         """Return all evolutionary individuals."""
-        rows = self.database.fetchall(
-            """
+        rows = self.database.fetchall("""
             SELECT *
             FROM evolutionary_individuals
             ORDER BY created_at ASC
-            """
-        )
+            """)
 
         return [dict(row) for row in rows]
 

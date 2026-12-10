@@ -9,9 +9,9 @@ from analysis.backtesting import (
     load_backtest_plan,
     run_backtest,
 )
+from analysis.chart_builders import build_backtesting_replay_shell
 from database.repositories.backtest_repository import BacktestRepository
 from interface import ServiceContext
-from analysis.chart_builders import build_backtesting_replay_shell
 from interface.chart_renderer import render_chart_result
 from interface.ui_guides import render_page_guide
 

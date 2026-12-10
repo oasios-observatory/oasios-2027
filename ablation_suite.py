@@ -77,8 +77,7 @@ def _connect_readonly(db_path: Path) -> sqlite3.Connection:
 
 def fetch_signal_pool(db_path: Path) -> list[dict[str, Any]]:
     with _connect_readonly(db_path) as conn:
-        rows = conn.execute(
-            """
+        rows = conn.execute("""
             SELECT
                 COALESCE(classification, '<none>') AS classification,
                 COUNT(*) AS signal_count,
@@ -88,8 +87,7 @@ def fetch_signal_pool(db_path: Path) -> list[dict[str, Any]]:
             FROM signals
             GROUP BY COALESCE(classification, '<none>')
             ORDER BY signal_count DESC, classification ASC
-            """
-        ).fetchall()
+            """).fetchall()
     return [dict(r) for r in rows]
 
 
