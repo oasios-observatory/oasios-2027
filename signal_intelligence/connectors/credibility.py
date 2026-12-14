@@ -5,146 +5,21 @@ from __future__ import annotations
 import hashlib
 import re
 from collections import defaultdict
+from pathlib import Path
 from typing import Any, Optional, Sequence
 from urllib.parse import urlparse
 
+import yaml
+
+from core.config_manager import ConfigManager
 from signal_intelligence.connectors.source_registry import (
     SourceRegistry,
     SourceRegistryEntry,
 )
 
-ASI_TAXONOMY_CATEGORIES: tuple[str, ...] = (
-    "capability_scaling",
-    "algorithmic_efficiency",
-    "compute_and_hardware",
-    "ai_autonomy_and_agency",
-    "alignment_and_safety",
-    "interpretability_and_control",
-    "deception_and_oversight",
-    "governance_and_policy",
-    "geopolitics_and_security",
-    "economic_and_labor",
-    "open_source_and_proliferation",
-    "energy_and_infrastructure",
-    "bio_and_cyber_risk",
-    "public_attention_and_trust",
-    "forecasting_and_timelines",
-)
-
-_TAXONOMY_KEYWORDS: dict[str, tuple[str, ...]] = {
-    "capability_scaling": (
-        "frontier",
-        "scaling",
-        "reasoning",
-        "general intelligence",
-        "agi",
-        "superintelligence",
-    ),
-    "algorithmic_efficiency": (
-        "algorithm",
-        "efficiency",
-        "sample",
-        "distillation",
-        "architecture",
-    ),
-    "compute_and_hardware": (
-        "compute",
-        "flop",
-        "gpu",
-        "tpu",
-        "chip",
-        "semiconductor",
-        "cluster",
-    ),
-    "ai_autonomy_and_agency": (
-        "autonomy",
-        "autonomous",
-        "agent",
-        "agentic",
-        "tool use",
-        "self-improvement",
-    ),
-    "alignment_and_safety": ("alignment", "safety", "corrigible", "value", "rlhf"),
-    "interpretability_and_control": (
-        "interpretability",
-        "mechanistic",
-        "control",
-        "probe",
-        "circuit",
-    ),
-    "deception_and_oversight": (
-        "deception",
-        "oversight",
-        "scheming",
-        "sandbagging",
-        "evaluation",
-        "eval",
-    ),
-    "governance_and_policy": (
-        "governance",
-        "policy",
-        "regulation",
-        "treaty",
-        "nist",
-        "federal register",
-        "eur-lex",
-        "congress",
-    ),
-    "geopolitics_and_security": (
-        "geopolitic",
-        "security",
-        "aisi",
-        "defense",
-        "export control",
-        "national",
-    ),
-    "economic_and_labor": (
-        "economic",
-        "labor",
-        "sec ",
-        "edgar",
-        "10-k",
-        "productivity",
-        "automation",
-        "market",
-    ),
-    "open_source_and_proliferation": (
-        "open source",
-        "open-weight",
-        "weights",
-        "proliferation",
-        "github",
-    ),
-    "energy_and_infrastructure": (
-        "energy",
-        "power",
-        "grid",
-        "electricity",
-        "eia",
-        "iea",
-        "datacenter",
-        "mineral",
-        "usgs",
-    ),
-    "bio_and_cyber_risk": ("bio", "cyber", "vulnerability", "cbrn", "exploit"),
-    "public_attention_and_trust": (
-        "wikipedia",
-        "pageviews",
-        "attention",
-        "trust",
-        "public",
-        "gdelt",
-        "media",
-    ),
-    "forecasting_and_timelines": (
-        "forecast",
-        "timeline",
-        "prediction",
-        "horizon",
-        "epoch",
-        "ai index",
-    ),
-}
+_TAXONOMY_CFG = ConfigManager(load_environment=False).load_taxonomy()
+ASI_TAXONOMY_CATEGORIES: tuple[str, ...] = tuple(_TAXONOMY_CFG["categories"].keys())
+_TAXONOMY_KEYWORDS: dict[str, tuple[str, ...]] = dict(_TAXONOMY_CFG["categories"])
 
 _SOURCE_CREDIBILITY: dict[str, float] = {
     "openalex": 0.92,
@@ -180,6 +55,221 @@ _NON_ALNUM_RE = re.compile(r"[^a-z0-9\s]+")
 _WS_RE = re.compile(r"\s+")
 
 
+_SOURCE_INDEPENDENCE_PATH = (
+    Path(__file__).resolve().parents[2] / "config" / "source_independence.yaml"
+)
+_SOURCE_INDEPENDENCE_CACHE: dict[Path, tuple[Optional[int], dict[str, Any]]] = {}
+_DEFAULT_PUBLIC_REPORT_INDEX_URLS: frozenset[str] = frozenset(
+    {
+        "https://metr.org/research",
+        "https://www.nist.gov/artificial-intelligence",
+        "https://www.aisi.gov.uk/work",
+        "https://www.nist.gov/aisi",
+    }
+)
+
+
+def load_source_independence_config(
+    config_path: Optional[Path | str] = None,
+) -> dict[str, Any]:
+    """Load config/source_independence.yaml with an mtime-based cache."""
+    path = (
+        Path(config_path) if config_path is not None else _SOURCE_INDEPENDENCE_PATH
+    ).resolve()
+    mtime_ns: Optional[int] = path.stat().st_mtime_ns if path.exists() else None
+    cached = _SOURCE_INDEPENDENCE_CACHE.get(path)
+    if cached is not None and cached[0] == mtime_ns:
+        return cached[1]
+
+    if mtime_ns is None:
+        result: dict[str, Any] = {
+            "version": "1.0",
+            "source_independence": {},
+            "public_reports_filter": {},
+        }
+        _SOURCE_INDEPENDENCE_CACHE[path] = (None, result)
+        return result
+
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(data, dict):
+        result = {
+            "version": "1.0",
+            "source_independence": {},
+            "public_reports_filter": {},
+        }
+        _SOURCE_INDEPENDENCE_CACHE[path] = (mtime_ns, result)
+        return result
+
+    raw_map = data.get("source_independence") or {}
+    norm_map = {
+        str(k).strip().lower(): str(v).strip().lower()
+        for k, v in raw_map.items()
+        if str(k).strip() and str(v).strip()
+    }
+    raw_filter = data.get("public_reports_filter") or {}
+    result = {
+        "version": str(data.get("version") or "1.0"),
+        "source_independence": norm_map,
+        "public_reports_filter": (
+            dict(raw_filter) if isinstance(raw_filter, dict) else {}
+        ),
+    }
+    _SOURCE_INDEPENDENCE_CACHE[path] = (mtime_ns, result)
+    return result
+
+
+def classify_nav_chrome(
+    *,
+    title: str,
+    url: str,
+    source_name: str,
+    content: str = "",
+    description: str = "",
+    filter_cfg: Optional[dict[str, Any]] = None,
+    index_urls: Optional[Sequence[str]] = None,
+) -> tuple[bool, str, str]:
+    """Single canonical nav-chrome classifier shared by _PublicReportBaseConnector and cleanup_nav_chrome.py.
+
+    Rules (evaluated in order):
+      1. Empty cleaned title -> rejected ('empty_title').
+      2. Lowercased title in ``nav_denylist`` -> rejected ('nav_denylist').
+      3. URL contains '#' fragment -> rejected ('url_fragment').
+      4. URL path matches or ends with a segment in ``denied_url_path_segments`` -> rejected ('denied_url_path_segment').
+      5. Index/landing pages (``index_urls`` or default report index URLs) are allowed ONLY if
+         cleaned content length >= ``min_content_length``; otherwise rejected ('index_page_insufficient_content').
+      6. If ``allowed_url_patterns`` is configured for ``source_name``, URL must match at least one
+         pattern -> otherwise rejected ('outside_allowed_url_patterns').
+      7. Using ``min_title_length`` (with ``min_description_length`` as deprecated alias): if
+         ``len(title) < min_title_length`` and cleaned content length < ``min_content_length``
+         -> rejected ('short_title_and_content').
+
+    Content field precedence: ``content`` (if non-empty after stripping) is used first, falling
+    back to ``description``; returns ``(is_nav_chrome, reason, content_field_used)``.
+    """
+    cfg = (
+        filter_cfg
+        if filter_cfg is not None
+        else (load_source_independence_config().get("public_reports_filter") or {})
+    )
+    clean_title = str(title or "").strip()
+    clean_url = str(url or "").strip()
+    src = str(source_name or "").strip().lower()
+    clean_content = str(content or "").strip()
+    clean_desc = str(description or "").strip()
+
+    if clean_content:
+        effective_text = clean_content
+        field_used = "content"
+    elif clean_desc:
+        effective_text = clean_desc
+        field_used = "description"
+    else:
+        effective_text = ""
+        field_used = "none"
+
+    if not clean_title:
+        return True, "empty_title", field_used
+
+    denylist = {
+        str(x).strip().lower()
+        for x in (cfg.get("nav_denylist") or [])
+        if str(x).strip()
+    }
+    if clean_title.lower() in denylist:
+        return True, "nav_denylist", field_used
+
+    if "#" in clean_url:
+        return True, "url_fragment", field_used
+
+    parsed = urlparse(clean_url)
+    path_low = (parsed.path or "").rstrip("/").lower()
+    for seg in cfg.get("denied_url_path_segments") or []:
+        seg_low = str(seg).strip().lower()
+        if seg_low and (path_low == seg_low or path_low.endswith(seg_low)):
+            return True, "denied_url_path_segment", field_used
+
+    min_content_len = int(cfg.get("min_content_length") or 0)
+    idx_set = {
+        u.rstrip("/").lower() for u in (index_urls or _DEFAULT_PUBLIC_REPORT_INDEX_URLS)
+    }
+    if clean_url.rstrip("/").lower() in idx_set:
+        low_eff = effective_text.lower()
+        has_script_remnant = (
+            "window.nreum" in low_eff
+            or "nreum=" in low_eff
+            or "loader_config" in low_eff
+        )
+        if has_script_remnant or (
+            min_content_len > 0 and len(effective_text) < min_content_len
+        ):
+            return True, "index_page_insufficient_content", field_used
+        return False, "", field_used
+
+    allowed_map = cfg.get("allowed_url_patterns") or {}
+    pats = allowed_map.get(src) or []
+    if pats and clean_url:
+        if not any(re.search(pat, clean_url, re.IGNORECASE) for pat in pats):
+            return True, "outside_allowed_url_patterns", field_used
+
+    # min_title_length is canonical; min_description_length is kept as a deprecated alias.
+    raw_min_title = cfg.get("min_title_length")
+    if raw_min_title is None:
+        raw_min_title = cfg.get("min_description_length")
+    min_title_len = int(raw_min_title or 0)
+    if min_title_len > 0 and len(clean_title) < min_title_len:
+        if min_content_len <= 0 or len(effective_text) < min_content_len:
+            return True, "short_title_and_content", field_used
+
+    return False, "", field_used
+
+
+def resolve_independence_source(
+    source_name: str,
+    *,
+    source_map: Optional[dict[str, str]] = None,
+) -> str:
+    """Resolve a source_name to its canonical parent-organization independence source."""
+    src = str(source_name or "unknown").strip().lower()
+    mapping = (
+        source_map
+        if source_map is not None
+        else (load_source_independence_config().get("source_independence") or {})
+    )
+    seen: set[str] = set()
+    while src in mapping and src not in seen:
+        seen.add(src)
+        src = str(mapping[src]).strip().lower()
+    return src
+
+
+def resolve_independence_group(
+    independence_group: str,
+    *,
+    source_name: str = "",
+    source_map: Optional[dict[str, str]] = None,
+) -> str:
+    """Resolve an independence_group string (including persisted '<src>:<fp>') via source_independence."""
+    mapping = (
+        source_map
+        if source_map is not None
+        else (load_source_independence_config().get("source_independence") or {})
+    )
+    raw = str(independence_group or "").strip()
+    if not raw:
+        canon = resolve_independence_source(source_name, source_map=mapping)
+        return f"src:{canon}"
+    if ":" in raw:
+        prefix, rest = raw.split(":", 1)
+        pref_low = prefix.strip().lower()
+        if pref_low == "src":
+            canon = resolve_independence_source(rest, source_map=mapping)
+            return f"src:{canon}"
+        if pref_low != "story" and pref_low in mapping:
+            canon = resolve_independence_source(pref_low, source_map=mapping)
+            return f"{canon}:{rest}"
+    return raw
+
+
 def compute_story_fingerprint(title: str, url: str = "") -> str:
     """Compute a normalized story fingerprint so reposts map to one independence group."""
     norm_title = _WS_RE.sub(" ", _NON_ALNUM_RE.sub(" ", (title or "").lower())).strip()
@@ -190,17 +280,22 @@ def compute_story_fingerprint(title: str, url: str = "") -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
 
 
+_SHARED_SIGNAL_CLASSIFIER = None
+
+
 def classify_asi_taxonomy(title: str, content: str = "", source_name: str = "") -> str:
     """Classify a signal against the 15-category ASI taxonomy, returning 'unclassified' when no keywords match."""
-    blob = f"{title} {content} {source_name}".lower()
-    best_cat = "unclassified"
-    best_hits = 0
-    for cat in ASI_TAXONOMY_CATEGORIES:
-        hits = sum(1 for kw in _TAXONOMY_KEYWORDS.get(cat, ()) if kw in blob)
-        if hits > best_hits:
-            best_hits = hits
-            best_cat = cat
-    return best_cat
+    global _SHARED_SIGNAL_CLASSIFIER
+    if _SHARED_SIGNAL_CLASSIFIER is None:
+        from signal_intelligence.signal_classifier import SignalClassifier
+
+        _SHARED_SIGNAL_CLASSIFIER = SignalClassifier(
+            config=ConfigManager(load_environment=False)
+        )
+    res = _SHARED_SIGNAL_CLASSIFIER.classify_signal(
+        {"title": title, "content": content, "signal_type": source_name}
+    )
+    return res.classification
 
 
 def tag_signal_credibility(
@@ -242,8 +337,12 @@ def tag_signal_credibility(
     url = str(enriched.get("url") or enriched.get("source_url") or "")
     fingerprint = compute_story_fingerprint(title, url=url)
     # Distinct sources get distinct independence_groups unless explicitly tagged as repost
+    # or mapped to a shared parent organization in config/source_independence.yaml
+    canonical_src = resolve_independence_source(src)
     independence_group = (
-        f"story:{fingerprint}" if evidence_type == "repost" else f"{src}:{fingerprint}"
+        f"story:{fingerprint}"
+        if evidence_type == "repost"
+        else f"{canonical_src}:{fingerprint}"
     )
     valid_taxonomy = set(ASI_TAXONOMY_CATEGORIES) | {"unclassified"}
     taxonomy_category = str(
@@ -490,15 +589,20 @@ def count_corroboration_by_group(
         else:
             groups.append([j])
 
+    source_map = load_source_independence_config().get("source_independence") or {}
     out: dict[str, dict[str, Any]] = {}
     for idxs in groups:
         cluster = [items[i] for i in idxs]
         rep = cluster[0]
         rep_meta = rep.get("metadata") if isinstance(rep.get("metadata"), dict) else {}
-        group_id = str(
+        rep_src = str(rep.get("source_name") or rep.get("source") or "unknown").lower()
+        raw_group_id = str(
             rep.get("independence_group")
             or rep_meta.get("independence_group")
             or f"story:{compute_story_fingerprint(str(rep.get('title') or ''))}"
+        )
+        group_id = resolve_independence_group(
+            raw_group_id, source_name=rep_src, source_map=source_map
         )
         ind_groups: set[str] = set()
         sources: set[str] = set()
@@ -513,14 +617,18 @@ def count_corroboration_by_group(
             ev_type = str(
                 sig.get("evidence_type") or meta.get("evidence_type") or "commentary"
             ).lower()
-            sig_ind = str(
+            canonical_src = resolve_independence_source(src, source_map=source_map)
+            raw_sig_ind = str(
                 sig.get("independence_group")
                 or meta.get("independence_group")
                 or f"src:{src}"
             )
+            sig_ind = resolve_independence_group(
+                raw_sig_ind, source_name=src, source_map=source_map
+            )
             if ev_type != "repost":
                 ind_groups.add(sig_ind)
-                sources.add(src)
+                sources.add(canonical_src)
                 has_non_repost = True
             matched_with = [
                 {
@@ -585,12 +693,16 @@ def coverage_report_by_source(
     for src, items in sorted(by_src.items()):
         groups = set()
         corroborated_groups = set()
+        source_map = load_source_independence_config().get("source_independence") or {}
         for it in items:
             meta = it.get("metadata") if isinstance(it.get("metadata"), dict) else {}
-            gid = str(
+            raw_gid = str(
                 it.get("independence_group")
                 or meta.get("independence_group")
                 or f"story:{compute_story_fingerprint(str(it.get('title') or ''))}"
+            )
+            gid = resolve_independence_group(
+                raw_gid, source_name=src, source_map=source_map
             )
             groups.add(gid)
             if title_to_corrob.get(str(it.get("title") or ""), False):

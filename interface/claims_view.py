@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+import math
+import re
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional
 
 from analysis.chart_builders import (
@@ -12,14 +14,107 @@ from analysis.chart_builders import (
 from forecasting.claim_import import import_claims_records, parse_claims_upload
 from interface import ServiceContext
 from interface.chart_renderer import render_chart_result
-from interface.docs_helper import render_term_help
 from interface.safeguards import (
     assert_writable_db,
-    render_security_banner,
+    is_demo_db,
     require_acting_person,
     require_confirmation,
 )
 from interface.ui_guides import render_page_guide
+
+_SCI_CARET_RE = re.compile(
+    r"^([+-]?(?:\d+(?:\.\d*)?|\.\d+))[x×*]10\^([+-]?\d+)$",
+    re.IGNORECASE,
+)
+
+
+def parse_numeric_input(
+    raw: str | float | int | None, *, field_name: str = "value"
+) -> float:
+    """Normalise UI numeric input (commas, spaces, 1e26, 1x10^26, 1×10^26, large ints) to a finite float."""
+    if isinstance(raw, bool) or raw is None:
+        raise ValueError(f"Numeric {field_name} is required.")
+    if isinstance(raw, (int, float)):
+        val = float(raw)
+        if not math.isfinite(val):
+            raise ValueError(f"{field_name} must be finite.")
+        return val
+
+    cleaned = str(raw).replace(",", "").replace(" ", "").strip()
+    if not cleaned:
+        raise ValueError(f"Numeric {field_name} is required.")
+
+    match = _SCI_CARET_RE.match(cleaned)
+    if match:
+        cleaned = f"{match.group(1)}e{match.group(2)}"
+
+    try:
+        val = float(cleaned)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"{field_name} must be numeric.") from exc
+
+    if not math.isfinite(val):
+        raise ValueError(f"{field_name} must be finite.")
+    return val
+
+
+def suggest_claim_title(
+    description: str, direction: str, threshold: str, unit: str, res_date: str
+) -> str:
+    """Build a concise suggested claim title from structured fields without inventing defaults."""
+    parts = [
+        p.strip() for p in (description, direction, threshold, unit) if p and p.strip()
+    ]
+    if not parts:
+        return ""
+    base = " ".join(parts)
+    if res_date and res_date.strip():
+        return f"{base} by {res_date.strip()}"
+    return base
+
+
+def _lookup_latest_observation(
+    ctx: ServiceContext, indicator_text: str
+) -> Optional[dict[str, Any]]:
+    """Return the latest observation dict for a matching indicator, or None."""
+    if not hasattr(ctx, "indicators") or ctx.indicators is None:
+        return None
+    needle = indicator_text.strip().lower()
+    if not needle:
+        return None
+    for ind in ctx.indicators.list_indicators():
+        ind_id = str(ind.get("id") or "").strip()
+        ind_name = str(ind.get("name") or "").strip()
+        if needle in (ind_id.lower(), ind_name.lower()):
+            return ctx.indicators.get_latest_observation(ind_id)
+    return None
+
+
+def _compute_magnitude_ratio(
+    threshold_val: float, latest_val: float
+) -> Optional[float]:
+    """Return >1000 ratio if threshold and latest observation differ by >1000x, else None."""
+    if not (math.isfinite(threshold_val) and math.isfinite(latest_val)):
+        return None
+    if latest_val == 0.0:
+        return float("inf") if abs(threshold_val) > 1000.0 else None
+    if threshold_val == 0.0:
+        return float("inf") if abs(latest_val) > 1000.0 else None
+    ratio = max(abs(threshold_val / latest_val), abs(latest_val / threshold_val))
+    return ratio if ratio > 1000.0 else None
+
+
+def _reviewed_source_ids() -> list[str]:
+    """Return sorted reviewed source_ids from SourceRegistry (read-only)."""
+    try:
+        from signal_intelligence.connectors.source_registry import SourceRegistry
+
+        reg = SourceRegistry()
+        return sorted(
+            sid for sid in reg.all_entries() if reg.review_status_for(sid) == "reviewed"
+        )
+    except Exception:
+        return []
 
 
 def load_claims_overview(ctx: ServiceContext) -> dict[str, Any]:
@@ -96,26 +191,14 @@ def register_claim_from_view(
     actor = require_acting_person(acting_person, "registering a claim")
     require_confirmation(confirmed, "registering an immutable claim")
 
-    if str(threshold_value or "").strip() == "":
-        raise ValueError("Numeric threshold_value is required.")
-    try:
-        num_threshold = float(threshold_value)
-    except (TypeError, ValueError) as exc:
-        raise ValueError("threshold_value must be numeric.") from exc
-
-    if str(baseline_value or "").strip() == "":
-        raise ValueError("Numeric baseline_value is required.")
-    try:
-        num_baseline = float(baseline_value)
-    except (TypeError, ValueError) as exc:
-        raise ValueError("baseline_value must be numeric.") from exc
+    num_threshold = parse_numeric_input(threshold_value, field_name="threshold_value")
+    num_baseline = parse_numeric_input(baseline_value, field_name="baseline_value")
 
     prob: Optional[float] = None
     if predicted_probability is not None and str(predicted_probability).strip() != "":
-        try:
-            prob = float(predicted_probability)
-        except (TypeError, ValueError) as exc:
-            raise ValueError("predicted_probability must be numeric.") from exc
+        prob = parse_numeric_input(
+            predicted_probability, field_name="predicted_probability"
+        )
 
     return ctx.claims.create_claim(
         title=title.strip(),
@@ -155,10 +238,7 @@ def resolve_claim_from_view(
 
     obs_val: Optional[float] = None
     if observed_value is not None and str(observed_value).strip() != "":
-        try:
-            obs_val = float(observed_value)
-        except (TypeError, ValueError) as exc:
-            raise ValueError("observed_value must be numeric.") from exc
+        obs_val = parse_numeric_input(observed_value, field_name="observed_value")
 
     return ctx.claims.resolve_claim(
         claim_id=claim_id,
@@ -178,7 +258,6 @@ def preview_claims_import(
 ) -> dict[str, Any]:
     """Parse CSV/YAML claims and return a dry-run validation preview (writes nothing)."""
     rows = parse_claims_upload(content, filename)
-    # Dry-run never calls create_claim; pass None-safe dummy or repository-free preview
     return import_claims_records(
         None,  # type: ignore[arg-type]
         rows,
@@ -251,199 +330,382 @@ def load_claims_calibration(
     }
 
 
+def _validate_review_draft(draft: dict[str, Any]) -> list[str]:
+    """Check required UI fields before entering the Review stage (no DB writes)."""
+    errors: list[str] = []
+    if len(str(draft.get("indicator") or "").strip()) < 4:
+        errors.append("Indicator or event description is required (>= 4 chars).")
+    if len(str(draft.get("title") or "").strip()) < 5:
+        errors.append("Claim title is required (>= 5 chars).")
+    if not str(draft.get("threshold_direction") or "").strip():
+        errors.append("Direction is required.")
+    if draft.get("threshold_error"):
+        errors.append(f"Threshold: {draft['threshold_error']}")
+    elif draft.get("threshold_num") is None:
+        errors.append("Numeric threshold is required.")
+    if not str(draft.get("threshold_unit") or "").strip():
+        errors.append("Unit is required.")
+
+    res_date = str(draft.get("resolution_date") or "").strip()
+    if not res_date:
+        errors.append("Resolution date (YYYY-MM-DD) is required.")
+    else:
+        try:
+            parsed_dt = date.fromisoformat(res_date[:10])
+            min_dt = datetime.now(timezone.utc).date() + timedelta(days=7)
+            if parsed_dt < min_dt:
+                errors.append(
+                    f"Resolution date must be at least 7 days ahead (>= {min_dt.isoformat()})."
+                )
+        except ValueError:
+            errors.append("Resolution date must be valid ISO YYYY-MM-DD.")
+
+    if len(str(draft.get("resolution_source") or "").strip()) < 4:
+        errors.append("Resolution source URL or dataset is required (>= 4 chars).")
+    if not str(draft.get("predicted_outcome") or "").strip():
+        errors.append("Expected outcome is required.")
+
+    prob_raw = str(draft.get("predicted_probability") or "").strip()
+    if prob_raw:
+        try:
+            p_val = parse_numeric_input(prob_raw, field_name="probability")
+            if not (0.0 <= p_val <= 1.0):
+                errors.append("Probability must be between 0.0 and 1.0.")
+        except ValueError as exc:
+            errors.append(str(exc))
+
+    if not str(draft.get("baseline_method") or "").strip():
+        errors.append("Baseline method is required (under Advanced).")
+    if draft.get("baseline_error"):
+        errors.append(f"Baseline: {draft['baseline_error']}")
+    elif draft.get("baseline_num") is None:
+        errors.append("Baseline numeric value is required (under Advanced).")
+
+    assessed = str(draft.get("assessed_by") or "").strip()
+    if not assessed:
+        errors.append("Assessed by is required (under Advanced).")
+    if assessed == "llm":
+        if not str(draft.get("model_digest") or "").strip():
+            errors.append(
+                "Model digest is required when assessed_by=llm (under Advanced)."
+            )
+        if not str(draft.get("prompt_hash") or "").strip():
+            errors.append(
+                "Prompt hash is required when assessed_by=llm (under Advanced)."
+            )
+
+    if not str(draft.get("acting_person") or "").strip():
+        errors.append("Acting person's name is required (under Advanced).")
+    return errors
+
+
 def render(ctx: ServiceContext) -> None:
     """Render the Claims page in the OASIOS dashboard."""
     import streamlit as st
 
     st.header("Short-Horizon Claim Registry")
-    is_demo = render_security_banner(ctx)
+    is_demo = is_demo_db(ctx.db_path)
+    if is_demo:
+        st.warning(
+            "Read-only demo database active (`oasios_demo.db`): all write actions are disabled."
+        )
     render_page_guide("claims")
-    render_term_help("Claim")
-    st.caption(
-        "Immutable short-horizon claims registered before outcomes are known. "
-        "Claims and resolutions cannot be edited or deleted after saving."
-    )
 
     overview = load_claims_overview(ctx)
     counts = overview["counts"]
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Total Claims", counts["total"])
-    c2.metric("Open Claims", counts["open"])
-    c3.metric("Due Claims", counts["due"])
-    c4.metric("Resolved Claims", counts["resolved"])
+    st.markdown(
+        f"**{counts['open']} open · {counts['due']} due · {counts['resolved']} resolved**"
+    )
 
-    with st.expander("Register, Import, or Resolve Claim", expanded=False):
-        st.caption(
-            "All structured fields are required. Example patterns are shown in help text—no defaults are pre-filled. "
-            "Claims and resolutions are immutable after saving."
-        )
+    with st.expander("New claim", expanded=(counts["total"] == 0)):
         t_add, t_imp, t_res = st.tabs(
             ["Register New Claim", "Import CSV / YAML", "Resolve Due/Open Claim"]
         )
         with t_add:
-            cl_title = st.text_input(
-                "Claim title (required)",
-                value="",
-                placeholder="e.g., Frontier open-weights model exceeds 85% on MMLU-Pro",
-                help="Example: 'ARC-AGI-2 public leaderboard reaches >= 50%' (must be specific, >= 5 chars).",
-                key="cl_add_title",
-            )
-            cl_indicator = st.text_input(
-                "Indicator or event description (required)",
-                value="",
-                placeholder="e.g., Artificial Analysis Intelligence Index (open weights)",
-                help="Concrete, measurable indicator or event description (e.g., 'Epoch AI Notable Models compute FLOPs').",
-                key="cl_add_indicator",
-            )
-            c_t1, c_t2, c_t3 = st.columns(3)
-            with c_t1:
-                cl_dir = st.selectbox(
-                    "Direction (required)",
-                    ["", ">=", ">", "<=", "<", "==", "!="],
-                    index=0,
-                    help="Comparison operator against the numeric threshold (e.g., '>=' or '<=').",
-                    key="cl_add_dir",
-                )
-            with c_t2:
-                cl_thresh_val = st.text_input(
-                    "Numeric threshold (required)",
-                    value="",
-                    placeholder="e.g., 85.0",
-                    help="Finite numeric threshold value (e.g., 85.0, 1000, 0.5).",
-                    key="cl_add_thresh_val",
-                )
-            with c_t3:
-                cl_unit = st.text_input(
-                    "Unit (required)",
-                    value="",
-                    placeholder="e.g., %, USD/M tokens, FLOPs",
-                    help="Measurement unit for the threshold (e.g., '%', 'B parameters', 'USD').",
-                    key="cl_add_unit",
-                )
-
-            c_r1, c_r2 = st.columns(2)
-            with c_r1:
-                cl_date = st.text_input(
-                    "Resolution date YYYY-MM-DD (required, >= 7 days ahead)",
-                    value="",
-                    placeholder="e.g., 2027-06-01",
-                    help="ISO date YYYY-MM-DD at least 7 days in the future (e.g., 2027-06-01).",
-                    key="cl_add_date",
-                )
-            with c_r2:
-                cl_source = st.text_input(
-                    "Resolution source URL or dataset (required)",
-                    value="",
-                    placeholder="e.g., https://artificialanalysis.ai/leaderboards",
-                    help="Authoritative URL or named dataset used to verify the outcome.",
-                    key="cl_add_source",
-                )
-
-            c_p1, c_p2 = st.columns(2)
-            with c_p1:
-                cl_outcome = st.text_input(
-                    "Expected outcome (required)",
-                    value="",
-                    placeholder="e.g., occurred or did_not_occur",
-                    help="Expected outcome label (e.g., 'occurred' or 'did_not_occur').",
-                    key="cl_add_outcome",
-                )
-            with c_p2:
-                cl_prob = st.text_input(
-                    "Probability (optional, 0.0-1.0)",
-                    value="",
-                    placeholder="e.g., 0.65",
-                    help="Optional probability in [0.0, 1.0] (e.g., 0.65).",
-                    key="cl_add_prob",
-                )
-
-            c_b1, c_b2 = st.columns(2)
-            with c_b1:
-                cl_base_method = st.selectbox(
-                    "Baseline method (required)",
-                    ["", "base_rate", "naive_extrapolation", "last_value"],
-                    index=0,
-                    help="Reference baseline method: 'base_rate', 'naive_extrapolation', or 'last_value'.",
-                    key="cl_add_base_method",
-                )
-            with c_b2:
-                cl_base_val = st.text_input(
-                    "Baseline numeric value (required)",
-                    value="",
-                    placeholder="e.g., 0.35 or 72.0",
-                    help="Numeric baseline value for comparison (e.g., 0.35 for base_rate or 72.0 for last_value).",
-                    key="cl_add_base_val",
-                )
-
-            c_a1, c_a2 = st.columns(2)
-            with c_a1:
-                cl_assessed_by = st.selectbox(
-                    "Assessed by (required)",
+            review_draft = st.session_state.get("cl_review_draft")
+            if isinstance(review_draft, dict):
+                st.subheader("Review claim before locking")
+                st.warning("This claim is immutable once locked.")
+                st.table(
                     [
-                        "",
-                        "human_expert",
-                        "llm",
-                        "external_forecast",
-                        "observed_outcome",
-                    ],
-                    index=0,
-                    help="Provenance of assessment ('llm' requires model_digest and prompt_hash).",
-                    key="cl_add_assessed_by",
-                )
-            with c_a2:
-                cl_actor = st.text_input(
-                    "Acting person's name (required)",
-                    value="",
-                    placeholder="e.g., Alice",
-                    help="Name of the person registering this claim (recorded as created_by).",
-                    key="cl_add_actor",
+                        {"Field": "Title", "Value": review_draft["title"]},
+                        {"Field": "Indicator", "Value": review_draft["indicator"]},
+                        {
+                            "Field": "Threshold",
+                            "Value": f"{review_draft['threshold_direction']} {review_draft['threshold_num']:.6g} {review_draft['threshold_unit']}",
+                        },
+                        {
+                            "Field": "Resolution date",
+                            "Value": review_draft["resolution_date"],
+                        },
+                        {
+                            "Field": "Resolution source",
+                            "Value": review_draft["resolution_source"],
+                        },
+                        {
+                            "Field": "Expected outcome",
+                            "Value": review_draft["predicted_outcome"],
+                        },
+                        {
+                            "Field": "Probability",
+                            "Value": review_draft["predicted_probability"] or "—",
+                        },
+                        {
+                            "Field": "Baseline",
+                            "Value": f"{review_draft['baseline_method']} ({review_draft['baseline_num']:.6g})",
+                        },
+                        {"Field": "Assessed by", "Value": review_draft["assessed_by"]},
+                        {
+                            "Field": "Acting person",
+                            "Value": review_draft["acting_person"],
+                        },
+                    ]
                 )
 
-            c_l1, c_l2 = st.columns(2)
-            with c_l1:
-                cl_digest = st.text_input(
-                    "Model digest (required if assessed_by=llm)",
-                    value="",
-                    placeholder="e.g., sha256:...",
-                    key="cl_add_digest",
-                )
-            with c_l2:
-                cl_phash = st.text_input(
-                    "Prompt hash (required if assessed_by=llm)",
-                    value="",
-                    placeholder="e.g., sha256:...",
-                    key="cl_add_phash",
-                )
-
-            cl_confirm = st.checkbox(
-                "Confirm: this claim is immutable and cannot be edited or deleted after saving",
-                key="cl_add_confirm",
-            )
-            if st.button("Register Claim", key="cl_add_btn", disabled=is_demo):
-                try:
-                    created = register_claim_from_view(
-                        ctx,
-                        title=cl_title,
-                        indicator=cl_indicator,
-                        threshold_value=cl_thresh_val,
-                        threshold_unit=cl_unit,
-                        threshold_direction=cl_dir,
-                        resolution_date=cl_date,
-                        resolution_source=cl_source,
-                        predicted_outcome=cl_outcome,
-                        predicted_probability=cl_prob,
-                        baseline_method=cl_base_method,
-                        baseline_value=cl_base_val,
-                        assessed_by=cl_assessed_by,
-                        acting_person=cl_actor,
-                        confirmed=cl_confirm,
-                        model_digest=cl_digest,
-                        prompt_hash=cl_phash,
+                latest_obs = _lookup_latest_observation(ctx, review_draft["indicator"])
+                mag_ack_needed = False
+                mag_ack = True
+                if latest_obs is not None and latest_obs.get("value") is not None:
+                    latest_val = float(latest_obs["value"])
+                    ratio = _compute_magnitude_ratio(
+                        review_draft["threshold_num"], latest_val
                     )
-                    st.success(f"Registered immutable claim {str(created['id'])[:8]}")
-                    st.rerun()
-                except Exception as exc:
-                    st.error(str(exc))
+                    if ratio is not None:
+                        mag_ack_needed = True
+                        ratio_txt = (
+                            "more than 1,000" if math.isinf(ratio) else f"{ratio:,.0f}"
+                        )
+                        st.warning(
+                            f"Threshold is {ratio_txt} times the latest observed value ({latest_val:.6g})."
+                        )
+                        mag_ack = st.checkbox(
+                            "Acknowledge: threshold differs by >1000x from the latest observed value",
+                            key="cl_mag_ack",
+                        )
+                else:
+                    st.caption("No observations for this indicator yet.")
+
+                cl_confirm = st.checkbox(
+                    "Confirm: this claim is immutable and cannot be edited or deleted after saving",
+                    key="cl_add_confirm",
+                )
+                b1, b2 = st.columns(2)
+                with b1:
+                    if st.button("Lock claim", key="cl_lock_btn", disabled=is_demo):
+                        if mag_ack_needed and not mag_ack:
+                            st.error("Please acknowledge the >1000x magnitude warning.")
+                        else:
+                            try:
+                                created = register_claim_from_view(
+                                    ctx,
+                                    title=review_draft["title"],
+                                    indicator=review_draft["indicator"],
+                                    threshold_value=review_draft["threshold_num"],
+                                    threshold_unit=review_draft["threshold_unit"],
+                                    threshold_direction=review_draft[
+                                        "threshold_direction"
+                                    ],
+                                    resolution_date=review_draft["resolution_date"],
+                                    resolution_source=review_draft["resolution_source"],
+                                    predicted_outcome=review_draft["predicted_outcome"],
+                                    predicted_probability=review_draft[
+                                        "predicted_probability"
+                                    ],
+                                    baseline_method=review_draft["baseline_method"],
+                                    baseline_value=review_draft["baseline_num"],
+                                    assessed_by=review_draft["assessed_by"],
+                                    acting_person=review_draft["acting_person"],
+                                    confirmed=cl_confirm,
+                                    model_digest=review_draft.get("model_digest"),
+                                    prompt_hash=review_draft.get("prompt_hash"),
+                                )
+                                st.session_state.pop("cl_review_draft", None)
+                                st.success(
+                                    f"Locked immutable claim {str(created['id'])[:8]}"
+                                )
+                                st.rerun()
+                            except Exception as exc:
+                                st.error(str(exc))
+                with b2:
+                    if st.button("Back to edit", key="cl_back_btn"):
+                        st.session_state.pop("cl_review_draft", None)
+                        st.rerun()
+            else:
+                cl_indicator = st.text_input(
+                    "Indicator or event description (required)",
+                    value="",
+                    placeholder="e.g., Artificial Analysis Intelligence Index (open weights)",
+                    key="cl_add_indicator",
+                )
+                c_t1, c_t2, c_t3 = st.columns(3)
+                with c_t1:
+                    cl_dir = st.selectbox(
+                        "Direction (required)",
+                        ["", ">=", ">", "<=", "<", "==", "!="],
+                        index=0,
+                        key="cl_add_dir",
+                    )
+                with c_t2:
+                    cl_thresh_val = st.text_input(
+                        "Numeric threshold (required)",
+                        value="",
+                        placeholder="e.g., 85.0, 100,000, 1e26, 1x10^26",
+                        key="cl_add_thresh_val",
+                    )
+                    thresh_num: Optional[float] = None
+                    thresh_err: Optional[str] = None
+                    if str(cl_thresh_val).strip():
+                        try:
+                            thresh_num = parse_numeric_input(
+                                cl_thresh_val, field_name="threshold"
+                            )
+                            st.caption(f"= {thresh_num:.6g}")
+                        except ValueError as exc:
+                            thresh_err = str(exc)
+                            st.error(thresh_err)
+                with c_t3:
+                    cl_unit = st.text_input(
+                        "Unit (required)",
+                        value="",
+                        placeholder="e.g., %, USD/M tokens, FLOPs",
+                        key="cl_add_unit",
+                    )
+
+                c_r1, c_r2 = st.columns(2)
+                with c_r1:
+                    cl_date = st.text_input(
+                        "Resolution date YYYY-MM-DD (required, >= 7 days ahead)",
+                        value="",
+                        placeholder="e.g., 2027-06-01",
+                        key="cl_add_date",
+                    )
+                with c_r2:
+                    cl_source = st.text_input(
+                        "Resolution source URL or dataset (required)",
+                        value="",
+                        placeholder="e.g., https://artificialanalysis.ai/leaderboards",
+                        key="cl_add_source",
+                    )
+
+                c_p1, c_p2 = st.columns(2)
+                with c_p1:
+                    cl_outcome = st.selectbox(
+                        "Expected outcome (required)",
+                        ["", "occurred", "did_not_occur"],
+                        index=0,
+                        key="cl_add_outcome",
+                    )
+                with c_p2:
+                    cl_prob = st.text_input(
+                        "Probability (optional, 0.0-1.0)",
+                        value="",
+                        placeholder="e.g., 0.65",
+                        key="cl_add_prob",
+                    )
+
+                suggested_title = suggest_claim_title(
+                    cl_indicator, cl_dir, cl_thresh_val, cl_unit, cl_date
+                )
+                cl_title = st.text_input(
+                    "Claim title (required, auto-suggested)",
+                    value=suggested_title,
+                    placeholder="e.g., Frontier open-weights model exceeds 85% on MMLU-Pro",
+                    key="cl_add_title",
+                )
+
+                with st.expander("Advanced", expanded=False):
+                    c_b1, c_b2 = st.columns(2)
+                    with c_b1:
+                        cl_base_method = st.selectbox(
+                            "Baseline method (required)",
+                            ["", "base_rate", "naive_extrapolation", "last_value"],
+                            index=0,
+                            key="cl_add_base_method",
+                        )
+                    with c_b2:
+                        cl_base_val = st.text_input(
+                            "Baseline numeric value (required)",
+                            value="",
+                            placeholder="e.g., 0.35 or 72.0",
+                            key="cl_add_base_val",
+                        )
+                        base_num: Optional[float] = None
+                        base_err: Optional[str] = None
+                        if str(cl_base_val).strip():
+                            try:
+                                base_num = parse_numeric_input(
+                                    cl_base_val, field_name="baseline"
+                                )
+                                st.caption(f"= {base_num:.6g}")
+                            except ValueError as exc:
+                                base_err = str(exc)
+                                st.error(base_err)
+
+                    c_a1, c_a2 = st.columns(2)
+                    with c_a1:
+                        cl_assessed_by = st.selectbox(
+                            "Assessed by (required)",
+                            [
+                                "",
+                                "human_expert",
+                                "llm",
+                                "external_forecast",
+                                "observed_outcome",
+                            ],
+                            index=0,
+                            key="cl_add_assessed_by",
+                        )
+                    with c_a2:
+                        cl_actor = st.text_input(
+                            "Acting person's name (required)",
+                            value="",
+                            placeholder="e.g., Alice",
+                            key="cl_add_actor",
+                        )
+
+                    c_l1, c_l2 = st.columns(2)
+                    with c_l1:
+                        cl_digest = st.text_input(
+                            "Model digest (required if assessed_by=llm)",
+                            value="",
+                            placeholder="e.g., sha256:...",
+                            key="cl_add_digest",
+                        )
+                    with c_l2:
+                        cl_phash = st.text_input(
+                            "Prompt hash (required if assessed_by=llm)",
+                            value="",
+                            placeholder="e.g., sha256:...",
+                            key="cl_add_phash",
+                        )
+
+                if st.button("Review", key="cl_review_btn", disabled=is_demo):
+                    draft = {
+                        "title": cl_title.strip() or suggested_title,
+                        "indicator": cl_indicator.strip(),
+                        "threshold_direction": cl_dir.strip(),
+                        "threshold_num": thresh_num,
+                        "threshold_error": thresh_err,
+                        "threshold_unit": cl_unit.strip(),
+                        "resolution_date": cl_date.strip(),
+                        "resolution_source": cl_source.strip(),
+                        "predicted_outcome": cl_outcome.strip(),
+                        "predicted_probability": cl_prob.strip(),
+                        "baseline_method": cl_base_method.strip(),
+                        "baseline_num": base_num,
+                        "baseline_error": base_err,
+                        "assessed_by": cl_assessed_by.strip(),
+                        "acting_person": cl_actor.strip(),
+                        "model_digest": cl_digest.strip(),
+                        "prompt_hash": cl_phash.strip(),
+                    }
+                    errs = _validate_review_draft(draft)
+                    if errs:
+                        for err in errs:
+                            st.error(err)
+                    else:
+                        st.session_state["cl_review_draft"] = draft
+                        st.rerun()
 
         with t_imp:
             st.caption(
@@ -549,66 +811,56 @@ def render(ctx: ServiceContext) -> None:
                     except Exception as exc:
                         st.error(str(exc))
             else:
-                st.info("No open or due claims to resolve.")
+                st.caption("No open or due claims to resolve.")
 
-    st.subheader("Due Claims (Awaiting Resolution)")
-    st.caption(
-        "Claims whose resolution_date has passed and still have no recorded outcome."
-    )
-    if overview["due_claims"]:
-        st.warning(
-            f"{len(overview['due_claims'])} claim(s) past resolution_date awaiting outcome."
-        )
-        st.dataframe(
-            _summarize_rows(overview["due_claims"], include_overdue=True),
-            width="stretch",
-        )
-    else:
-        st.info("No claims are currently due for resolution.")
+    tab_due, tab_open, tab_res = st.tabs(["Due", "Open", "Resolved"])
+    with tab_due:
+        if overview["due_claims"]:
+            st.dataframe(
+                _summarize_rows(overview["due_claims"], include_overdue=True),
+                width="stretch",
+            )
+        else:
+            st.caption("No due claims.")
+    with tab_open:
+        if overview["open_claims"]:
+            st.dataframe(_summarize_rows(overview["open_claims"]), width="stretch")
+        else:
+            st.caption("No open claims.")
+    with tab_res:
+        if overview["resolved_claims"]:
+            st.dataframe(_summarize_rows(overview["resolved_claims"]), width="stretch")
+        else:
+            st.caption("No resolved claims.")
 
-    st.subheader("Open Claims")
-    st.caption("Active claims whose resolution_date is still in the future.")
-    if overview["open_claims"]:
-        st.dataframe(_summarize_rows(overview["open_claims"]), width="stretch")
-    else:
-        st.info("No open claims registered.")
-
-    st.subheader("Resolved Claims")
-    st.caption(
-        "Claims with an append-only observed outcome, evidence source URL, and recorder."
-    )
-    if overview["resolved_claims"]:
-        st.dataframe(_summarize_rows(overview["resolved_claims"]), width="stretch")
-    else:
-        st.info("No resolved claims yet.")
-
-    st.subheader("Calibration & Baselines")
-    st.caption(
-        "Scores resolved binary claims using Brier score, log score, and skill scores vs. "
-        "50%, base_rate, naive_extrapolation, last_value, and matched external_forecast baselines."
-    )
+    st.subheader("Calibration")
     cal = load_claims_calibration(ctx)
     scored = cal["scored"]
-    if scored.get("small_n_warning"):
-        st.warning(scored["small_n_warning"])
     overall = scored.get("overall") or {}
-    rel_chart = build_claims_reliability_diagram(
-        {
-            "n_resolved": overall.get("n", 0),
-            "bins": overall.get("reliability_bins") or [],
-        },
-        {"scope": "resolved claims"},
-    )
-    render_chart_result(st, rel_chart, key="claims_reliability_chart")
-    skill_chart = build_claims_skill_scores_chart(
-        {
-            "n_resolved": overall.get("n", 0),
-            "skill_scores": overall.get("skill_scores") or {},
-        },
-        {"scope": "resolved claims"},
-    )
-    render_chart_result(st, skill_chart, key="claims_skill_scores_chart")
-    if overall.get("n", 0) > 0:
+    n_resolved_binary = int(overall.get("n", 0))
+    if n_resolved_binary < 5:
+        st.caption(
+            f"Calibration appears after 5 resolved claims ({n_resolved_binary} so far); the reliability diagram needs 20."
+        )
+    else:
+        if scored.get("small_n_warning"):
+            st.warning(scored["small_n_warning"])
+        rel_chart = build_claims_reliability_diagram(
+            {
+                "n_resolved": n_resolved_binary,
+                "bins": overall.get("reliability_bins") or [],
+            },
+            {"scope": "resolved claims"},
+        )
+        render_chart_result(st, rel_chart, key="claims_reliability_chart")
+        skill_chart = build_claims_skill_scores_chart(
+            {
+                "n_resolved": n_resolved_binary,
+                "skill_scores": overall.get("skill_scores") or {},
+            },
+            {"scope": "resolved claims"},
+        )
+        render_chart_result(st, skill_chart, key="claims_skill_scores_chart")
         st.json(
             {
                 "n": overall["n"],
@@ -620,20 +872,13 @@ def render(ctx: ServiceContext) -> None:
                 "skill_scores": overall.get("skill_scores"),
             }
         )
-    else:
-        st.info("No resolved probabilistic claims available for scoring yet.")
 
-    st.subheader("External Probabilities & Assisted Match Review")
-    st.caption(
-        "Ingested external probabilities from reviewed sources (never treated as observed_outcome). "
-        "Suggested matches require explicit human review and match_quality."
-    )
-    if cal["external_forecasts"]:
-        st.dataframe(cal["external_forecasts"], width="stretch")
-    else:
-        st.info("No external probabilities ingested yet.")
+    with st.expander("External Probabilities & Assisted Match Review", expanded=False):
+        if cal["external_forecasts"]:
+            st.dataframe(cal["external_forecasts"], width="stretch")
+        else:
+            st.caption("No external probabilities ingested yet.")
 
-    with st.expander("Ingest External Probability or Approve Match", expanded=False):
         from database.repositories.external_forecast_repository import (
             ExternalForecastRepository,
         )
@@ -643,9 +888,18 @@ def render(ctx: ServiceContext) -> None:
             ["Ingest External Probability", "Approve Suggested Match"]
         )
         with t_efi:
-            ef_src = st.text_input(
-                "Reviewed source_id (e.g., metaculus)", value="", key="ef_ing_src"
-            )
+            reviewed_sources = _reviewed_source_ids()
+            if reviewed_sources:
+                ef_src = st.selectbox(
+                    "Reviewed source_id",
+                    [""] + reviewed_sources,
+                    index=0,
+                    key="ef_ing_src",
+                )
+            else:
+                ef_src = st.text_input(
+                    "Reviewed source_id (e.g., metaculus)", value="", key="ef_ing_src"
+                )
             ef_q = st.text_input("Question text", value="", key="ef_ing_q")
             ef_p = st.text_input("Probability (0.0-1.0)", value="", key="ef_ing_p")
             ef_asof = st.text_input(
@@ -669,9 +923,9 @@ def render(ctx: ServiceContext) -> None:
                         ef_confirm, "ingesting an external probability"
                     )
                     row = ef_repo.ingest_external_forecast(
-                        source_id=ef_src.strip(),
+                        source_id=str(ef_src or "").strip(),
                         question_text=ef_q.strip(),
-                        probability=float(ef_p),
+                        probability=parse_numeric_input(ef_p, field_name="probability"),
                         as_of=ef_asof.strip(),
                         url=ef_url.strip(),
                         licence_note=ef_lic.strip(),
@@ -728,6 +982,6 @@ def render(ctx: ServiceContext) -> None:
                     except Exception as exc:
                         st.error(str(exc))
             else:
-                st.info(
+                st.caption(
                     "Requires at least one external probability and one claim to match."
                 )

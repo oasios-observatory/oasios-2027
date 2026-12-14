@@ -328,12 +328,16 @@ def _point_metrics(
     }
 
 
+DEFAULT_MIN_CI_N = 20
+
+
 def compute_diversity_metrics(
     scenarios: Sequence[dict[str, Any]],
     *,
     n_bootstrap: int = 200,
     seed: int = 42,
     grid_bins: int = 5,
+    min_ci_n: int = DEFAULT_MIN_CI_N,
 ) -> dict[str, Any]:
     """Compute parameter and narrative diversity metrics with deterministic bootstrap 95% CIs."""
     n = len(scenarios)
@@ -349,11 +353,19 @@ def compute_diversity_metrics(
         "mean_pairwise_summary_ngram_overlap",
     ]
 
-    ci: dict[str, dict[str, float]] = {}
-    if n <= 1 or n_bootstrap <= 0:
+    ci: dict[str, dict[str, Any]] = {}
+    ci_suppressed = n < max(1, int(min_ci_n)) or n <= 1 or n_bootstrap <= 0
+    if ci_suppressed:
+        reason = "n too small for an interval"
         for k in numeric_keys:
-            val = float(point[k])
-            ci[k] = {"mean": val, "ci_low": val, "ci_high": val}
+            val = round(float(point[k]), 6)
+            ci[k] = {
+                "mean": val,
+                "ci_low": None,
+                "ci_high": None,
+                "suppressed": True,
+                "suppression_reason": reason,
+            }
     else:
         rng = np.random.default_rng(seed)
         samples: dict[str, list[float]] = {k: [] for k in numeric_keys}
@@ -366,15 +378,18 @@ def compute_diversity_metrics(
         for k in numeric_keys:
             arr = np.array(samples[k], dtype=float)
             ci[k] = {
-                "mean": round(float(point[k]), 6),
+                "mean": round(float(np.mean(arr)), 6),
                 "ci_low": round(float(np.percentile(arr, 2.5)), 6),
                 "ci_high": round(float(np.percentile(arr, 97.5)), 6),
+                "suppressed": False,
             }
 
     return {
         "n": n,
         "seed": seed,
         "n_bootstrap": n_bootstrap,
+        "min_ci_n": int(min_ci_n),
+        "ci_suppressed": ci_suppressed,
         "metrics": point,
         "confidence_intervals": ci,
     }
@@ -387,6 +402,7 @@ def compare_matrix_before_and_after(
     conditional_probability: Optional[float] = None,
     n_bootstrap: int = 100,
     seed: int = 42,
+    min_ci_n: int = DEFAULT_MIN_CI_N,
 ) -> dict[str, Any]:
     """Compare diversity of parameter sets sampled without vs with the consistency matrix on matched seeds."""
     matrix = load_consistency_matrix(matrix_path)
@@ -414,9 +430,11 @@ def compare_matrix_before_and_after(
     ]
 
     before = compute_diversity_metrics(
-        without_items, n_bootstrap=n_bootstrap, seed=seed
+        without_items, n_bootstrap=n_bootstrap, seed=seed, min_ci_n=min_ci_n
     )
-    after = compute_diversity_metrics(with_items, n_bootstrap=n_bootstrap, seed=seed)
+    after = compute_diversity_metrics(
+        with_items, n_bootstrap=n_bootstrap, seed=seed, min_ci_n=min_ci_n
+    )
 
     deltas: dict[str, float] = {}
     for k in before["confidence_intervals"]:

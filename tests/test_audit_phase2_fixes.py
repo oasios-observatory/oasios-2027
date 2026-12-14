@@ -38,8 +38,8 @@ from signal_intelligence.connectors.credibility import ASI_TAXONOMY_CATEGORIES
 
 def test_canonical_counts_consistency_across_views(tmp_path: Path) -> None:
     """Dashboard, views, and canonical helpers agree on all counts for a fixture database."""
-    src_db = Path("data/oasios.db")
-    assert src_db.exists(), "Expected data/oasios.db fixture"
+    src_db = Path("data/fixture_oasios.db")
+    assert src_db.exists(), "Expected data/fixture_oasios.db fixture"
     db_copy = tmp_path / "fixture.db"
     shutil.copy2(src_db, db_copy)
 
@@ -256,7 +256,7 @@ def test_write_views_include_safeguards() -> None:
 def test_next_actions_rule_based(tmp_path: Path) -> None:
     """Next actions panel produces deterministic rule-based actions on fixture DB."""
     db_copy = tmp_path / "fixture.db"
-    shutil.copy2("data/oasios.db", db_copy)
+    shutil.copy2("data/fixture_oasios.db", db_copy)
     ctx = open_services(db_path=str(db_copy), with_ollama=False)
     try:
         actions = evaluate_report_findings(ctx, reviewed_only=True).get("next_actions")

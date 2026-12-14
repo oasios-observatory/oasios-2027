@@ -173,3 +173,47 @@ def test_before_and_after_report_shows_both_conditions_and_cli_analyze(
         out = json.loads(capsys.readouterr().out)
         assert "matrix_coverage" in out
         assert "diversity_before_after" in out
+
+
+def test_diversity_ci_bounds_contain_estimate_and_suppress_small_n() -> None:
+    # When n >= 20 (default min_ci_n=20), every reported interval satisfies lo <= estimate <= hi
+    comp_large = compare_matrix_before_and_after(
+        list(range(1000, 1025)),
+        matrix_path="config/consistency_matrix.yaml",
+        n_bootstrap=40,
+        seed=42,
+    )
+    assert comp_large["without_matrix"]["ci_suppressed"] is False
+    assert comp_large["with_matrix"]["ci_suppressed"] is False
+    for cond in ("without_matrix", "with_matrix"):
+        for mk, entry in comp_large[cond]["confidence_intervals"].items():
+            assert entry["suppressed"] is False, f"{cond}.{mk} should not be suppressed"
+            assert (
+                entry["ci_low"] <= entry["mean"] <= entry["ci_high"]
+            ), f"{cond}.{mk}: {entry['mean']} outside [{entry['ci_low']}, {entry['ci_high']}]"
+
+    # When n < min_ci_n (default 20), intervals are suppressed with reason
+    comp_small = compare_matrix_before_and_after(
+        list(range(1000, 1012)),
+        matrix_path="config/consistency_matrix.yaml",
+        n_bootstrap=40,
+        seed=42,
+    )
+    assert comp_small["without_matrix"]["ci_suppressed"] is True
+    for mk, entry in comp_small["without_matrix"]["confidence_intervals"].items():
+        assert entry["suppressed"] is True
+        assert entry["ci_low"] is None
+        assert entry["ci_high"] is None
+        assert entry["suppression_reason"] == "n too small for an interval"
+
+    # Configurable min_ci_n allows intervals when n >= min_ci_n and still enforces lo <= mean <= hi
+    comp_custom = compare_matrix_before_and_after(
+        list(range(1000, 1012)),
+        matrix_path="config/consistency_matrix.yaml",
+        n_bootstrap=40,
+        seed=42,
+        min_ci_n=10,
+    )
+    for cond in ("without_matrix", "with_matrix"):
+        for mk, entry in comp_custom[cond]["confidence_intervals"].items():
+            assert entry["ci_low"] <= entry["mean"] <= entry["ci_high"]

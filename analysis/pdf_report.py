@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import hashlib
 import io
 import json
-import subprocess
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -41,14 +39,10 @@ from interface import (
     scenario_view,
     signal_view,
 )
-from interface import (
-    dashboard as dashboard_view,
-)
 from signal_intelligence.connectors.credibility import (
     ASI_TAXONOMY_CATEGORIES,
     count_corroboration_by_group,
 )
-from tools.integrity_report import collect_integrity_summary
 
 REPORT_SECTIONS: tuple[str, ...] = (
     "dashboard",
@@ -92,39 +86,15 @@ REPORT_TYPES: dict[str, tuple[str, ...]] = {
 
 
 def _get_git_provenance(repo_root: Optional[Path] = None) -> dict[str, Any]:
-    root = repo_root or Path(__file__).resolve().parents[1]
-    try:
-        commit = subprocess.check_output(
-            ["git", "rev-parse", "--short", "HEAD"],
-            cwd=str(root),
-            stderr=subprocess.DEVNULL,
-            text=True,
-        ).strip()
-        dirty_out = subprocess.check_output(
-            ["git", "status", "--porcelain", "--untracked-files=no"],
-            cwd=str(root),
-            stderr=subprocess.DEVNULL,
-            text=True,
-        ).strip()
-        dirty = bool(dirty_out)
-        return {
-            "commit": (
-                f"{commit}{'-dirty' if dirty else ''}" if commit else "unavailable"
-            ),
-            "dirty": dirty,
-        }
-    except Exception:
-        return {"commit": "unavailable", "dirty": False}
+    from analysis.report_model.builders.provenance import get_git_provenance
+
+    return get_git_provenance(repo_root)
 
 
 def _file_sha256_short(path: Path) -> str:
-    try:
-        if path.exists() and path.is_file():
-            h = hashlib.sha256(path.read_bytes()).hexdigest()
-            return h[:8]
-    except Exception:
-        pass
-    return "unavailable"
+    from analysis.report_model.builders.provenance import file_sha256_short
+
+    return file_sha256_short(path)
 
 
 def _format_model_cohorts(cohorts: dict[str, dict[str, int]]) -> str:
@@ -223,7 +193,7 @@ def _add_chart_block(
     from analysis.pdf_report_sections import tag_toc_flowable
 
     clean_title = _re.sub(
-        r"^(?:Visualization|Figure)\s+\d+:\s*", "", str(title)
+        r"^(?:Visualization|Figure)\s*(?:\d+\s*)?:\s*", "", str(title)
     ).strip()
     if _CURRENT_TRACKER is not None:
         fnum = _CURRENT_TRACKER.next_figure()
@@ -243,6 +213,14 @@ def _add_chart_block(
     story.append(Spacer(1, 0.14 * inch))
 
 
+def _collect_report_versions(
+    ctx: ServiceContext, all_scenarios: Optional[Sequence[dict[str, Any]]] = None
+) -> dict[str, str]:
+    from analysis.report_model.builders.provenance import collect_report_versions
+
+    return collect_report_versions(ctx, all_scenarios)
+
+
 def _build_provenance_header(
     ctx: ServiceContext,
     story: list[Any],
@@ -252,50 +230,44 @@ def _build_provenance_header(
     reviewed_only: bool,
     git_info: dict[str, Any],
 ) -> None:
-    db_sha = _file_sha256_short(ctx.db_path)
-    all_scenarios = ctx.scenarios.get_all()
-    cohorts = summarize_model_cohorts(all_scenarios)
-    integrity = collect_integrity_summary(ctx.database)
-    inf_ver = ctx.config.get("evidence_influence.version", "1.0.0")
-    snap = getattr(ctx, "active_snapshot", None)
     from analysis.pdf_report_sections import wrap_long_token
+    from analysis.report_model.builders.provenance import build_provenance_bundle
 
-    snap_id_str = wrap_long_token(str(snap["id"])) if snap else "live_db (no snapshot)"
-    # Standard 8-character SHA-256 prefix matching _file_sha256_short and snapshot IDs.
-    snap_hash_str = str(snap["content_hash"])[:8] if snap else "n/a"
-    snap_created_str = str(snap["created_at"])[:19] if snap else "n/a"
-    snap_count_str = (
-        str(snap["signal_count"])
-        if snap
-        else str(ctx.signals.count(reviewed_only=reviewed_only))
+    meta, extras = build_provenance_bundle(
+        ctx,
+        sections=sections,
+        reviewed_only=reviewed_only,
+        git_info=git_info,
     )
-    gen_ts = (
-        str(snap["created_at"])[:16].replace("T", " ") + " UTC"
-        if snap and getattr(ctx, "_pinned_to_snapshot", False)
-        else datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    )
+    cohorts = extras["cohorts"]
+    integrity = extras["integrity"]
+    snap_id_str = wrap_long_token(extras["snap_id_str"])
 
     prov_rows = [
         ["Provenance Field", "Value", "Provenance Field", "Value"],
         [
             "Git Commit",
-            git_info["commit"],
+            meta.git_commit,
             "Database SHA-256",
-            (
-                f"snapshot:{str(snap['id'])[:8]} ({str(snap['content_hash'])[:8]})"
-                if (snap and getattr(ctx, "_pinned_to_snapshot", False))
-                else f"{ctx.db_path.name} ({db_sha})"
-            ),
+            extras["db_sha_display"],
+        ],
+        [
+            "Application Version",
+            f"v{meta.version}",
+            "Schema / Migration",
+            meta.schema_level,
         ],
         [
             "Report Scope",
-            (
-                "reviewed_only (default)"
-                if reviewed_only
-                else "full_corpus (--allow-unreviewed)"
-            ),
+            meta.scope,
             "Influence Model",
-            f"v{inf_ver}",
+            meta.influence_model_version,
+        ],
+        [
+            "Consistency Matrix",
+            Paragraph(meta.consistency_matrix_version, styles["Cell"]),
+            "Prompt Version(s)",
+            Paragraph(meta.prompt_versions, styles["Cell"]),
         ],
         [
             "Model Cohorts (digest != latest)",
@@ -309,15 +281,15 @@ def _build_provenance_header(
         ],
         [
             "Sections",
-            ", ".join(sections),
+            ", ".join(extras["sections"]),
             "Generated (UTC)",
-            gen_ts,
+            extras["gen_ts"],
         ],
         [
             "Snapshot ID",
             Paragraph(snap_id_str, styles["Cell"]),
             "Snapshot Hash",
-            f"{snap_hash_str} (n={snap_count_str}, {snap_created_str})",
+            f"{extras['snap_hash_str']} (n={extras['snap_count_str']}, {extras['snap_created_str']})",
         ],
     ]
     story.append(
@@ -325,28 +297,16 @@ def _build_provenance_header(
             prov_rows, col_widths=[1.25 * inch, 1.9 * inch, 1.25 * inch, 1.9 * inch]
         )
     )
-    try:
-        from signal_intelligence.connectors.source_registry import (
-            audit_source_registry_warnings,
+    unique_sids = extras["reg_warning_sids"]
+    if unique_sids:
+        story.append(
+            Paragraph(
+                f"Registry Warning: {len(unique_sids)} reviewed source(s) have missing terms_url or conditional license mismatch ("
+                + ", ".join(unique_sids[:10])
+                + ").",
+                styles["Caption"],
+            )
         )
-
-        reg_warns = audit_source_registry_warnings()
-        if reg_warns:
-            unique_sids = list(
-                dict.fromkeys(
-                    str(w["source_id"]) for w in reg_warns if w.get("source_id")
-                )
-            )
-            story.append(
-                Paragraph(
-                    f"Registry Warning: {len(unique_sids)} reviewed source(s) have missing terms_url or conditional license mismatch ("
-                    + ", ".join(unique_sids[:10])
-                    + ").",
-                    styles["Caption"],
-                )
-            )
-    except Exception:
-        pass
     story.append(Spacer(1, 0.15 * inch))
 
 
@@ -357,22 +317,14 @@ def _build_dashboard_section(
     *,
     reviewed_only: bool = True,
 ) -> None:
-    from analysis.canonical_counts import (
-        get_canonical_registry_counts,
-        get_canonical_scenario_counts,
-    )
+    from analysis.report_model.builders.dashboard import build_dashboard_bundle
 
-    ov = dashboard_view.load_dashboard_overview(ctx)
-    counts = dict(ov["counts"])
-    canon_scen = get_canonical_scenario_counts(ctx)
-    canon_reg = get_canonical_registry_counts(ctx)
-    counts["scenarios_total"] = canon_scen["total"]
-    counts["scenarios_validated"] = canon_scen["well_formed"]
-    counts["scenarios_rejected"] = canon_scen["rejected"]
-    counts["registry_total"] = canon_reg["total"]
-    telem = ov.get("resource_telemetry") or {}
-    integrity = collect_integrity_summary(ctx.database)
-    sig_count = ctx.signals.count(reviewed_only=reviewed_only)
+    dash_bundle = build_dashboard_bundle(ctx, reviewed_only=reviewed_only)
+    ov = dash_bundle["ov"]
+    counts = dash_bundle["counts"]
+    telem = dash_bundle["telem"]
+    integrity = dash_bundle["integrity"]
+    sig_count = dash_bundle["sig_count"]
 
     story.append(Paragraph("1. OASIOS Observatory Overview", styles["SectionHeading"]))
     story.append(
@@ -1108,8 +1060,8 @@ def _build_analysis_section(
         _add_chart_block(
             story,
             styles,
-            title="Visualization 1: Evidence Sensitivity Tornado Chart (Ranked by |Delta / Range|)",
-            description="Ranks category-to-parameter effects by |mean_delta / parameter_range| against an overrides-off baseline. "
+            title="Evidence Sensitivity Tornado Chart (Ranked by |Delta / Range|)",
+            description="Ranks deterministic normalized influence-model deltas (|mean_delta / parameter_range|, not outcome-level sensitivity estimates) against an overrides-off baseline. "
             "Cohen's d and 95% CI are shown as n/a when variance across seeds is zero (deterministic effect) or n_seeds < 10.",
             fig=fig,
         )
@@ -1124,7 +1076,7 @@ def _build_analysis_section(
                 "Variance Note",
             ]
         ]
-        for r in top_t[:8]:
+        for r in top_t:
             ci = r.get("ci_95")
             ci_str = f"[{ci[0]:+.4f}, {ci[1]:+.4f}]" if ci is not None else "n/a"
             d_val = r.get("cohens_d")
@@ -1351,14 +1303,26 @@ def _build_analysis_section(
                 "Delta",
             ]
         ]
+
+        def _fmt_div_ci(ci_entry: dict[str, Any], n_val: int) -> str:
+            if (
+                ci_entry.get("suppressed")
+                or ci_entry.get("ci_low") is None
+                or ci_entry.get("ci_high") is None
+            ):
+                return (
+                    f"{ci_entry['mean']:.3f} (n={n_val}; n too small for an interval)"
+                )
+            return f"{ci_entry['mean']:.3f} [{ci_entry['ci_low']:.3f}, {ci_entry['ci_high']:.3f}] (n={n_val})"
+
         for mk in ("mean_pairwise_gower", "pc_grid_occupied", "effective_archetypes"):
             b_ci = comp["without_matrix"]["confidence_intervals"][mk]
             a_ci = comp["with_matrix"]["confidence_intervals"][mk]
             d_rows.append(
                 [
                     mk,
-                    f"{b_ci['mean']:.3f} [{b_ci['ci_low']:.3f}, {b_ci['ci_high']:.3f}] (n={comp['without_matrix']['n']})",
-                    f"{a_ci['mean']:.3f} [{a_ci['ci_low']:.3f}, {a_ci['ci_high']:.3f}] (n={comp['with_matrix']['n']})",
+                    _fmt_div_ci(b_ci, comp["without_matrix"]["n"]),
+                    _fmt_div_ci(a_ci, comp["with_matrix"]["n"]),
                     f"{comp['deltas'][mk]:+.3f}",
                 ]
             )
@@ -2255,10 +2219,17 @@ def _build_stress_test_section(
 
     from parameter_engine.consistency_matrix import EXAMPLE_MATRIX_LABEL
 
+    run_id = str(ov.get("run_id") or "n/a")
+    run_ts = str(ov.get("created_at") or "n/a")[:19]
+    arch_ids = [str(r.get("archetype_id") or "") for r in prof if r.get("archetype_id")]
+    scheme_lbl = (
+        f"k={len(arch_ids)} ({', '.join(arch_ids)})" if arch_ids else "none recorded"
+    )
     story.append(Paragraph("14. Stress Test of Assumptions", styles["SectionHeading"]))
     story.append(
         Paragraph(
-            f"Evaluates documented wild-card perturbations across existing archetypes (n={len(runs)} runs). "
+            f"Evaluates documented wild-card perturbations across existing archetypes for the latest run only "
+            f"(run_id={run_id[:8]}, recorded={run_ts}, n={len(runs)} runs; archetype scheme: {scheme_lbl}). "
             "Reports coherence under the consistency matrix and parameter validator without generating narratives.",
             styles["Body"],
         )
@@ -2944,11 +2915,12 @@ def generate_pdf_report(
                 tracker,
                 git_info=git_info,
                 report_type=rtype,
+                versions_info=_collect_report_versions(active_ctx),
             )
             _CURRENT_TRACKER = None
             return st_list, f_res
 
-        # Pass 1: collect exact TOC page numbers and check pending definitions gate
+        # Pass 1: collect initial TOC entries and check pending definitions gate
         toc_records: list[dict[str, Any]] = []
         story_p1, _ = _assemble_story(None)
         if not allow_pending_definitions:
@@ -2976,7 +2948,28 @@ def generate_pdf_report(
         )
         doc_p1.build(story_p1)
 
-        # Pass 2: build final PDF with populated TOC and NumberedCanvas
+        # Stabilize TOC page numbers after TOC table + PageBreak are rendered
+        for _ in range(3):
+            next_toc: list[dict[str, Any]] = []
+            story_chk, _ = _assemble_story(toc_records)
+            doc_chk = TrackingDocTemplate(
+                io.BytesIO(),
+                pagesize=letter,
+                title=title,
+                leftMargin=0.75 * inch,
+                rightMargin=0.75 * inch,
+                topMargin=0.7 * inch,
+                bottomMargin=0.7 * inch,
+                toc_records=next_toc,
+            )
+            doc_chk.build(story_chk)
+            prev_sig = [(e["kind"], e["title"], e["page"]) for e in toc_records]
+            next_sig = [(e["kind"], e["title"], e["page"]) for e in next_toc]
+            toc_records = next_toc
+            if prev_sig == next_sig:
+                break
+
+        # Final pass: build final PDF with stabilized TOC and NumberedCanvas
         story_p2, findings_res = _assemble_story(toc_records)
         doc_p2 = SimpleDocTemplate(
             str(out_file),

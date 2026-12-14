@@ -335,11 +335,16 @@ def create_api_app(
     wsgi = OASIOSWsgiApp(database, rate_limit_per_min=rate_limit_per_min)
     try:
         from fastapi import FastAPI, Request, Response
+
+        from core.version import APP_VERSION
     except ImportError:
         return wsgi
 
     app = FastAPI(
-        title="OASIOS Observatory API", version="0.2.0", docs_url=None, redoc_url=None
+        title="OASIOS Observatory API",
+        version=APP_VERSION,
+        docs_url=None,
+        redoc_url=None,
     )
 
     @app.api_route(

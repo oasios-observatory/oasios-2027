@@ -746,6 +746,11 @@ def render_page_guide(page_key: str, *, expanded: bool = False) -> None:
     guide = PAGE_GUIDES.get(page_key)
     if not guide:
         return
+    if page_key == "claims":
+        st.caption(guide["purpose"])
+        st.caption(f"Limits: {guide['limits']}")
+        st.caption("Workflow: Hypotheses → Claims → Resolution → Calibration")
+        return
     st.caption(guide["purpose"])
     with st.expander(
         "Page Guide: How to Read, Limits, Terms & Controls", expanded=expanded

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oasios"
-version = "0.2.0"
+version = "0.3.0"
 description = "Open Artificial Superintelligence Ontologies and Scenarios Observatory"
 requires-python = ">=3.10"
 dependencies = [

@@ -355,14 +355,16 @@ class SignalRepository:
     def get_by_classification(
         self,
         classification: str,
+        include_excluded: bool = False,
     ) -> list:
         """Retrieve signals by classification."""
 
+        excl_sql = "" if include_excluded else " AND COALESCE(excluded, 0) = 0"
         rows = self.database.fetchall(
-            """
+            f"""
             SELECT *
             FROM signals
-            WHERE classification = ?
+            WHERE classification = ?{excl_sql}
             ORDER BY created_at DESC, id
             """,
             (classification,),
@@ -373,14 +375,16 @@ class SignalRepository:
     def get_by_type(
         self,
         signal_type: str,
+        include_excluded: bool = False,
     ) -> list:
         """Retrieve signals by signal type."""
 
+        excl_sql = "" if include_excluded else " AND COALESCE(excluded, 0) = 0"
         rows = self.database.fetchall(
-            """
+            f"""
             SELECT *
             FROM signals
-            WHERE signal_type = ?
+            WHERE signal_type = ?{excl_sql}
             ORDER BY created_at DESC, id
             """,
             (signal_type,),
@@ -391,14 +395,16 @@ class SignalRepository:
     def get_by_source(
         self,
         source_name: str,
+        include_excluded: bool = False,
     ) -> list:
         """Retrieve signals by source name."""
 
+        excl_sql = "" if include_excluded else " AND COALESCE(excluded, 0) = 0"
         rows = self.database.fetchall(
-            """
+            f"""
             SELECT *
             FROM signals
-            WHERE source_name = ?
+            WHERE source_name = ?{excl_sql}
             ORDER BY created_at DESC, id
             """,
             (source_name,),
@@ -469,6 +475,7 @@ class SignalRepository:
         self,
         query: str,
         limit: Optional[int] = None,
+        include_excluded: bool = False,
     ) -> list:
         """
         Search signals by title, description and content.
@@ -491,13 +498,16 @@ class SignalRepository:
 
         search_term = f"%{query.strip()}%"
 
-        sql = """
+        excl_sql = "" if include_excluded else "COALESCE(excluded, 0) = 0 AND "
+        sql = f"""
             SELECT *
             FROM signals
             WHERE
-                title LIKE ?
-                OR description LIKE ?
-                OR content LIKE ?
+                {excl_sql}(
+                    title LIKE ?
+                    OR description LIKE ?
+                    OR content LIKE ?
+                )
             ORDER BY created_at DESC, id
         """
 

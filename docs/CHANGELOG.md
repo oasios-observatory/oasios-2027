@@ -7,6 +7,105 @@ applies_to: 0.2.x
 
 # OASIOS Changelog
 
+## [0.3.0] - 2026-12-14
+
+### Added
+- **Single Version Source (`core/version.py`):** Added `__version__`, `APP_VERSION`, and `get_app_version()` (preferring `pyproject.toml` next to the source tree, falling back to `importlib.metadata`) plus `python main.py --version` and `tests/test_version.py`.
+- **Report Provenance (`analysis/pdf_report.py`, `analysis/pdf_report_sections.py`):** Added application version, influence-model version, consistency-matrix versions (`v1` & `v2`), persisted scenario prompt version(s), and SQLite schema/migration level to the cover provenance header and `Appendix C: Versions & Provenance`.
+- **Source Independence & Nav-Chrome Filtering (`config/source_independence.yaml`, `signal_intelligence/connectors/credibility.py`, `signal_intelligence/connectors/public_reports.py`, `tools/cleanup_nav_chrome.py`):** Added `caisi -> nist` parent-organization mapping (applied at enrichment and aggregation time), shared `classify_nav_chrome` filtering across all `_PublicReportBaseConnector` subclasses and audit tooling, `sqlite3.Connection.backup()` overwrite-refusal guard, and `nav_chrome_provenance_links` info finding (`analysis/report_findings.py`).
+- **Unified Taxonomy & Classifier Gate (`config/taxonomy.yaml`, `tools/evaluate_classifier.py`, `data/classifier_labeled_sample.json`, `config/classifier_baseline.json`):** Consolidated the 15-category ASI taxonomy into `config/taxonomy.yaml` and added a baseline precision/recall & unclassified-share gate.
+- **CI Workflow (`.github/workflows/ci.yml`):** Added Python 3.12 CI running `ruff check .`, `pytest -q -n auto -p no:cacheprovider tests`, and `python tools/check_docs.py`.
+
+### Changed
+- **Version Resolution & Wiring:** Replaced hard-coded `"0.2.0"` references across CLI, API, dashboard, `tools/check_docs.py`, and `interface/docs_helper.py` with `core.version.APP_VERSION` / `get_app_version`.
+- **Exclusion Propagation:** Enforced `COALESCE(excluded, 0) = 0` in `ablation_suite.fetch_signal_pool`, `SnapshotRepository.create_snapshot`, and `SignalRepository` query methods (`get_by_classification`, `get_by_type`, `get_by_source`, `search`).
+- **Test Isolation:** Decoupled `tests/test_session5_collection_and_backups.py`, `tests/test_interface.py`, `tests/test_audit_multi_asi.py`, and `tests/test_audit_phase2_fixes.py` from live `data/oasios.db` and `config/source_registry.json`.
+
+### Fixed
+- **PDF Report Correctness (`analysis/pdf_report.py`, `analysis/pdf_report_sections.py`, `analysis/diversity.py`, `analysis/report_findings.py`):** Fixed multi-pass TOC page numbering, sequential `Figure N:` numbering via `ReportTracker.next_figure()`, bootstrap diversity CI `min_ci_n` suppression and bounds consistency (`ci_low <= estimate <= ci_high`), Evidence Sensitivity Tornado chart/table parity, and Section 14 stress-test run/scheme mismatch reporting.
+- **HTML Script Stripping:** Stripped HTML comments, `<script>`, `<style>`, and `<noscript>` blocks (e.g., New Relic `NREUM`) before tag removal in `_PublicReportBaseConnector`.
+
+### Removed
+- **Registry Pinning (`tests/test_invariants.py`, `tests/invariants_pinned.json`):** Removed `test_source_registry_hash_and_decisions_match_pinned`, `source_registry_sha256`, and `source_registry_decisions` so deliberate `config/source_registry.json` updates do not break CI.
+
+### Known issues
+- Empirical tables on `data/oasios.db` remain empty (`forecast_claims`: `0`, `indicator_observations`: `0`, `collection_runs`: `0`).
+- NIST/CAISI public-report connectors currently read index pages only and contribute `0` valid signals after `nav_chrome` cleanup.
+- The `"super intelligence"` / `"SI"` terminology normalization policy for `SignalClassifier` and `RelevanceScorer` (R6b item 8) is pending maintainer approval.
+- Existing `wildcard_runs` rows in `data/oasios.db` (latest `run_id`: `0430533b-25f8-49bc-ba02-b1c675dd5c68`, `2026-12-07T17:06:22Z`) pre-date `0.3.0` scheme tracking and should be regenerated.
+
+### Release notes (0.3.0)
+- **Database & Migrations:** Current schema/migration level is `25` (`database/migrations/001_initial_schema.sql` through `025_timeseries_workbench.sql`). `database/database.py` (`Database.migrate()`) applies pending numbered `.sql` migrations automatically; an existing `0.2.0` `data/oasios.db` already at migration `25` requires **no** migration steps for `0.3.0`.
+- **Pinned Invariants:** `tests/invariants_pinned.json` retains `migrations_count: 25` and all 25 migration SHA-256 hashes unchanged (only the registry pin keys were removed earlier in `[0.2.0-task1c-unpin-registry]`). Corpus snapshot hashes remain 8-character SHA-256 prefixes.
+- **Maintainer Data Operations (NOT part of the code release — run manually by the maintainer):**
+  1. Soft-exclude persisted nav-chrome signals with verified backup:
+     `python tools/cleanup_nav_chrome.py --db-path data/oasios.db --apply --backup-path data/backups/oasios_pre_r6_cleanup.db`
+  2. Regenerate wildcard stress-test runs after cleanup:
+     `python main.py wildcards run` (or `python main.py wildcards` from the CLI/Streamlit Wildcards view).
+
+## Development history (pre-0.3.0)
+
+## [0.2.0-r6-source-independence-and-nav-filter] - 2026-12-13
+
+### Source Independence Mapping, Nav-Chrome Filtering & Exclusion Propagation (R6)
+- **Config (`config/source_independence.yaml`):** Added `source_independence` (`caisi: nist`) and `public_reports_filter` (`min_title_length: 20`, `min_content_length: 120`, `nav_denylist`, `denied_url_path_segments`, and updated `nist`/`caisi` `allowed_url_patterns` covering `nist.gov/caissi/...`, `nist.gov/blogs/caissi-research-blog/...`, `nist.gov/super-intelligence`, `nist.gov/ai`, plus substantive landing pages).
+- **Credibility, Corroboration & Shared Filter (`signal_intelligence/connectors/credibility.py`):** Added mtime-cached `load_source_independence_config`, `resolve_independence_source`, `resolve_independence_group`, and single shared `classify_nav_chrome` (with `min_description_length` deprecated alias and `content`-first precedence); applied independence mapping in `tag_signal_credibility`, `count_corroboration_by_group`, and `coverage_report_by_source`.
+- **Public Reports Filter & Run Counters (`signal_intelligence/connectors/public_reports.py`, `signal_intelligence/scheduled_collector.py`):** Stripped HTML comments, `<script>`, `<style>`, and `<noscript>` blocks (e.g. New Relic `NREUM`) before tag removal; used `classify_nav_chrome`; tracked/logged `links_seen`, `rejected_by_reason`, `kept` (WARNING when all links rejected) and persisted rejection counters in `collection_runs`.
+- **Audit, Backup Guard & Exclusion Propagation (`tools/cleanup_nav_chrome.py`, `ablation_suite.py`, `database/repositories/snapshot_repository.py`, `database/repositories/signal_repository.py`, `analysis/report_findings.py`):** Added `sqlite3.Connection.backup()` overwrite-refusal & row-count verification; propagated `COALESCE(excluded, 0) = 0` to `ablation_suite.fetch_signal_pool`, `SnapshotRepository.create_snapshot`, and `SignalRepository` query methods; added `nav_chrome_provenance_links` info finding.
+- **Tests (`tests/test_r6_source_independence_and_nav_filter.py`):** Added tests for CAISSI URLs, NREUM stripping, per-run counters, mtime cache, backup guard, exclusion propagation across canonical counts/trends/snapshots/sensitivity/ablation/KG, and provenance finding.
+
+## [0.2.0-task3-report-provenance] - 2026-12-13
+
+### PDF Report Provenance & Version Tracking
+- **Cover Header & Appendix C (`analysis/pdf_report.py`, `analysis/pdf_report_sections.py`):** Added application version (`core.version.APP_VERSION`), influence-model version, consistency-matrix versions (`v1` & `v2`), persisted scenario prompt version(s), and schema/migration level (`ctx.database.get_schema_version()`) to both the cover provenance header and `Appendix C: Versions & Provenance`.
+- **Tests (`tests/test_pdf_toc_and_figures.py`):** Added `test_pdf_report_cover_and_appendix_include_provenance_versions` verifying all provenance fields appear on the cover page and in Appendix C.
+
+## [0.2.0-task2-version-ssot] - 2026-12-13
+
+### Single Source of Truth for Application Version
+- **Version Module (`core/version.py`):** Added `__version__`, `APP_VERSION`, and `get_app_version()` resolving from `importlib.metadata` when installed and falling back to `pyproject.toml` via `tomllib`/`tomli` (never a hard-coded literal).
+- **CLI, API, Dashboard & Docs (`cli/parser.py`, `api/app.py`, `interface/dashboard.py`, `tools/check_docs.py`, `interface/docs_helper.py`):** Replaced hard-coded `"0.2.0"` references with `APP_VERSION` / `get_app_version` and added `python main.py --version`.
+- **Tests (`tests/test_version.py`, `tests/test_session24_help_docs.py`):** Added version SSOT and CLI `--version` tests and replaced hard-coded `"0.2.0"` assertions in help/docs tests with `APP_VERSION`.
+
+## [0.2.0-report-fixes-r1-r3-r4-r5] - 2026-12-13
+
+### PDF Report, Diversity CI, Tornado & Stress-Test Fixes
+- **R1 — Stabilized TOC & Figure Numbering (`analysis/pdf_report.py`, `analysis/pdf_report_sections.py`):** Stabilized multi-pass TOC page numbers after TOC table + `PageBreak()` rendering so TOC page numbers match final PDF pages; normalized `"Visualization:"` / `"Visualization N:"` prefixes so `ReportTracker.next_figure()` assigns unique sequential `Figure N:` numbers.
+- **R3 — Diversity CI Consistency (`analysis/diversity.py`, `analysis/pdf_report.py`):** Added `min_ci_n: int = 20` suppression (`"n too small for an interval"`) when sample size is below threshold, and computed `ci["mean"]`, `ci_low`, and `ci_high` from the same bootstrap resamples when `n >= min_ci_n` so `ci_low <= estimate <= ci_high` always holds.
+- **R4 — Tornado Chart & Table Parity (`analysis/pdf_report.py`):** Built both the Evidence Sensitivity Tornado chart and table from the same `top_t` list (removing the `[:8]` truncation) and clarified the caption as deterministic normalized influence-model deltas.
+- **R5 — Stress-Test Run Metadata & Scheme Mismatch (`interface/wildcards_view.py`, `analysis/pdf_report.py`, `analysis/report_findings.py`):** Labeled Section 14 with the latest `run_id`, timestamp, and archetype scheme `k`, and added `stress_test_archetype_scheme_mismatch` finding + next action when stress-test `k` differs from Section 6 analysis `k`.
+- **Tests (`tests/test_pdf_toc_and_figures.py`, `tests/test_consistency_and_diversity.py`):** Added fixture-DB `pypdf` TOC/figure, tornado parity, stress-test scheme, and diversity CI bounds/suppression tests.
+
+## [0.2.0-task4-classifier-gate] - 2026-12-13
+
+### Classifier Evaluation & Precision Gate
+- **Labeled Sample & Baseline (`data/classifier_labeled_sample.json`, `config/classifier_baseline.json`):** Added an extended copy of `data/kg_labeled_sample.json` with `expected_category` labels (`n=55`) and stored the baseline accuracy (`0.4727`, `tolerance=0.05`, `unclassified_share=0.1455`).
+- **Evaluator & Gate (`tools/evaluate_classifier.py`, `tests/test_classifier_evaluation.py`):** Added per-category precision/recall and unclassified-share evaluation writing `reports/classifier_evaluation.json`, refusing per-category scores when `support < 5`, and failing if overall accuracy drops below `baseline_accuracy - tolerance`.
+
+## [0.2.0-task3-taxonomy-unification] - 2026-12-13
+
+### Single Taxonomy Source
+- **Unified Taxonomy (`config/taxonomy.yaml`, `core/config_manager.py`):** Consolidated the 15-category ASI taxonomy, unioned keyword lists, fallback `"unclassified"`, and `legacy_aliases` into `config/taxonomy.yaml`, loaded via `ConfigManager.load_taxonomy()`.
+- **Shared Classifier & Credibility (`signal_intelligence/signal_classifier.py`, `signal_intelligence/connectors/credibility.py`, `analysis/canonical_counts.py`):** Updated `SignalClassifier` (with token + underscore/space/hyphen phrase matching), `classify_asi_taxonomy` (delegating to `SignalClassifier`), and `LEGACY_TAXONOMY_ALIASES` to read from `config/taxonomy.yaml`.
+- **Characterization Tests (`tests/test_taxonomy_unification.py`):** Verified `SignalClassifier` and `classify_asi_taxonomy` agree across all 55 signals in `data/kg_labeled_sample.json` and all signals in `data/fixture_oasios.db`.
+
+## [0.2.0-task2-ci-workflow] - 2026-12-13
+
+### Continuous Integration
+- **GitHub Actions (`.github/workflows/ci.yml`):** Added Python 3.12 CI workflow running `pip install -e ".[dev]"`, `ruff check .`, `pytest -q -n auto -p no:cacheprovider tests`, and `python tools/check_docs.py` with no network or Ollama dependencies.
+
+## [0.2.0-task1c-unpin-registry] - 2026-12-13
+
+### Invariant Pinning Update
+- **Registry Pin Removal (`tests/test_invariants.py`, `tests/invariants_pinned.json`):** Removed `test_source_registry_hash_and_decisions_match_pinned`, `source_registry_sha256`, and `source_registry_decisions` so deliberate human updates to `config/source_registry.json` do not break CI.
+
+## [0.2.0-task1-decouple-tests] - 2026-12-13
+
+### Test Isolation & Fixture Decoupling
+- **Registry Isolation (`tests/test_session5_collection_and_backups.py`):** Added `_make_isolated_registry` in `tmp_path` so `test_collect_partial_failure_and_alert_creation` and `test_collect_enforces_rate_limit_terms_warning_and_refuses_unreviewed` no longer depend on live `config/source_registry.json`.
+- **Feed Catalog Count (`tests/test_interface.py`):** Updated `test_feed_presets_and_custom_feed_catalog` to derive `expected_count` from `config/feeds.json`'s `sources` list instead of hard-coding `28`.
+- **Fixture DB Decoupling (`tests/test_audit_multi_asi.py`, `tests/test_audit_phase2_fixes.py`):** Updated `test_audit_writes_40_row_sample_with_empty_human_label` to seed 40 active scenarios in a `tmp_path` copy of `data/fixture_oasios.db`, and updated `test_canonical_counts_consistency_across_views` and `test_next_actions_rule_based` to copy `data/fixture_oasios.db` instead of `data/oasios.db`.
+
 ## [0.2.0-test-suite-green] - 2026-12-09
 
 ### Test Suite & Code Fixes

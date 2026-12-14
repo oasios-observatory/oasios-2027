@@ -10,6 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from core.version import APP_VERSION
 from interface import (
     banners,
     docs_helper,
@@ -129,7 +130,7 @@ def test_help_page_renders_docs_search_and_about(tmp_path: Path, monkeypatch):
 
         # About metadata + stale review warning
         about = ov["about"]
-        assert about["app_version"] == "0.2.0"
+        assert about["app_version"] == APP_VERSION
         assert about["schema_version"].isdigit()
         assert str(ctx.db_path) == about["db_path"]
         assert all("stale_review" in d for d in about["documents"])
@@ -210,7 +211,7 @@ def _write_full_doc(
 ) -> None:
     lines = [
         "---",
-        "version: 0.2.0",
+        f"version: {APP_VERSION}",
         "reviewed: 2026-12-07",
         "---",
         f"# {title}",

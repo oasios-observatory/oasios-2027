@@ -1,13 +1,13 @@
 ---
 document: OASIOS Observatory — Implementation Status
-version: 0.2.0
-last_reviewed: 2026-12-09
-applies_to: 0.2.x
+version: 0.3.0
+last_reviewed: 2026-12-14
+applies_to: 0.3.x
 ---
 
 # OASIOS Observatory — Implementation Status
 
-**Version:** `0.2.0` | **Previous:** `0.1.0` | **Last Verified:** `2026-12-09`  
+**Version:** `0.3.0` | **Previous:** `0.2.0` | **Last Verified:** `2026-12-14`  
 **Related Docs:** `OASIOS_PROJECT_CONTEXT.md` (research/architecture) | `OASIOS_PROJECT_STRUCTURE.md` (directory layout)
 
 ---
@@ -16,9 +16,9 @@ applies_to: 0.2.x
 
 ```yaml
 project_state:
-  version: "0.2.0"
-  previous_version: "0.1.0"
-  last_verified: "2026-12-09"
+  version: "0.3.0"
+  previous_version: "0.2.0"
+  last_verified: "2026-12-14"
 
   development_stage:
 - experiment_management
@@ -66,7 +66,7 @@ project_state:
 - unified_main_entrypoint
 
   testing:
-    latest_full_suite: "752 passed, 1 skipped, 0 failed (sandbox runner, 2026-12-04)"
+    latest_full_suite: "1034 passed, 1 skipped in 1389.86s (reported by the maintainer, 2026-12-14, pytest -q -n 4 -p no:cacheprovider tests)"
     historical_full_suite: "701 passed, 1 skipped (243.78s, 2026-12-01)"
     scenario_repository: "101 passed (63.51s, 2026-12-01)"
     genetic_pipeline: "3 passed (0.27s, 2026-12-01)"
@@ -260,8 +260,7 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 - **Streamlit Sidebar Pages:** `23` (all with 6-key page guides in `interface/ui_guides.py` and safeguard checks in `interface/safeguards.py`).
 - **CLI Subcommands (`python main.py --help`):** `28` (`dashboard`, `health`, `scrape`, `analyze`, `stats`, `report`, `run`, `collect`, `coverage`, `alerts`, `claims`, `snapshot`, `indicators`, `hypotheses`, `trends`, `signposts`, `triggers`, `refresh`, `release-compare`, `wildcards`, `kg`, `backtest`, `elicit`, `external-forecasts`, `simulate`, `api`, `export`, `compose`).
 - **Test Status:**
-  - Last local full `pytest` run on record: `784 passed, 1 skipped, 0 failed` (`2026-12-05`, prior to Sessions 23–28; local `pytest` / `ruff` / `black` run pending from user).
-  - Audit VM Python shim run (`2026-12-09`): `8/8` tests in `tests/test_audit_phase2_fixes.py` passed (`pytest`, `ruff`, and `black` are not installed in the audit VM).
+  - Reported by the maintainer (`2026-12-14`): `pytest -q -n 4 -p no:cacheprovider tests` gave `1034 passed, 1 skipped in 1389.86s` (the 1 skip is the opt-in live-network test).
 
 ## Session History (Sessions 1–28)
 - **Sessions 1–18:** Core infrastructure, SQLite repositories (`001`–`021` migrations), speculative/evidence/genetic generation, 3-layer validation, signal intelligence & 15-category taxonomy, source registry & governance, corpus snapshots, world indicators & statistical adequacy/MDC, causal hypotheses, trend detection, signposts & alignment, review triggers & scheduled refresh, claims & Brier calibration, wild-card stress tests, knowledge graph, as-of backtesting, expert elicitation, simulation models, and read-only REST API.
@@ -281,5 +280,5 @@ OASIOS investigates Artificial Superintelligence (ASI) trajectories through thre
 - `29` of `32` reviewed sources in `source_registry` still lack a `terms_url`.
 - `499` of `607` unique pairs in `config/consistency_matrix_v2.yaml` remain `unrated`.
 - `0` scheduled collection runs, `0` claims, and `0` evaluated signposts on `data/oasios.db` (`30` of `54` tables empty).
-- `24` metrics in `config/metrics.yaml` remain `"Definition pending"` (`TODO`) awaiting human authorship.
+- `config/metrics.yaml` has `0` `TODO` entries (`24` defined metrics rendered in Appendix A of the PDF report).
 - Local `pytest`, `ruff`, `black`, and live Streamlit rendering remain to be executed in the user's environment.

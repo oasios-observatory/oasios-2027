@@ -196,6 +196,14 @@ def build_next_actions(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "finding_id": "indicators_no_observations",
             }
         )
+    if "stress_test_archetype_scheme_mismatch" in f_by_id:
+        actions.append(
+            {
+                "priority": "medium",
+                "action": "Regenerate wild-card stress-test runs to match current archetypes (`python main.py wildcards run`).",
+                "finding_id": "stress_test_archetype_scheme_mismatch",
+            }
+        )
     if "dirty_git_tree" in f_by_id:
         actions.append(
             {
@@ -333,6 +341,59 @@ def evaluate_report_findings(
                 figure="Signals: Corroboration Summary",
             )
         )
+
+    db = getattr(ctx, "database", None)
+    if db is not None and hasattr(db, "fetchall"):
+        try:
+            nav_scen_rows = db.fetchall("""
+                SELECT DISTINCT sc.id AS scenario_id, sc.title AS scenario_title, s.id AS signal_id
+                FROM signals s
+                JOIN scenario_signals ss ON ss.signal_id = s.id
+                JOIN scenarios sc ON sc.id = ss.scenario_id
+                WHERE COALESCE(s.excluded, 0) = 1
+                  AND s.excluded_reason = 'nav_chrome'
+                ORDER BY sc.id
+                """)
+            nav_pset_rows = db.fetchall("""
+                SELECT DISTINCT pss.parameter_set_id, s.id AS signal_id
+                FROM signals s
+                JOIN parameter_set_signals pss ON pss.signal_id = s.id
+                WHERE COALESCE(s.excluded, 0) = 1
+                  AND s.excluded_reason = 'nav_chrome'
+                ORDER BY pss.parameter_set_id
+                """)
+            if nav_scen_rows or nav_pset_rows:
+                scen_labels = sorted(
+                    {
+                        f"{r['scenario_id']} ({r['scenario_title'] or 'untitled'})"
+                        for r in nav_scen_rows
+                    }
+                )
+                pset_labels = sorted(
+                    {str(r["parameter_set_id"]) for r in nav_pset_rows}
+                )
+                nav_sig_ids = sorted(
+                    {str(r["signal_id"]) for r in nav_scen_rows}
+                    | {str(r["signal_id"]) for r in nav_pset_rows}
+                )
+                findings.append(
+                    _finding(
+                        fid="nav_chrome_provenance_links",
+                        severity="info",
+                        statement=(
+                            f"{len(nav_sig_ids)} nav_chrome-excluded signal(s) were previously linked to "
+                            f"{len(scen_labels)} scenario(s) [{', '.join(scen_labels[:5])}] and "
+                            f"{len(pset_labels)} parameter set(s) [{', '.join(pset_labels[:5])}]. "
+                            "Existing scenarios were left unmodified for provenance auditability."
+                        ),
+                        metric="nav_chrome_provenance_count",
+                        value=len(scen_labels) + len(pset_labels),
+                        threshold=0,
+                        figure="Appendix: Provenance & Audit",
+                    )
+                )
+        except Exception:
+            pass
 
     if missing_review_n >= int(th["signals_without_review_warn"]):
         findings.append(
@@ -658,6 +719,36 @@ def evaluate_report_findings(
                 figure="Evolution: Generation Trajectory",
             )
         )
+
+    if hasattr(ctx, "wildcards") and ctx.wildcards is not None:
+        from analysis.archetype_analysis import analyze_archetypes
+        from analysis.wildcard_stress import compute_robustness_profile
+
+        wc_runs = ctx.wildcards.list_wildcard_runs(limit=500)
+        if wc_runs:
+            latest_wc_run_id = wc_runs[0]["run_id"]
+            latest_wc_runs = [r for r in wc_runs if r["run_id"] == latest_wc_run_id]
+            wc_prof = compute_robustness_profile(latest_wc_runs)
+            stress_k = len(wc_prof)
+            arch_res = analyze_archetypes(
+                ctx.scenarios.get_all(), ctx.parameters.get_all()
+            )
+            analysis_k = int(arch_res.get("k") or 0)
+            if stress_k > 0 and analysis_k > 0 and stress_k != analysis_k:
+                findings.append(
+                    _finding(
+                        fid="stress_test_archetype_scheme_mismatch",
+                        severity="warning",
+                        statement=(
+                            f"Latest stress-test run ({latest_wc_run_id[:8]}) uses k={stress_k} "
+                            f"archetypes, while Section 6 archetype analysis currently uses k={analysis_k}."
+                        ),
+                        metric="stress_test_archetype_count",
+                        value=stress_k,
+                        threshold=analysis_k,
+                        figure="Section Stress Test: Archetype by Perturbation Coherence",
+                    )
+                )
 
     if git_info and git_info.get("dirty"):
         findings.append(

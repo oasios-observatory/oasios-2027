@@ -33,11 +33,7 @@ from analysis.metric_registry import (
     load_metric_registry,
 )
 from analysis.pdf_charts import render_chart_to_matplotlib
-from analysis.report_findings import (
-    FINDINGS_FOOTER,
-    compare_report_runs,
-    evaluate_report_findings,
-)
+from analysis.report_findings import FINDINGS_FOOTER
 
 
 def wrap_long_token(text: Any, chunk: int = 24) -> str:
@@ -241,7 +237,12 @@ def add_session26_figure_block(
     """Render a Session 26 chart result into the PDF, routing insufficient_data to the Not Yet Available table."""
     tracker.register_metrics(metric_ids)
     meta = chart_result.get("metadata") or {}
-    title = str(caption or chart_result.get("title") or "Chart")
+    import re as _re
+
+    raw_title = str(caption or chart_result.get("title") or "Chart")
+    title = _re.sub(
+        r"^(?:Visualization|Figure)\s*(?:\d+\s*)?:\s*", "", raw_title
+    ).strip()
     if chart_result.get("status") == "insufficient_data":
         reason = str(chart_result.get("reason") or "Below minimum data threshold.")
         tracker.add_unavailable(
@@ -420,10 +421,16 @@ def build_executive_summary_and_findings(
     git_info: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Build Executive Summary, Findings Engine table, and 'What changed since the last report'."""
+    from analysis.report_model.builders.findings import build_findings_bundle
+
     scope_label = "reviewed_only" if reviewed_only else "full_corpus"
-    findings_res = evaluate_report_findings(
-        ctx, reviewed_only=reviewed_only, git_info=git_info
+    f_bundle = build_findings_bundle(
+        ctx,
+        reviewed_only=reviewed_only,
+        previous_run=previous_run,
+        git_info=git_info,
     )
+    findings_res = f_bundle["findings_res"]
     findings = findings_res["findings"]
     snap_metrics = findings_res["metrics_snapshot"]
 
@@ -520,7 +527,7 @@ def build_executive_summary_and_findings(
     story.append(Spacer(1, 0.08 * inch))
 
     # What changed since the last report
-    delta = compare_report_runs(snap_metrics, findings, previous_run)
+    delta = f_bundle["delta"]
     story.append(Paragraph("What Changed Since the Last Report", styles["SubHeading"]))
     story.append(Paragraph(delta["message"], styles["Body"]))
     if delta["has_previous"]:
@@ -560,6 +567,7 @@ def build_appendices(
     git_info: dict[str, Any],
     report_type: str,
     glossary_path: Optional[Path] = None,
+    versions_info: Optional[dict[str, Any]] = None,
 ) -> None:
     """Build Appendices A (Metric Dictionary), B (Limits), C (Versions), D (Glossary Excerpt)."""
     story.append(PageBreak())
@@ -640,9 +648,22 @@ def build_appendices(
             "Appendix C: Versions & Provenance",
         )
     )
+    from core.version import APP_VERSION
+
+    vinfo = versions_info or {}
     v_rows = [
         ["Component", "Version / Value"],
+        ["Application Version", f"v{vinfo.get('app_version') or APP_VERSION}"],
         ["Report Type", report_type],
+        ["Influence Model", str(vinfo.get("influence_model_version") or "n/a")],
+        ["Consistency Matrix", str(vinfo.get("consistency_matrix_version") or "n/a")],
+        [
+            "Prompt Version(s)",
+            Paragraph(
+                str(vinfo.get("prompt_versions") or "none recorded"), styles["Cell"]
+            ),
+        ],
+        ["Schema / Migration Level", str(vinfo.get("schema_level") or "n/a")],
         ["Git Commit", wrap_long_token(git_info.get("commit") or "unavailable")],
         ["Metric Registry", "config/metrics.yaml v1.0"],
         ["Report Thresholds", "config/report_thresholds.yaml v1.0"],

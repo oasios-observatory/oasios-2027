@@ -85,6 +85,7 @@ def fetch_signal_pool(db_path: Path) -> list[dict[str, Any]]:
                 ROUND(AVG(relevance_score), 3) AS avg_relevance,
                 ROUND(MAX(relevance_score), 3) AS max_relevance
             FROM signals
+            WHERE COALESCE(excluded, 0) = 0
             GROUP BY COALESCE(classification, '<none>')
             ORDER BY signal_count DESC, classification ASC
             """).fetchall()

@@ -1,460 +1,480 @@
 version: '1.0'
 sources:
   openalex:
-    display_name: 'OpenAlex'
+    display_name: OpenAlex
     wave: 1
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'CC0'
-    attribution: 'Data from OpenAlex (CC0).'
+    license: CC0
+    attribution: Data from OpenAlex (CC0).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.92
     rate_limit_seconds: 0.5
-    reviewer: 'M'
+    reviewer: M
   epoch_ai:
-    display_name: 'Epoch AI Datasets'
+    display_name: Epoch AI Datasets
     wave: 1
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'CC-BY-4.0'
-    attribution: 'Epoch AI Notable AI Models Dataset (CC-BY-4.0).'
+    license: CC-BY-4.0
+    attribution: Epoch AI Notable AI Models Dataset (CC-BY-4.0).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.92
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   federal_register:
-    display_name: 'Federal Register'
+    display_name: Federal Register
     wave: 1
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'US-Public-Domain'
-    attribution: 'U.S. Federal Register API (Public Domain).'
+    license: US-Public-Domain
+    attribution: U.S. Federal Register API (Public Domain).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'official_evaluation'
+    evidence_type: official_evaluation
     credibility_score: 0.95
     rate_limit_seconds: 0.5
-    reviewer: 'M'
+    reviewer: M
   sec_edgar:
-    display_name: 'SEC EDGAR'
+    display_name: SEC EDGAR
     wave: 1
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'US-Public-Domain'
-    attribution: 'U.S. SEC EDGAR Public Filings.'
+    license: US-Public-Domain
+    attribution: U.S. SEC EDGAR Public Filings.
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.94
     rate_limit_seconds: 0.5
-    reviewer: 'M'
+    reviewer: M
   wikipedia_pageviews:
-    display_name: 'Wikipedia Pageviews'
+    display_name: Wikipedia Pageviews
     wave: 1
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
-    review_date: '2026-12-06'
-    license: 'CC0'
-    attribution: 'Wikimedia REST Pageviews API (attention metric only).'
+    review_date: '2026-12-12'
+    license: CC BY-SA 4.0
+    attribution: Wikimedia REST Pageviews API (attention metric only).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.72
-    rate_limit_seconds: 0.5
-    reviewer: 'M'
+    rate_limit_seconds: 3.0
+    reviewer: Mike
+    terms_url: https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/
+    notes: "Wikipedia Pageviews API rate limit\n\nThe Wikimedia Pageviews API has\
+      \ no published numeric rate limit. Send requests at a reasonable pace. If you\
+      \ receive an HTTP 429 Too Many Requests response, pause and follow the Retry-After\
+      \ header if one is provided.\nWhat the API measures\n\n    It counts requests\
+      \ to a Wikipedia article page during a selected period.\n    It does not count\
+      \ unique visitors, search-engine queries, or how long someone reads the article.\n\
+      \    Pageview totals are not a measure of an article’s importance or notability.\n\
+      \nUsing the data responsibly\n\n    Avoid sending bursts of concurrent requests.\n\
+      \    If requests are throttled, wait before retrying rather than repeatedly\
+      \ resending them.\n    Pageview statistics generally go back to July 1, 2015;\
+      \ the previous day’s data is usually available by about 5 a.m. UTC, though processing\
+      \ times vary.\n\nWhere to access pageview stats\n\nYou can use Wikimedia’s Pageviews\
+      \ Analysis tool to inspect or compare article traffic. On Wikipedia, open Tools\
+      \ → Page information → Page view statistics, or select Pageviews near the top\
+      \ of an article’s history tab."
   metr:
-    display_name: 'METR Public Reports'
+    display_name: METR Public Reports
     wave: 2
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'Public-Report'
-    attribution: 'METR Research Reports (metr.org).'
+    license: Public-Report
+    attribution: METR Research Reports (metr.org).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'official_evaluation'
+    evidence_type: official_evaluation
     credibility_score: 0.93
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   nist:
-    display_name: 'NIST AI Public Reports'
+    display_name: NIST AI Public Reports
     wave: 2
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'US-Public-Domain'
-    attribution: 'National Institute of Standards and Technology (NIST).'
+    license: US-Public-Domain
+    attribution: National Institute of Standards and Technology (NIST).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'official_evaluation'
+    evidence_type: official_evaluation
     credibility_score: 0.96
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   uk_aisi:
-    display_name: 'UK AI Security Institute'
+    display_name: UK AI Security Institute
     wave: 2
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'OGL-v3.0'
-    attribution: 'UK AI Security Institute (Open Government Licence v3.0).'
+    license: OGL-v3.0
+    attribution: UK AI Security Institute (Open Government Licence v3.0).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'official_evaluation'
+    evidence_type: official_evaluation
     credibility_score: 0.95
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   caisi:
-    display_name: 'US CAISI'
+    display_name: US CAISI
     wave: 2
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'US-Public-Domain'
-    attribution: 'Center for AI Standards and Innovation (CAISI / NIST).'
+    license: US-Public-Domain
+    attribution: Center for AI Standards and Innovation (CAISI / NIST).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'official_evaluation'
+    evidence_type: official_evaluation
     credibility_score: 0.95
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   eia:
-    display_name: 'US Energy Information Administration'
+    display_name: US Energy Information Administration
     wave: 3
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'US-Public-Domain'
-    attribution: 'U.S. Energy Information Administration (EIA).'
+    license: US-Public-Domain
+    attribution: U.S. Energy Information Administration (EIA).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.93
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   eur_lex:
-    display_name: 'EUR-Lex'
+    display_name: EUR-Lex
     wave: 3
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'EU-Public-Domain'
-    attribution: 'EUR-Lex European Union Law.'
+    license: EU-Public-Domain
+    attribution: EUR-Lex European Union Law.
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'official_evaluation'
+    evidence_type: official_evaluation
     credibility_score: 0.95
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   oecd_ai:
-    display_name: 'OECD.AI'
+    display_name: OECD.AI
     wave: 3
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'CC-BY-4.0'
-    attribution: 'OECD.AI Policy Observatory.'
+    license: CC-BY-4.0
+    attribution: OECD.AI Policy Observatory.
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'official_evaluation'
+    evidence_type: official_evaluation
     credibility_score: 0.91
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   patentsview:
-    display_name: 'PatentsView'
+    display_name: PatentsView
     wave: 3
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'US-Public-Domain'
-    attribution: 'USPTO PatentsView Bulk & API Data.'
+    license: US-Public-Domain
+    attribution: USPTO PatentsView Bulk & API Data.
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.92
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   uspto:
-    display_name: 'USPTO Bulk Data'
+    display_name: USPTO Bulk Data
     wave: 3
-    access_class: 'OPEN'
-    reviewed: true
-    review_date: '2026-12-06'
-    license: 'US-Public-Domain'
-    attribution: 'United States Patent and Trademark Office Bulk Data.'
+    access_class: OPEN
+    reviewed: false
+    review_date: null
+    license: US-Public-Domain
+    attribution: United States Patent and Trademark Office Bulk Data.
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.93
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: null
+    notes: '[Review reset by Mike on 2026-12-12]'
   congress_gov:
-    display_name: 'Congress.gov'
+    display_name: Congress.gov
     wave: 3
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'US-Public-Domain'
-    attribution: 'Library of Congress Congress.gov API.'
+    license: US-Public-Domain
+    attribution: Library of Congress Congress.gov API.
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'announcement'
+    evidence_type: announcement
     credibility_score: 0.94
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   gdelt:
-    display_name: 'GDELT Project'
+    display_name: GDELT Project
     wave: 4
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'Open-Data'
-    attribution: 'The GDELT Project.'
+    license: Open-Data
+    attribution: The GDELT Project.
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'commentary'
+    evidence_type: commentary
     credibility_score: 0.74
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   openreview:
-    display_name: 'OpenReview'
+    display_name: OpenReview
     wave: 4
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'Open-API-Metadata'
-    attribution: 'OpenReview.net Scholarly Reviews.'
+    license: Open-API-Metadata
+    attribution: OpenReview.net Scholarly Reviews.
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.89
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   crossref:
-    display_name: 'Crossref'
+    display_name: Crossref
     wave: 5
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'CC0-Metadata'
-    attribution: 'Crossref REST Metadata API.'
+    license: CC0-Metadata
+    attribution: Crossref REST Metadata API.
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.91
     rate_limit_seconds: 0.5
-    reviewer: 'M'
+    reviewer: M
   stanford_ai_index:
-    display_name: 'Stanford AI Index'
+    display_name: Stanford AI Index
     wave: 5
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'CC-BY-4.0'
-    attribution: 'Stanford HAI AI Index Annual Report.'
+    license: CC-BY-4.0
+    attribution: Stanford HAI AI Index Annual Report.
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'official_evaluation'
+    evidence_type: official_evaluation
     credibility_score: 0.93
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   usgs:
-    display_name: 'USGS Mineral & Supply Data'
+    display_name: USGS Mineral & Supply Data
     wave: 5
-    access_class: 'OPEN'
-    reviewed: true
-    review_date: '2026-12-06'
-    license: 'US-Public-Domain'
-    attribution: 'U.S. Geological Survey (USGS).'
+    access_class: OPEN
+    reviewed: false
+    review_date: null
+    license: US-Public-Domain
+    attribution: U.S. Geological Survey (USGS).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.94
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: null
+    notes: '[Review reset by Mike on 2026-12-12]'
   iea:
-    display_name: 'IEA (CC-licensed items only)'
+    display_name: IEA (CC-licensed items only)
     wave: 5
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'CC-BY-4.0'
-    attribution: 'International Energy Agency (CC-BY-4.0 items only).'
+    license: CC-BY-4.0
+    attribution: International Energy Agency (CC-BY-4.0 items only).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'official_evaluation'
+    evidence_type: official_evaluation
     credibility_score: 0.92
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   semantic_scholar:
-    display_name: 'Semantic Scholar'
+    display_name: Semantic Scholar
     wave: 5
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'API-Terms'
-    attribution: 'Semantic Scholar Academic Graph API.'
+    license: API-Terms
+    attribution: Semantic Scholar Academic Graph API.
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.88
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   metaculus:
-    display_name: 'Metaculus'
+    display_name: Metaculus
     wave: 0
-    access_class: 'EXCLUDED'
+    access_class: EXCLUDED
     reviewed: true
     review_date: '2026-12-04'
-    license: 'Restricted-Requires-Written-Permission'
-    attribution: 'Metaculus (excluded pending written permission).'
+    license: Restricted-Requires-Written-Permission
+    attribution: Metaculus (excluded pending written permission).
     metadata_allowed: false
     full_text_allowed: false
-    evidence_type: 'speculation'
+    evidence_type: speculation
     credibility_score: 0.8
     rate_limit_seconds: 1.0
-    reviewer: 'human_maintainer'
+    reviewer: human_maintainer
   manifold:
-    display_name: 'Manifold Markets'
+    display_name: Manifold Markets
     wave: 0
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'Conditional-Terms-Review'
-    attribution: 'Manifold Markets (conditional on terms review).'
+    license: Conditional-Terms-Review
+    attribution: Manifold Markets (conditional on terms review).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'speculation'
+    evidence_type: speculation
     credibility_score: 0.74
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   arxiv:
-    display_name: 'arXiv'
+    display_name: arXiv
     wave: 0
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-04'
-    license: 'arXiv-API-Terms'
-    attribution: 'arXiv.org API (metadata and abstracts).'
-    terms_url: 'https://info.arxiv.org/help/api/tou.html'
+    license: arXiv-API-Terms
+    attribution: arXiv.org API (metadata and abstracts).
+    terms_url: https://info.arxiv.org/help/api/tou.html
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.9
     rate_limit_seconds: 3.0
-    notes: 'API terms require 3s rate limit and metadata-only use.'
-    reviewer: 'human_maintainer'
+    notes: API terms require 3s rate limit and metadata-only use.
+    reviewer: human_maintainer
   github:
-    display_name: 'GitHub'
+    display_name: GitHub
     wave: 0
-    access_class: 'OPEN'
-    reviewed: true
-    review_date: '2026-12-06'
-    license: 'GitHub-Public-API'
-    attribution: 'GitHub Public Repository Metadata.'
-    terms_url: 'https://docs.github.com/en/site-policy/github-terms/github-terms-of-service'
+    access_class: OPEN
+    reviewed: false
+    review_date: null
+    license: GitHub-Public-API
+    attribution: GitHub Public Repository Metadata.
+    terms_url: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.85
     rate_limit_seconds: 1.0
-    notes: 'Set to CONDITIONAL/unreviewed pending explicit terms review for automated github scraping.'
-    reviewer: 'M'
+    notes: Set to CONDITIONAL/unreviewed pending explicit terms review for automated
+      github scraping. [Review reset by Mike on 2026-12-12]
+    reviewer: null
   huggingface:
-    display_name: 'Hugging Face'
+    display_name: Hugging Face
     wave: 0
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'HuggingFace-API-Terms'
-    attribution: 'Hugging Face Hub Public Model & Dataset Metadata.'
-    terms_url: 'https://huggingface.co/terms-of-service'
+    license: HuggingFace-API-Terms
+    attribution: Hugging Face Hub Public Model & Dataset Metadata.
+    terms_url: https://huggingface.co/terms-of-service
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'primary_data'
+    evidence_type: primary_data
     credibility_score: 0.85
     rate_limit_seconds: 1.0
-    notes: 'Set to CONDITIONAL/unreviewed pending explicit terms review for automated huggingface scraping.'
-    reviewer: 'M'
+    notes: Set to CONDITIONAL/unreviewed pending explicit terms review for automated
+      huggingface scraping.
+    reviewer: M
   tech_feed:
-    display_name: 'Tech & AI RSS Feeds'
+    display_name: Tech & AI RSS Feeds
     wave: 0
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'Mixed-Publisher-RSS'
-    attribution: 'Technical and AI industry RSS feeds (requires per-feed terms review).'
+    license: Mixed-Publisher-RSS
+    attribution: Technical and AI industry RSS feeds (requires per-feed terms review).
     terms_url: null
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'commentary'
+    evidence_type: commentary
     credibility_score: 0.72
     rate_limit_seconds: 2.0
-    notes: 'Aggregated tech/AI RSS feeds; unreviewed until per-feed terms check.'
-    reviewer: 'M'
+    notes: Aggregated tech/AI RSS feeds; unreviewed until per-feed terms check.
+    reviewer: M
   policy_feed:
-    display_name: 'Policy & Governance RSS Feeds'
+    display_name: Policy & Governance RSS Feeds
     wave: 0
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'Mixed-Policy-RSS'
-    attribution: 'AI policy and governance feeds (requires per-feed terms review).'
+    license: Mixed-Policy-RSS
+    attribution: AI policy and governance feeds (requires per-feed terms review).
     terms_url: null
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'commentary'
+    evidence_type: commentary
     credibility_score: 0.82
     rate_limit_seconds: 2.0
-    notes: 'Aggregated policy/governance feeds; unreviewed until per-feed terms check.'
-    reviewer: 'M'
+    notes: Aggregated policy/governance feeds; unreviewed until per-feed terms check.
+    reviewer: M
   polymarket:
-    display_name: 'Polymarket'
+    display_name: Polymarket
     wave: 0
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'Conditional-Terms-Review'
-    attribution: 'Polymarket (conditional on terms review).'
+    license: Conditional-Terms-Review
+    attribution: Polymarket (conditional on terms review).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'speculation'
+    evidence_type: speculation
     credibility_score: 0.72
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   gjopen:
-    display_name: 'Good Judgment Open'
+    display_name: Good Judgment Open
     wave: 0
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'Conditional-Terms-Review'
-    attribution: 'Good Judgment Open (conditional on terms review).'
+    license: Conditional-Terms-Review
+    attribution: Good Judgment Open (conditional on terms review).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'speculation'
+    evidence_type: speculation
     credibility_score: 0.78
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M
   infer:
-    display_name: 'INFER Forecasting'
+    display_name: INFER Forecasting
     wave: 0
-    access_class: 'OPEN'
+    access_class: OPEN
     reviewed: true
     review_date: '2026-12-06'
-    license: 'Conditional-Terms-Review'
-    attribution: 'INFER (conditional on terms review).'
+    license: Conditional-Terms-Review
+    attribution: INFER (conditional on terms review).
     metadata_allowed: true
     full_text_allowed: false
-    evidence_type: 'speculation'
+    evidence_type: speculation
     credibility_score: 0.76
     rate_limit_seconds: 1.0
-    reviewer: 'M'
+    reviewer: M

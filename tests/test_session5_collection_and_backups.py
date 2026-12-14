@@ -97,10 +97,70 @@ def test_collect_full_success_and_duplicate_content(tmp_path):
         db.close()
 
 
+def _make_isolated_registry(
+    tmp_path: Path,
+    *,
+    reviewed_sources: tuple[str, ...] = ("arxiv", "github", "huggingface"),
+    unreviewed_sources: tuple[str, ...] = ("unreviewed_test_source",),
+    missing_terms_sources: tuple[str, ...] = (),
+    filename: str = "source_registry_test.json",
+) -> SourceRegistry:
+    import json
+
+    sources: dict[str, dict] = {}
+    for sid in reviewed_sources:
+        sources[sid] = {
+            "display_name": sid,
+            "wave": 0,
+            "access_class": "OPEN",
+            "reviewed": True,
+            "review_date": "2026-12-01",
+            "reviewer": "test_reviewer",
+            "license": "CC-BY-4.0",
+            "attribution": f"Test attribution for {sid}.",
+            "terms_url": (
+                None
+                if sid in missing_terms_sources
+                else f"https://example.org/{sid}/terms"
+            ),
+            "metadata_allowed": True,
+            "full_text_allowed": False,
+            "evidence_type": "primary_data",
+            "credibility_score": 0.90,
+            "rate_limit_seconds": 1.0,
+        }
+    for sid in unreviewed_sources:
+        sources[sid] = {
+            "display_name": sid,
+            "wave": 0,
+            "access_class": "OPEN",
+            "reviewed": False,
+            "review_date": None,
+            "reviewer": None,
+            "license": "Unknown",
+            "attribution": f"Test attribution for {sid}.",
+            "terms_url": None,
+            "metadata_allowed": True,
+            "full_text_allowed": False,
+            "evidence_type": "primary_data",
+            "credibility_score": 0.70,
+            "rate_limit_seconds": 1.0,
+        }
+    reg_path = tmp_path / filename
+    reg_path.write_text(json.dumps({"sources": sources}, indent=2), encoding="utf-8")
+    return SourceRegistry(registry_path=reg_path)
+
+
 def test_collect_partial_failure_and_alert_creation(tmp_path):
     _, db, sig_repo, col_repo = _setup_temp_db(tmp_path)
     cfg = ConfigManager()
     log = LoggingManager(config_manager=cfg)
+    reg = _make_isolated_registry(
+        tmp_path,
+        reviewed_sources=("arxiv", "github", "huggingface"),
+        unreviewed_sources=(),
+        filename="registry_partial.json",
+    )
     try:
         factories = {
             "arxiv": lambda _c, _l, _r: _FakeConnector(
@@ -125,6 +185,7 @@ def test_collect_partial_failure_and_alert_creation(tmp_path):
             collection_repository=col_repo,
             config=cfg,
             logger_manager=log,
+            registry=reg,
             sources=["arxiv", "github", "huggingface"],
             connector_factories=factories,
             sleep_fn=lambda _s: None,
@@ -145,27 +206,23 @@ def test_collect_enforces_rate_limit_terms_warning_and_refuses_unreviewed(
     _, db, sig_repo, col_repo = _setup_temp_db(tmp_path)
     cfg = ConfigManager()
     log = LoggingManager(config_manager=cfg)
-    reg = SourceRegistry()
+    reg = _make_isolated_registry(
+        tmp_path,
+        reviewed_sources=("arxiv", "github"),
+        unreviewed_sources=("unreviewed_test_source",),
+        filename="registry_unreviewed.json",
+    )
     try:
         # Unreviewed/excluded sources must be refused
-        unreviewed_id = next(
-            (
-                sid
-                for sid, e in reg.all_entries().items()
-                if not (e.reviewed and e.access_class == "OPEN")
-            ),
-            None,
-        )
-        if unreviewed_id is not None:
-            with pytest.raises(SourceAccessError):
-                collect_reviewed_sources(
-                    signal_repository=sig_repo,
-                    collection_repository=col_repo,
-                    config=cfg,
-                    logger_manager=log,
-                    registry=reg,
-                    sources=[unreviewed_id],
-                )
+        with pytest.raises(SourceAccessError):
+            collect_reviewed_sources(
+                signal_repository=sig_repo,
+                collection_repository=col_repo,
+                config=cfg,
+                logger_manager=log,
+                registry=reg,
+                sources=["unreviewed_test_source"],
+            )
 
         # Rate limit & missing terms_url warning
         created_connectors: list[_FakeConnector] = []
@@ -187,15 +244,13 @@ def test_collect_enforces_rate_limit_terms_warning_and_refuses_unreviewed(
             created_connectors.append(c)
             return c
 
-        import json
-
-        reg_data = json.loads(
-            (ROOT / "config" / "source_registry.json").read_text(encoding="utf-8")
+        reg_missing_terms = _make_isolated_registry(
+            tmp_path,
+            reviewed_sources=("arxiv", "github"),
+            unreviewed_sources=(),
+            missing_terms_sources=("github",),
+            filename="source_registry_test.json",
         )
-        reg_data["sources"]["github"]["terms_url"] = None
-        tmp_reg_path = tmp_path / "source_registry_test.json"
-        tmp_reg_path.write_text(json.dumps(reg_data), encoding="utf-8")
-        reg_missing_terms = SourceRegistry(registry_path=tmp_reg_path)
 
         with caplog.at_level(logging.WARNING):
             res = collect_reviewed_sources(

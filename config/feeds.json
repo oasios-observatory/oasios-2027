@@ -30,7 +30,11 @@
       "Future of Life Institute",
       "Stanford HAI",
       "Centre for the Governance of AI",
-      "UK AI Security Institute"
+      "UK AI Security Institute",
+      "LessWrong \u2013 curated",
+      "Gwern.net / Newsletter",
+      "Import AI \u2013 Jack Clark",
+      "AI Impacts"
     ],
     "Frontier Labs": [
       "OpenAI",
@@ -74,148 +78,282 @@
       "UK AI Security Institute",
       "MIRI"
     ],
-    "Custom URLs Only": []
+    "Custom URLs Only": [],
+    "Custom Feeds": [
+      "LessWrong",
+      "LessWrong \u2013 curated",
+      "Alignment Forum",
+      "Gwern.net / Newsletter",
+      "Import AI \u2013 Jack Clark",
+      "AI Impacts"
+    ]
   },
   "sources": [
     {
       "name": "OpenAI",
       "url": "https://openai.com/news/rss.xml",
-      "focus": ["frontier_models", "AGI", "capabilities"]
+      "focus": [
+        "frontier_models",
+        "AGI",
+        "capabilities"
+      ]
     },
     {
       "name": "Google DeepMind",
       "url": "https://deepmind.google/blog/rss.xml",
-      "focus": ["AGI", "scientific_breakthroughs", "frontier_research"]
+      "focus": [
+        "AGI",
+        "scientific_breakthroughs",
+        "frontier_research"
+      ]
     },
     {
       "name": "Google Research",
       "url": "https://research.google/blog/rss/",
-      "focus": ["AI_research", "machine_learning", "breakthroughs"]
+      "focus": [
+        "AI_research",
+        "machine_learning",
+        "breakthroughs"
+      ]
     },
     {
       "name": "Anthropic Alignment",
       "url": "https://alignment.anthropic.com/",
-      "focus": ["alignment", "interpretability", "AI_safety"]
+      "focus": [
+        "alignment",
+        "interpretability",
+        "AI_safety"
+      ]
     },
     {
       "name": "Hugging Face",
       "url": "https://huggingface.co/blog/feed.xml",
-      "focus": ["open_models", "AI_ecosystem", "capabilities"]
+      "focus": [
+        "open_models",
+        "AI_ecosystem",
+        "capabilities"
+      ]
     },
     {
       "name": "Alignment Forum",
       "url": "https://www.alignmentforum.org/feed.xml",
-      "focus": ["AGI", "superintelligence", "alignment", "existential_risk"]
+      "focus": []
     },
     {
       "name": "LessWrong",
       "url": "https://www.lesswrong.com/feed.xml",
-      "focus": ["intelligence_explosion", "AGI", "forecasting", "AI_risk"]
+      "focus": [
+        "AGI scenarios",
+        "RSI",
+        "forecasting"
+      ]
     },
     {
       "name": "MIRI",
       "url": "https://intelligence.org/feed/",
-      "focus": ["superintelligence", "alignment", "existential_risk"]
+      "focus": [
+        "superintelligence",
+        "alignment",
+        "existential_risk"
+      ]
     },
     {
       "name": "Epoch AI",
       "url": "https://epoch.ai/",
-      "focus": ["capability_trends", "compute", "AI_forecasting"]
+      "focus": [
+        "capability_trends",
+        "compute",
+        "AI_forecasting"
+      ]
     },
     {
       "name": "METR",
       "url": "https://metr.org/research",
-      "focus": ["AI_autonomy", "capability_evaluations", "agent_horizons"]
+      "focus": [
+        "AI_autonomy",
+        "capability_evaluations",
+        "agent_horizons"
+      ]
     },
     {
       "name": "Apollo Research",
       "url": "https://www.apolloresearch.ai/research",
-      "focus": ["deception", "autonomous_agents", "alignment"]
+      "focus": [
+        "deception",
+        "autonomous_agents",
+        "alignment"
+      ]
     },
     {
       "name": "Redwood Research",
       "url": "https://blog.redwoodresearch.org/",
-      "focus": ["AI_control", "interpretability", "safety"]
+      "focus": [
+        "AI_control",
+        "interpretability",
+        "safety"
+      ]
     },
     {
       "name": "arXiv AI",
       "url": "https://rss.arxiv.org/rss/cs.AI",
-      "focus": ["artificial_intelligence", "AGI_research"]
+      "focus": [
+        "artificial_intelligence",
+        "AGI_research"
+      ]
     },
     {
       "name": "arXiv Machine Learning",
       "url": "https://rss.arxiv.org/rss/cs.LG",
-      "focus": ["machine_learning", "novel_methods", "capabilities"]
+      "focus": [
+        "machine_learning",
+        "novel_methods",
+        "capabilities"
+      ]
     },
     {
       "name": "arXiv NLP",
       "url": "https://rss.arxiv.org/rss/cs.CL",
-      "focus": ["language_models", "reasoning", "cognition"]
+      "focus": [
+        "language_models",
+        "reasoning",
+        "cognition"
+      ]
     },
     {
       "name": "Berkeley AI Research",
       "url": "https://bair.berkeley.edu/blog/feed.xml",
-      "focus": ["robotics", "agents", "AI_research"]
+      "focus": [
+        "robotics",
+        "agents",
+        "AI_research"
+      ]
     },
     {
       "name": "Simon Willison",
       "url": "https://simonwillison.net/atom/everything/",
-      "focus": ["LLMs", "agents", "emerging_capabilities"]
+      "focus": [
+        "LLMs",
+        "agents",
+        "emerging_capabilities"
+      ]
     },
     {
       "name": "MIT Technology Review AI",
       "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
-      "focus": ["AI_industry", "emerging_technologies", "societal_impact"]
+      "focus": [
+        "AI_industry",
+        "emerging_technologies",
+        "societal_impact"
+      ]
     },
     {
       "name": "The Decoder",
       "url": "https://the-decoder.com/feed/",
-      "focus": ["frontier_models", "AI_industry", "breakthroughs"]
+      "focus": [
+        "frontier_models",
+        "AI_industry",
+        "breakthroughs"
+      ]
     },
     {
       "name": "TechCrunch AI",
       "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
-      "focus": ["startups", "investment", "commercial_developments"]
+      "focus": [
+        "startups",
+        "investment",
+        "commercial_developments"
+      ]
     },
     {
       "name": "MarkTechPost",
       "url": "https://www.marktechpost.com/feed/",
-      "focus": ["AI_research", "technical_breakthroughs", "agents"]
+      "focus": [
+        "AI_research",
+        "technical_breakthroughs",
+        "agents"
+      ]
     },
     {
       "name": "MIT News AI",
       "url": "https://news.mit.edu/topic/mitartificial-intelligence2-rss.xml",
-      "focus": ["scientific_discoveries", "AI_research"]
+      "focus": [
+        "scientific_discoveries",
+        "AI_research"
+      ]
     },
     {
       "name": "NVIDIA",
       "url": "https://blogs.nvidia.com/feed/",
-      "focus": ["AI_compute", "hardware", "infrastructure"]
+      "focus": [
+        "AI_compute",
+        "hardware",
+        "infrastructure"
+      ]
     },
     {
       "name": "Microsoft Research",
       "url": "https://www.microsoft.com/en-us/research/feed/",
-      "focus": ["AI_research", "foundation_models", "computing"]
+      "focus": [
+        "AI_research",
+        "foundation_models",
+        "computing"
+      ]
     },
     {
       "name": "Future of Life Institute",
       "url": "https://futureoflife.org/",
-      "focus": ["existential_risk", "AI_governance", "superintelligence"]
+      "focus": [
+        "existential_risk",
+        "AI_governance",
+        "superintelligence"
+      ]
     },
     {
       "name": "Stanford HAI",
       "url": "https://hai.stanford.edu/news",
-      "focus": ["AI_governance", "societal_impact", "research"]
+      "focus": [
+        "AI_governance",
+        "societal_impact",
+        "research"
+      ]
     },
     {
       "name": "Centre for the Governance of AI",
       "url": "https://governance.ai/",
-      "focus": ["AI_governance", "geopolitics", "systemic_risk"]
+      "focus": [
+        "AI_governance",
+        "geopolitics",
+        "systemic_risk"
+      ]
     },
     {
       "name": "UK AI Security Institute",
       "url": "https://www.aisi.gov.uk/",
-      "focus": ["frontier_model_evaluations", "security", "systemic_risk"]
+      "focus": [
+        "frontier_model_evaluations",
+        "security",
+        "systemic_risk"
+      ]
+    },
+    {
+      "name": "LessWrong \u2013 curated",
+      "url": "https://www.lesswrong.com/feed.xml?view=curated",
+      "focus": []
+    },
+    {
+      "name": "Gwern.net / Newsletter",
+      "url": "https://gwern.substack.com/feed",
+      "focus": []
+    },
+    {
+      "name": "Import AI \u2013 Jack Clark",
+      "url": "https://jack-clark.net/feed/",
+      "focus": []
+    },
+    {
+      "name": "AI Impacts",
+      "url": "https://aiimpacts.org/feed/",
+      "focus": []
     }
   ]
 }

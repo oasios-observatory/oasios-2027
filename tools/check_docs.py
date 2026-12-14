@@ -14,6 +14,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from core.version import APP_VERSION, get_app_version  # noqa: E402
 from interface.docs_helper import (  # noqa: E402
     discover_help_documents,
     extract_toc,
@@ -75,14 +76,8 @@ def extract_user_guide_controls(user_guide_text: str) -> list[str]:
 def _get_app_version(root: Path) -> str:
     pyproject = root / "pyproject.toml"
     if pyproject.exists():
-        m = re.search(
-            r'^version\s*=\s*["\']([^"\']+)["\']',
-            pyproject.read_text(encoding="utf-8"),
-            re.MULTILINE,
-        )
-        if m:
-            return m.group(1)
-    return "0.2.0"
+        return get_app_version(pyproject_path=pyproject)
+    return APP_VERSION
 
 
 def _discover_cli_commands_and_flags(root: Path) -> dict[str, set[str]]:

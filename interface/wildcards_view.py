@@ -43,8 +43,11 @@ def load_wildcards_overview(ctx: ServiceContext) -> dict[str, Any]:
         }
     )
     uses_example_matrix = any(is_example_matrix_version(v) for v in matrix_versions)
+    created_at = str(latest_runs[0].get("created_at") or "")
     return {
         "run_id": latest_run_id,
+        "created_at": created_at,
+        "archetype_count": len(profile),
         "runs": latest_runs,
         "robustness_profile": profile,
         "matrix_versions": matrix_versions,

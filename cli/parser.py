@@ -4,11 +4,18 @@ from __future__ import annotations
 
 import argparse
 
+from core.version import APP_VERSION
+
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="oasios",
         description="OASIOS Observatory unified CLI and dashboard launcher.",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {APP_VERSION}",
     )
     sub = parser.add_subparsers(dest="command")
 

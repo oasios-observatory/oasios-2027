@@ -30,213 +30,30 @@ class ClassificationResult:
 class SignalClassifier:
     """Deterministic domain classifier for weak signals in ASI research."""
 
-    DEFAULT_CATEGORIES: dict[str, tuple[str, ...]] = {
-        "capability_scaling": (
-            "capability",
-            "capabilities",
-            "frontier",
-            "scaling",
-            "reasoning",
-            "generalist",
-            "benchmark",
-            "agi",
-            "superintelligence",
-            "foundation",
-            "multimodal",
-            "llm",
-            "breakthrough",
-            "planning",
-        ),
-        "algorithmic_efficiency": (
-            "algorithm",
-            "algorithmic",
-            "efficiency",
-            "distillation",
-            "quantization",
-            "sparse",
-            "attention",
-            "architecture",
-            "optimizer",
-            "pruning",
-        ),
-        "compute_and_hardware": (
-            "compute",
-            "cluster",
-            "chip",
-            "gpu",
-            "tpu",
-            "wafer",
-            "hardware",
-            "semiconductor",
-            "interconnect",
-            "flop",
-            "flops",
-            "nvidia",
-            "asic",
-        ),
-        "ai_autonomy_and_agency": (
-            "autonomy",
-            "autonomous",
-            "agent",
-            "agents",
-            "agentic",
-            "tool_use",
-            "self_improvement",
-            "recursive",
-            "self-improving",
-            "workflow",
-        ),
-        "alignment_and_safety": (
-            "alignment",
-            "safety",
-            "corrigible",
-            "corrigibility",
-            "rlhf",
-            "constitutional",
-            "robustness",
-            "safe",
-            "harmless",
-            "red_teaming",
-        ),
-        "interpretability_and_control": (
-            "interpretability",
-            "mechanistic",
-            "control",
-            "circuit",
-            "circuits",
-            "probe",
-            "sae",
-            "representation",
-            "steering",
-            "transparency",
-        ),
-        "deception_and_oversight": (
-            "deception",
-            "oversight",
-            "scheming",
-            "sandbagging",
-            "evaluation",
-            "evaluations",
-            "evals",
-            "eval",
-            "auditing",
-            "monitoring",
-            "verification",
-        ),
-        "governance_and_policy": (
-            "governance",
-            "regulation",
-            "regulatory",
-            "treaty",
-            "compliance",
-            "audit",
-            "liability",
-            "policy",
-            "oversight",
-            "nist",
-            "federal_register",
-            "congress",
-            "act",
-            "legislation",
-            "standards",
-        ),
-        "geopolitics_and_security": (
-            "geopolitical",
-            "geopolitics",
-            "sovereign",
-            "arms_race",
-            "defense",
-            "national_security",
-            "security",
-            "sanctions",
-            "export_control",
-            "supply_chain",
-            "coalition",
-            "aisi",
-        ),
-        "economic_and_labor": (
-            "economic",
-            "economy",
-            "labor",
-            "labour",
-            "productivity",
-            "automation",
-            "market",
-            "capital",
-            "investment",
-            "sec",
-            "edgar",
-            "10_k",
-            "wages",
-            "jobs",
-            "employment",
-            "startup",
-        ),
-        "open_source_and_proliferation": (
-            "open_source",
-            "open_weights",
-            "weights",
-            "proliferation",
-            "github",
-            "huggingface",
-            "repository",
-            "open_model",
-            "release",
-            "license",
-        ),
-        "energy_and_infrastructure": (
-            "energy",
-            "power",
-            "grid",
-            "electricity",
-            "datacenter",
-            "data_center",
-            "nuclear",
-            "cooling",
-            "eia",
-            "iea",
-            "usgs",
-            "minerals",
-        ),
-        "bio_and_cyber_risk": (
-            "bio",
-            "biological",
-            "cyber",
-            "cybersecurity",
-            "vulnerability",
-            "exploit",
-            "cbrn",
-            "pathogen",
-            "malware",
-        ),
-        "public_attention_and_trust": (
-            "wikipedia",
-            "pageviews",
-            "attention",
-            "trust",
-            "public",
-            "media",
-            "sentiment",
-            "societal",
-            "gdelt",
-            "adoption",
-        ),
-        "forecasting_and_timelines": (
-            "forecast",
-            "forecasting",
-            "timeline",
-            "timelines",
-            "prediction",
-            "horizon",
-            "epoch",
-            "ai_index",
-            "survey",
-            "metaculus",
-            "manifold",
-        ),
-    }
+    DEFAULT_CATEGORIES: dict[str, tuple[str, ...]] = ConfigManager(
+        load_environment=False
+    ).load_taxonomy()["categories"]
 
     FALLBACK_CATEGORY = "unclassified"
+
+    _OFFICIAL_REBRAND_PHRASES: tuple[str, ...] = (
+        "super intelligence",
+        "caissi",
+        "si evaluation",
+        "si safety",
+        "si standards",
+    )
+    _OFFICIAL_REBRAND_SOURCES: frozenset[str] = frozenset(
+        {"nist", "caisi", "federal_register"}
+    )
+    _OFFICIAL_REBRAND_CONTEXT: tuple[str, ...] = (
+        "nist",
+        "caissi",
+        "standards",
+        "policy",
+        "executive order",
+        "federal register",
+    )
 
     AGAINST_TERMS: tuple[str, ...] = (
         "diminishing returns",
@@ -312,10 +129,12 @@ class SignalClassifier:
         categories: Optional[dict[str, Iterable[str]]] = None,
     ) -> None:
         self.config = config if config is not None else ConfigManager()
+        taxonomy = self.config.load_taxonomy()
+        base_categories = taxonomy.get("categories") or self.DEFAULT_CATEGORIES
         configured = self.config.get("signals.categories", None)
         raw_cats: dict[str, list[str]] = {
             k: [t.lower().strip() for t in v if str(t).strip()]
-            for k, v in self.DEFAULT_CATEGORIES.items()
+            for k, v in base_categories.items()
         }
         if isinstance(configured, dict):
             for k, v in configured.items():
@@ -351,7 +170,7 @@ class SignalClassifier:
             hits: list[str] = []
             weight = 0.0
             for term in terms:
-                if "_" in term:
+                if "_" in term or " " in term or "-" in term:
                     spaced = term.replace("_", " ")
                     if term in combined or spaced in combined:
                         hits.append(term)
@@ -361,6 +180,21 @@ class SignalClassifier:
                     weight += 1.0
             scores[cat] = round(weight, 4)
             matched_by_cat[cat] = hits
+
+        src_name = (
+            str(signal.get("source") or signal.get("source_name") or "").strip().lower()
+        )
+        in_official_ctx = src_name in self._OFFICIAL_REBRAND_SOURCES or any(
+            ctx_tok in combined for ctx_tok in self._OFFICIAL_REBRAND_CONTEXT
+        )
+        if in_official_ctx and "governance_and_policy" in scores:
+            gov_hits = matched_by_cat.setdefault("governance_and_policy", [])
+            gov_weight = float(scores["governance_and_policy"])
+            for phrase in self._OFFICIAL_REBRAND_PHRASES:
+                if phrase in combined and phrase not in gov_hits:
+                    gov_hits.append(phrase)
+                    gov_weight += 1.25
+            scores["governance_and_policy"] = round(gov_weight, 4)
 
         best_cat = (
             max(scores, key=lambda c: scores[c]) if scores else self.FALLBACK_CATEGORY

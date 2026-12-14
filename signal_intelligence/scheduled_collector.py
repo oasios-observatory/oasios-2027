@@ -235,6 +235,15 @@ def collect_reviewed_sources(
             raw_items = connector.fetch_signals(query=query, max_items=max_items)
             items_fetched = len(raw_items)
             rate_limit_events = int(getattr(connector, "rate_limit_events", 0) or 0)
+            conn_stats = getattr(connector, "last_run_stats", None)
+            if isinstance(conn_stats, dict):
+                for r_key, r_cnt in (
+                    conn_stats.get("rejected_by_reason") or {}
+                ).items():
+                    if int(r_cnt) > 0:
+                        k = f"nav_filter:{r_key}"
+                        rejection_reasons[k] = rejection_reasons.get(k, 0) + int(r_cnt)
+                        items_rejected += int(r_cnt)
 
             records = [
                 item.to_dict() if hasattr(item, "to_dict") else dict(item)
@@ -262,7 +271,7 @@ def collect_reviewed_sources(
                 unique_cnt = int(proc.get("unique_count", 0))
                 duplicates_count = max(0, items_fetched - items_kept)
                 rejected_in_pipeline = max(0, items_fetched - unique_cnt)
-                items_rejected = rejected_in_pipeline
+                items_rejected += rejected_in_pipeline
                 if rejected_in_pipeline > 0:
                     rejection_reasons["near_duplicate_or_filtered"] = (
                         rejected_in_pipeline

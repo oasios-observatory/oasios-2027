@@ -307,9 +307,16 @@ def test_signal_trends_and_dashboard_telemetry(seeded_ctx):
 
 
 def test_feed_presets_and_custom_feed_catalog(tmp_path):
+    import json
+
+    feeds_path = Path(__file__).resolve().parents[1] / "config" / "feeds.json"
+    raw_catalog = json.loads(feeds_path.read_text(encoding="utf-8"))
+    expected_count = len(raw_catalog["sources"])
+    assert expected_count > 0
+
     catalog = signal_view.load_feed_catalog()
     assert catalog["category"] == "AI_AGI_ASI"
-    assert len(catalog["sources"]) == 28
+    assert len(catalog["sources"]) == expected_count
     assert "Frontier Labs" in catalog["presets"]
     assert "Alignment & Safety Research" in catalog["presets"]
     assert "All AI_AGI_ASI Sources" in catalog["presets"]
@@ -323,12 +330,7 @@ def test_feed_presets_and_custom_feed_catalog(tmp_path):
     assert "https://example.org/custom.xml" in urls
 
     temp_feeds = tmp_path / "feeds.json"
-    temp_feeds.write_text(
-        (Path(__file__).resolve().parents[1] / "config" / "feeds.json").read_text(
-            encoding="utf-8"
-        ),
-        encoding="utf-8",
-    )
+    temp_feeds.write_text(feeds_path.read_text(encoding="utf-8"), encoding="utf-8")
     added = signal_view.save_custom_feed(
         "Custom AI Lab",
         "https://custom-ai.example.org/feed.xml",
@@ -338,7 +340,7 @@ def test_feed_presets_and_custom_feed_catalog(tmp_path):
     )
     assert added["name"] == "Custom AI Lab"
     reloaded = signal_view.load_feed_catalog(temp_feeds)
-    assert len(reloaded["sources"]) == 29
+    assert len(reloaded["sources"]) == expected_count + 1
     assert "Custom AI Lab" in reloaded["presets"]["Custom Feeds"]
     assert "Custom AI Lab" in reloaded["presets"]["All AI_AGI_ASI Sources"]
 

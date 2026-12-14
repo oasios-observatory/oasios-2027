@@ -38,9 +38,44 @@ def test_rule_classification_single_multiple_unclear_contradictory() -> None:
 
 
 def test_audit_writes_40_row_sample_with_empty_human_label(tmp_path: Path) -> None:
+    import shutil
+    import sqlite3
+
+    db_path = tmp_path / "audit_fixture.db"
+    shutil.copy2(Path("data/fixture_oasios.db"), db_path)
+    conn = sqlite3.connect(str(db_path))
+    try:
+        exp_id, param_id = conn.execute(
+            "SELECT experiment_id, parameter_set_id FROM scenarios LIMIT 1"
+        ).fetchone()
+        for i in range(40):
+            conn.execute(
+                """
+                INSERT INTO scenarios (
+                    id, experiment_id, parameter_set_id, title, summary, narrative,
+                    generation_method, status, excluded
+                ) VALUES (?, ?, ?, ?, ?, ?, 'speculative', 'validated', 0)
+                """,
+                (
+                    f"audit-fixture-sc-{i:03d}",
+                    exp_id,
+                    param_id,
+                    f"Fixture Scenario {i}",
+                    f"Summary {i}",
+                    (
+                        f"A single superintelligence trajectory {i}."
+                        if i % 2 == 0
+                        else f"Multiple competing systems trajectory {i}."
+                    ),
+                ),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
     sample_csv = tmp_path / "sample.csv"
     res = run_multi_asi_audit(
-        Path("data/oasios.db"),
+        db_path,
         sample_csv_path=sample_csv,
         sample_size=40,
         seed=42,

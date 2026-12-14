@@ -16,6 +16,7 @@ if "interface" in sys.modules:
 
 from analysis.chart_builders import build_collection_coverage_heatmap
 from core.resource_manager import ResourceManager
+from core.version import APP_VERSION
 from interface import (
     ServiceContext,
     analysis_view,
@@ -454,6 +455,7 @@ def run_app(db_path: Optional[str] = None) -> None:
     import streamlit as st
 
     st.set_page_config(page_title="OASIOS Observatory", layout="wide")
+    st.sidebar.caption(f"OASIOS v{APP_VERSION}")
 
     _NAV_GROUPS: dict[str, list[str]] = {
         "Overview & Setup": ["Dashboard", "Setup Checklist"],
@@ -495,7 +497,7 @@ def run_app(db_path: Optional[str] = None) -> None:
         with_ollama=(page in ("Experiments", "Evolution")),
     )
     try:
-        if page != "Dashboard":
+        if page not in ("Dashboard", "Claims"):
             render_security_banner(ctx)
         if page == "Dashboard":
             render_overview(ctx)

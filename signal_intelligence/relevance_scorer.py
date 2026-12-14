@@ -49,6 +49,27 @@ class RelevanceScorer:
         "autonomy": 0.15,
     }
 
+    # Official 2026 US agency rebranding aliases ("super intelligence", "caissi", contextual "si ...")
+    # scored as moderate general AI/governance relevance (0.15), NOT as ASI-specific evidence (0.35).
+    OFFICIAL_REBRAND_PHRASES: dict[str, float] = {
+        "super intelligence": 0.15,
+        "caissi": 0.15,
+        "si evaluation": 0.15,
+        "si safety": 0.15,
+        "si standards": 0.15,
+    }
+    _OFFICIAL_REBRAND_SOURCES: frozenset[str] = frozenset(
+        {"nist", "caisi", "federal_register"}
+    )
+    _OFFICIAL_REBRAND_CONTEXT: tuple[str, ...] = (
+        "nist",
+        "caissi",
+        "standards",
+        "policy",
+        "executive order",
+        "federal register",
+    )
+
     DOMAIN_BONUSES: dict[str, float] = {
         "capability_scaling": 0.20,
         "alignment_and_safety": 0.20,
@@ -89,6 +110,18 @@ class RelevanceScorer:
             if term in tokens or spaced in combined:
                 matched.append(term)
                 raw_kw += weight
+
+        src_name = (
+            str(signal.get("source") or signal.get("source_name") or "").strip().lower()
+        )
+        in_official_ctx = src_name in self._OFFICIAL_REBRAND_SOURCES or any(
+            ctx_tok in combined for ctx_tok in self._OFFICIAL_REBRAND_CONTEXT
+        )
+        if in_official_ctx:
+            for phrase, weight in self.OFFICIAL_REBRAND_PHRASES.items():
+                if phrase in combined:
+                    matched.append(phrase)
+                    raw_kw += weight
 
         keyword_score = min(0.65, raw_kw)
         domain_score = self.DOMAIN_BONUSES.get(classification, 0.05)

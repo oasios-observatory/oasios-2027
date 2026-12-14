@@ -214,9 +214,9 @@ Every claim needs: a measurable **indicator**, a **numeric threshold with unit a
 Good example: "The top reported score on benchmark X exceeds 80% by 2027-06-30, per the public leaderboard." Weak example: "AI will get much better soon."
  
 ### Register a claim in the dashboard (Claims page)
-1. Open **Claims** and expand **Add or Resolve Claim (Interactive)**.
-2. In the **Register New Claim** tab enter the **Claim text**, **Resolution date (YYYY-MM-DD)**, **Probability (0.0-1.0)** and **Author**.
-3. Click **Register Claim**.
+1. Open **Claims** and expand **New claim**.
+2. In the **Register New Claim** tab enter the required structured fields (and **Advanced** fields).
+3. Click **Review**, confirm immutability, and click **Lock claim**.
  
 The form is a short version. For a fully structured claim (indicator, threshold, unit, direction, source, baseline), use the command line.
  

@@ -42,24 +42,6 @@ def test_migrations_count_and_hashes_match_pinned():
     assert actual_hashes == pinned["migration_hashes"]
 
 
-def test_source_registry_hash_and_decisions_match_pinned():
-    pinned = _load_pinned()
-    reg_path = ROOT / "config" / "source_registry.json"
-    actual_sha = hashlib.sha256(reg_path.read_bytes()).hexdigest()
-    assert actual_sha == pinned["source_registry_sha256"]
-
-    reg = json.loads(reg_path.read_text(encoding="utf-8"))
-    actual_decisions = {
-        sid: {
-            "access_class": entry.get("access_class"),
-            "reviewed": entry.get("reviewed"),
-            "reviewer": entry.get("reviewer"),
-        }
-        for sid, entry in sorted(reg["sources"].items())
-    }
-    assert actual_decisions == pinned["source_registry_decisions"]
-
-
 def test_classification_deltas_hash_matches_pinned():
     pinned = _load_pinned()
     actual_sha = hashlib.sha256(

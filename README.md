@@ -21,7 +21,7 @@ python main.py dashboard
 
 For full setup details (Ollama, `Gemma3:4b`, and CLI options), see [`docs/installation.md`](docs/installation.md) and [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md).
 
-## Current Features & Status (v0.2.0)
+## Current Features & Status (v0.3.0)
 
 | Component | Status | Notes |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ For full setup details (Ollama, `Gemma3:4b`, and CLI options), see [`docs/instal
 | 23-Page Streamlit UI & 28 CLI Commands | **Built** | Setup Checklist, Multi-ASI, Time-Series Workbench, Help & Docs, safeguards |
 | Monitoring, Snapshots, Indicators, Trends & Signposts | **Built** | Statistical adequacy/MDC, coverage-adjusted trends, alignment counts |
 | Claims, Backtesting, Elicitation, Simulation, Stress Test | **Built** | Pre-registered plans, Brier scoring, dry-run/persisted runs |
-| PDF Reports & Rule-Based Findings Engine | **Built** | `monitoring`, `study`, and `full` types; `24` metrics in `config/metrics.yaml` pending human definitions |
+| PDF Reports & Rule-Based Findings Engine | **Built** | `monitoring`, `study`, and `full` types; `24` metrics defined in `config/metrics.yaml` (`0` TODOs; rendered in Appendix A) |
 | Consistency Matrix v2 & Multi-ASI Composition | **In progress** | Schema `2.0` + `compose` CLI built; `499 / 607` unique matrix pairs remain `unrated` |
 | Scheduled Live Collection & Claim Scoring on Local DB | **Planned / Pending data** | `0` scheduled collection runs, `0` claims, and `0` evaluated signposts on `data/oasios.db` |
 
@@ -923,6 +923,8 @@ pytest --cov=.
 
 The initial speculative generation milestone was closed on 25 November 2026, with 600 automated tests passing at that milestone.
 
+As reported by the maintainer on 2026-12-14, `pytest -q -n 4 -p no:cacheprovider tests` passed with `1034 passed, 1 skipped in 1389.86s` (the 1 skip is the opt-in live-network test).
+
 Subsequent verification included:
 
 - Signal Intelligence and evidence-based parameter generation.
@@ -1059,7 +1061,7 @@ All project documentation lives in `docs/`:
 
 # 16\. Project Status
 
-**Project Version:** `0.2.0`  
+**Project Version:** `0.3.0` | **Applies To:** `0.3.x` | **Last Reviewed:** `2026-12-14`  
 **Project Type:** Experimental Research Platform (Exploration, Not Forecasting)  
 **Database Migrations:** `25` (`database/migrations/001`–`025`) | **UI Pages:** `23` | **CLI Commands:** `28`
 

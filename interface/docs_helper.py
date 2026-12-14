@@ -8,6 +8,8 @@ from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
+from core.version import APP_VERSION, get_app_version
+
 if TYPE_CHECKING:
     from interface import ServiceContext
 
@@ -422,16 +424,10 @@ def get_about_metadata(
 ) -> dict[str, Any]:
     """Return app version, docs version, schema version, db_path, and per-doc review dates."""
     root = Path(project_root or PROJECT_ROOT)
-    app_version = "unknown"
     pyproject = root / "pyproject.toml"
-    if pyproject.exists():
-        m = re.search(
-            r'^version\s*=\s*["\']([^"\']+)["\']',
-            pyproject.read_text(encoding="utf-8"),
-            re.MULTILINE,
-        )
-        if m:
-            app_version = m.group(1)
+    app_version = (
+        get_app_version(pyproject_path=pyproject) if pyproject.exists() else APP_VERSION
+    )
 
     mig_dir = root / "database" / "migrations"
     schema_version = "unknown"

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Optional, Sequence
 
 from analysis.multi_asi_helpers import compute_strata_table, summarize_matrix_v2
+from core.config_manager import ConfigManager
 from parameter_engine.evidence_generator import (
     _CLASSIFICATION_DELTAS,
     _EXPLICIT_NO_DELTA_CATEGORIES,
@@ -17,15 +18,9 @@ from signal_intelligence.connectors.credibility import ASI_TAXONOMY_CATEGORIES
 from signal_intelligence.connectors.source_registry import SourceRegistry
 
 # Single canonical alias table mapping legacy taxonomy labels to the 15-category ASI taxonomy.
-LEGACY_TAXONOMY_ALIASES: dict[str, str] = {
-    "alignment_safety": "alignment_and_safety",
-    "compute_hardware": "compute_and_hardware",
-    "ai_capability": "capability_scaling",
-    "governance_policy": "governance_and_policy",
-    "geopolitics_security": "geopolitics_and_security",
-    "economic_labor": "economic_and_labor",
-    "general_weak_signal": "unclassified",
-}
+LEGACY_TAXONOMY_ALIASES: dict[str, str] = dict(
+    ConfigManager(load_environment=False).load_taxonomy()["legacy_aliases"]
+)
 
 
 def resolve_taxonomy_category(category: Optional[str]) -> str:
@@ -312,3 +307,49 @@ def get_canonical_archetype_summary(ctx: Any) -> dict[str, Any]:
     scenarios = [s for s in ctx.scenarios.get_all() if not s.get("excluded")]
     psets = ctx.parameters.get_all()
     return analyze_archetypes(scenarios, psets)
+
+
+def get_analysis_population(ctx: Any) -> dict[str, Any]:
+    """Return canonical scenario analysis_population stages: total, well_formed, complete_parameters, unique_parameters."""
+    scenarios = [s for s in ctx.scenarios.get_all() if not s.get("excluded")]
+    psets = ctx.parameters.get_all()
+    pset_by_id = {str(p["id"]): p for p in psets if isinstance(p, dict) and p.get("id")}
+
+    well_formed = [
+        sc
+        for sc in scenarios
+        if str(sc.get("status") or sc.get("validation_status") or "draft")
+        .strip()
+        .lower()
+        in ("validated", "well-formed", "well_formed")
+    ]
+
+    complete_params: list[dict[str, Any]] = []
+    for sc in well_formed:
+        pid = str(sc.get("parameter_set_id") or "")
+        params = (
+            (pset_by_id.get(pid) or {}).get("parameters")
+            or sc.get("structured_data")
+            or {}
+        )
+        if isinstance(params, dict) and len(params) >= 4:
+            complete_params.append(sc)
+
+    dedup = deduplicate_replicate_scenarios(
+        complete_params, psets, include_replicates=False
+    )
+    unique_params = list(dedup.get("selected_scenarios") or [])
+
+    return {
+        "total": len(scenarios),
+        "well_formed": len(well_formed),
+        "complete_parameters": len(complete_params),
+        "unique_parameters": len(unique_params),
+        "replicate_count": int(dedup.get("replicate_count") or 0),
+        "stage_ids": {
+            "total": [str(s.get("id") or "") for s in scenarios],
+            "well_formed": [str(s.get("id") or "") for s in well_formed],
+            "complete_parameters": [str(s.get("id") or "") for s in complete_params],
+            "unique_parameters": [str(s.get("id") or "") for s in unique_params],
+        },
+    }

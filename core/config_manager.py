@@ -29,6 +29,7 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any, Optional
 
+import yaml
 from dotenv import load_dotenv
 
 # =============================================================
@@ -601,6 +602,42 @@ class ConfigManager:
             raise ConfigurationError(
                 "Missing required configuration values: " + ", ".join(missing)
             )
+
+    def load_taxonomy(self, path: Optional[str | Path] = None) -> dict[str, Any]:
+        """Load the canonical signal taxonomy configuration from config/taxonomy.yaml."""
+        tax_path = Path(path) if path is not None else self.config_dir / "taxonomy.yaml"
+        if not tax_path.exists():
+            fallback_path = (
+                Path(__file__).resolve().parent.parent / "config" / "taxonomy.yaml"
+            )
+            if fallback_path.exists():
+                tax_path = fallback_path
+            else:
+                raise ConfigurationError(
+                    f"Taxonomy configuration not found: {tax_path}"
+                )
+        raw = yaml.safe_load(tax_path.read_text(encoding="utf-8")) or {}
+        if not isinstance(raw, dict) or not isinstance(raw.get("categories"), dict):
+            raise ConfigurationError(f"Invalid taxonomy configuration in {tax_path}")
+        categories: dict[str, tuple[str, ...]] = {
+            str(cat).strip(): tuple(
+                str(t).lower().strip() for t in (terms or ()) if str(t).strip()
+            )
+            for cat, terms in raw["categories"].items()
+        }
+        aliases = {
+            str(k).strip().lower(): str(v).strip().lower()
+            for k, v in (raw.get("legacy_aliases") or {}).items()
+            if str(k).strip() and str(v).strip()
+        }
+        return {
+            "version": str(raw.get("version") or "1.0"),
+            "fallback_category": str(
+                raw.get("fallback_category") or "unclassified"
+            ).strip(),
+            "categories": categories,
+            "legacy_aliases": aliases,
+        }
 
     # =========================================================
     # CONFIGURATION EXPORT

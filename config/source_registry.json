@@ -66,15 +66,17 @@
       "wave": 1,
       "access_class": "OPEN",
       "reviewed": true,
-      "review_date": "2026-12-06",
-      "license": "CC0",
+      "review_date": "2026-12-12",
+      "license": "CC BY-SA 4.0",
       "attribution": "Wikimedia REST Pageviews API (attention metric only).",
       "metadata_allowed": true,
       "full_text_allowed": false,
       "evidence_type": "primary_data",
       "credibility_score": 0.72,
-      "rate_limit_seconds": 0.5,
-      "reviewer": "M"
+      "rate_limit_seconds": 3.0,
+      "reviewer": "Mike",
+      "terms_url": "https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/",
+      "notes": "Wikipedia Pageviews API rate limit\n\nThe Wikimedia Pageviews API has no published numeric rate limit. Send requests at a reasonable pace. If you receive an HTTP 429 Too Many Requests response, pause and follow the Retry-After header if one is provided.\nWhat the API measures\n\n    It counts requests to a Wikipedia article page during a selected period.\n    It does not count unique visitors, search-engine queries, or how long someone reads the article.\n    Pageview totals are not a measure of an article\u2019s importance or notability.\n\nUsing the data responsibly\n\n    Avoid sending bursts of concurrent requests.\n    If requests are throttled, wait before retrying rather than repeatedly resending them.\n    Pageview statistics generally go back to July 1, 2015; the previous day\u2019s data is usually available by about 5 a.m. UTC, though processing times vary.\n\nWhere to access pageview stats\n\nYou can use Wikimedia\u2019s Pageviews Analysis tool to inspect or compare article traffic. On Wikipedia, open Tools \u2192 Page information \u2192 Page view statistics, or select Pageviews near the top of an article\u2019s history tab."
     },
     "metr": {
       "display_name": "METR Public Reports",
@@ -200,8 +202,8 @@
       "display_name": "USPTO Bulk Data",
       "wave": 3,
       "access_class": "OPEN",
-      "reviewed": true,
-      "review_date": "2026-12-06",
+      "reviewed": false,
+      "review_date": null,
       "license": "US-Public-Domain",
       "attribution": "United States Patent and Trademark Office Bulk Data.",
       "metadata_allowed": true,
@@ -209,7 +211,8 @@
       "evidence_type": "primary_data",
       "credibility_score": 0.93,
       "rate_limit_seconds": 1.0,
-      "reviewer": "M"
+      "reviewer": null,
+      "notes": "[Review reset by Mike on 2026-12-12]"
     },
     "congress_gov": {
       "display_name": "Congress.gov",
@@ -290,8 +293,8 @@
       "display_name": "USGS Mineral & Supply Data",
       "wave": 5,
       "access_class": "OPEN",
-      "reviewed": true,
-      "review_date": "2026-12-06",
+      "reviewed": false,
+      "review_date": null,
       "license": "US-Public-Domain",
       "attribution": "U.S. Geological Survey (USGS).",
       "metadata_allowed": true,
@@ -299,7 +302,8 @@
       "evidence_type": "primary_data",
       "credibility_score": 0.94,
       "rate_limit_seconds": 1.0,
-      "reviewer": "M"
+      "reviewer": null,
+      "notes": "[Review reset by Mike on 2026-12-12]"
     },
     "iea": {
       "display_name": "IEA (CC-licensed items only)",
@@ -382,8 +386,8 @@
       "display_name": "GitHub",
       "wave": 0,
       "access_class": "OPEN",
-      "reviewed": true,
-      "review_date": "2026-12-06",
+      "reviewed": false,
+      "review_date": null,
       "license": "GitHub-Public-API",
       "attribution": "GitHub Public Repository Metadata.",
       "terms_url": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
@@ -392,8 +396,8 @@
       "evidence_type": "primary_data",
       "credibility_score": 0.85,
       "rate_limit_seconds": 1.0,
-      "notes": "Set to CONDITIONAL/unreviewed pending explicit terms review for automated github scraping.",
-      "reviewer": "M"
+      "notes": "Set to CONDITIONAL/unreviewed pending explicit terms review for automated github scraping. [Review reset by Mike on 2026-12-12]",
+      "reviewer": null
     },
     "huggingface": {
       "display_name": "Hugging Face",

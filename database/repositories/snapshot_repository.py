@@ -231,7 +231,9 @@ class SnapshotRepository:
             else "0"
         )
 
-        raw_signals = self.database.fetchall("SELECT * FROM signals ORDER BY id ASC")
+        raw_signals = self.database.fetchall(
+            "SELECT * FROM signals WHERE COALESCE(excluded, 0) = 0 ORDER BY id ASC"
+        )
         clean_signals = [
             self._strip_disallowed_full_text(dict(r), full_text_map)
             for r in raw_signals
