@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+  <meta charset="utf-8">
+  <title>{{TITLE}}</title>
+  <meta name="author" content="OASIOS Observatory">
+  <meta name="description" content="Synthetic 30-40 page WeasyPrint stress test">
+  <style>
+    @font-face {
+      font-family: "OASIOSSans";
+      src: url("assets/fonts/DejaVuSans.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OASIOSSans";
+      src: url("assets/fonts/DejaVuSans-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: "OASIOSSans";
+      src: url("assets/fonts/DejaVuSans-Oblique.ttf") format("truetype");
+      font-weight: 400;
+      font-style: italic;
+    }
+    @font-face {
+      font-family: "OASIOSMono";
+      src: url("assets/fonts/DejaVuSansMono.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    @page {
+      size: {{PAGE_SIZE}};
+      margin: 0.72in 0.55in 0.68in 0.55in;
+      @top-left {
+        content: "OASIOS Observatory — Synthetic Stress Test";
+        font-family: "OASIOSSans";
+        font-size: 7.5pt;
+        color: #64748b;
+        border-bottom: 0.5pt solid #cbd5e1;
+        padding-bottom: 4pt;
+      }
+      @top-right {
+        content: "{{SCOPE_SHORT}}";
+        font-family: "OASIOSSans";
+        font-size: 7.5pt;
+        color: #64748b;
+        border-bottom: 0.5pt solid #cbd5e1;
+        padding-bottom: 4pt;
+      }
+      @bottom-left {
+        content: "v0.3.0 | Bundled DejaVuSans | Exploration, not forecasting";
+        font-family: "OASIOSSans";
+        font-size: 7.5pt;
+        color: #64748b;
+        border-top: 0.5pt solid #cbd5e1;
+        padding-top: 4pt;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "OASIOSSans";
+        font-size: 7.5pt;
+        font-weight: 700;
+        color: #334155;
+        border-top: 0.5pt solid #cbd5e1;
+        padding-top: 4pt;
+      }
+    }
+    @page :first {
+      @top-left { content: none; border: none; }
+      @top-right { content: none; border: none; }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: "OASIOSSans";
+      color: #1e293b;
+      font-size: 9pt;
+      line-height: 1.38;
+      margin: 0;
+      orphans: 3;
+      widows: 3;
+    }
+    code { font-family: "OASIOSMono"; font-size: 8pt; }
+
+    .header-band {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 14px 16px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .header-title { font-size: 13.5pt; font-weight: 700; margin: 0 0 4px 0; }
+    .header-meta { font-size: 8pt; color: #cbd5e1; margin: 0; }
+    .status-chip {
+      background: #fef3c7;
+      color: #78350f;
+      border: 1px solid #d97706;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 7.5pt;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    h1 { font-size: 13pt; color: #0f172a; margin: 14px 0 6px 0; break-after: avoid; }
+    h2 { font-size: 11pt; color: #0f172a; margin: 14px 0 6px 0; border-bottom: 1pt solid #cbd5e1; padding-bottom: 3px; break-after: avoid; }
+    h3 { font-size: 9.5pt; color: #1e293b; margin: 10px 0 4px 0; break-after: avoid; }
+
+    .toc-page { break-after: page; }
+    .toc-list { list-style: none; padding: 0; margin: 8px 0; }
+    .toc-item {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 0.5pt dotted #cbd5e1;
+      padding: 3px 0;
+      font-size: 8.8pt;
+    }
+    .toc-link { color: #0f172a; text-decoration: none; }
+    .toc-link::after {
+      content: leader('.') target-counter(attr(href), page);
+      margin-left: 6px;
+      color: #475569;
+    }
+
+    /* Two-column KPI grid */
+    .kpi-grid-2col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 8px 0 12px 0;
+    }
+    .kpi-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      break-inside: avoid;
+    }
+    .kpi-label { font-size: 7.8pt; font-weight: 700; color: #475569; min-height: 2.4em; }
+    .kpi-val { font-size: 13pt; font-weight: 700; color: #0f172a; margin: 2px 0; }
+    .kpi-ctx { font-size: 7.3pt; color: #64748b; margin-top: auto; }
+
+    /* Card grid (CSS Grid, 2 columns) */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 8px 0 12px 0;
+    }
+    .scenario-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 8px 10px;
+      background: #ffffff;
+      break-inside: avoid;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .card-title { font-weight: 700; font-size: 8.5pt; color: #0f172a; }
+    .badge {
+      background: #e0f2fe;
+      color: #075985;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 7pt;
+      font-weight: 700;
+    }
+
+    /* Conditional break approximation: keep heading + lead (~25% page) together */
+    .section-block { margin-bottom: 12px; }
+    .section-lead { break-inside: avoid; }
+    .tiny-section { break-inside: avoid; border-left: 3pt solid #0f172a; padding-left: 10px; margin: 10px 0; }
+
+    /* Figure kept together with number, title, scope line, and caption */
+    .figure-block {
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      padding: 8px 10px;
+      margin: 10px 0;
+      break-inside: avoid;
+      background: #ffffff;
+    }
+    .fig-title { font-weight: 700; font-size: 9pt; color: #0f172a; margin-bottom: 2px; }
+    .fig-scope { font-size: 7.5pt; color: #475569; margin-bottom: 6px; }
+    .fig-img { width: 100%; height: auto; display: block; margin: 4px 0; }
+    .fig-cap { font-size: 7.5pt; color: #475569; font-style: italic; margin-top: 4px; }
+
+    /* 120-row multi-page table */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7.8pt;
+      margin: 8px 0 12px 0;
+    }
+    table.data-table thead { display: table-header-group; }
+    table.data-table tr { break-inside: avoid; }
+    table.data-table th {
+      background: #1e293b;
+      color: #ffffff;
+      text-align: left;
+      padding: 5px 6px;
+    }
+    table.data-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+    }
+    table.data-table tbody tr:nth-child(even) td { background: #f8fafc; }
+  </style>
+</head>
+<body>
+  {{BODY}}
+</body>
+</html>

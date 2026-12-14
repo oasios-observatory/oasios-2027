@@ -1,0 +1,91 @@
+{
+  "meta": {
+    "title": "OASIOS Observatory — Executive Summary (Stage A2)",
+    "author": "OASIOS Observatory",
+    "subject": "Exploratory ASI Trajectory & Signal Governance Summary",
+    "language": "en",
+    "version": "0.3.0",
+    "git_commit": "abc1234",
+    "snapshot_hash": "8f3c9d2a1b4e",
+    "scope_key": "full_corpus_fixture",
+    "status": "PRELIMINARY",
+    "generated_at": "2026-12-14T10:00:00Z",
+    "contributors": [
+      "Researcher Alpha (Zürich)",
+      "Analyst Beta (Kraków)",
+      "Mačvanska Mitrovica Node"
+    ]
+  },
+  "kpis": [
+    {
+      "label": "Scenarios (Well-Formed)",
+      "value": "3 / 3",
+      "n": 3,
+      "context_key": "well_formed_pass"
+    },
+    {
+      "label": "Unique Parameter Sets",
+      "value": "3",
+      "n": 3,
+      "context_key": "unique_effective_n"
+    },
+    {
+      "label": "Corpus Signals",
+      "value": "4",
+      "n": 4,
+      "context_key": "signals_unreviewed_mix"
+    },
+    {
+      "label": "Source Registry",
+      "value": "29 / 32",
+      "n": 32,
+      "context_key": "missing_terms_url_26"
+    },
+    {
+      "label": "World Indicators",
+      "value": "0 / 12",
+      "n": 12,
+      "context_key": "indicators_insufficient_12"
+    }
+  ],
+  "findings": [
+    {
+      "id": "registry_missing_terms_url",
+      "severity": "WARNING",
+      "title": "26 reviewed sources lack http/https terms_url",
+      "detail": "Registry governance audit flagged 26/29 reviewed sources without a verified terms_url.",
+      "does_not_show": "live connector failures or legal compliance status."
+    },
+    {
+      "id": "indicators_insufficient_adequacy",
+      "severity": "CAUTION",
+      "title": "12/12 indicators in insufficient adequacy (n < 5)",
+      "detail": "Zero observations recorded across all 12 world indicators; MDC ≥ 0.25 cannot be evaluated.",
+      "does_not_show": "that real-world capability trends are flat or absent."
+    },
+    {
+      "id": "corroboration_low",
+      "severity": "INFO",
+      "title": "0 corroborated story groups (≥2 independence groups)",
+      "detail": "Fixture corpus contains 4 unreviewed signals across 0 multi-source clusters.",
+      "does_not_show": "absence of external news coverage outside the fixture."
+    },
+    {
+      "id": "unicode_provenance_check",
+      "severity": "INFO",
+      "title": "Non-ASCII coverage: Zürich → Mačvanska Mitrovica (α=0.05, β≤0.20)",
+      "detail": "Verifies diacritics (Kraków, naïve résumé) & math glyphs (±, ×, ≥, —) render cleanly.",
+      "does_not_show": "full CJK or emoji fallback unless system fonts are installed."
+    }
+  ],
+  "table": {
+    "title": "Table 1: Analysis Population Stages (n=3)",
+    "columns": ["Stage", "Count (n)", "Share", "Notes"],
+    "rows": [
+      ["Total Scenarios", "3", "100.0%", "All persisted scenarios in DB"],
+      ["Well-Formed", "3", "100.0%", "Passed 3-layer validation"],
+      ["Complete Parameters", "3", "100.0%", "All required dimensions populated"],
+      ["Unique Parameters", "3", "100.0%", "Deduplicated across replicates (×1)"]
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+version: "1.0"
+
+# Canonical parent-organization independence group mapping.
+# Maps source_id -> canonical independence_group prefix.
+# Only explicitly approved mappings are included here.
+source_independence:
+  caisi: nist
+  patentsview: uspto
+
+# Filtering rules for _PublicReportBaseConnector subclasses (metr, nist, uk_aisi, caisi).
+# Single canonical rule (enforced by signal_intelligence.connectors.credibility.classify_nav_chrome
+# and shared by _PublicReportBaseConnector and tools/cleanup_nav_chrome.py):
+#   1. Empty title -> rejected ('empty_title')
+#   2. Lowercased title in nav_denylist -> rejected ('nav_denylist')
+#   3. URL contains '#' fragment -> rejected ('url_fragment')
+#   4. URL path matches or ends with a segment in denied_url_path_segments -> rejected ('denied_url_path_segment')
+#   5. Index/landing pages (connector report_index_url) are allowed ONLY if cleaned content
+#      length >= min_content_length; otherwise rejected ('index_page_insufficient_content')
+#   6. If allowed_url_patterns is defined for source_name, URL must match at least one pattern
+#      -> otherwise rejected ('outside_allowed_url_patterns')
+#   7. If min_title_length > 0 (or deprecated alias min_description_length) and title is shorter
+#      than min_title_length AND cleaned content is shorter than min_content_length
+#      -> rejected ('short_title_and_content')
+public_reports_filter:
+  min_title_length: 20
+  min_content_length: 120
+  nav_denylist:
+    - "skip to main content"
+    - "buildings and construction"
+    - "cybersecurity and privacy"
+    - "mathematics and statistics"
+    - "quantum information science"
+    - "communications technology laboratory"
+    - "information technology laboratory"
+    - "material measurement laboratory"
+    - "physical measurement laboratory"
+    - "nist center for neutron research"
+  allowed_url_patterns:
+    nist:
+      - "^https://www\\.nist\\.gov/(?:news-events/|publications/|programs-projects/|itl/|artificial-intelligence/[^#]+|super-intelligence(?:/[^#]*)?$|ai(?:/[^#]*)?$|caissi(?:/[^#]*)?$|blogs/caissi-research-blog(?:/[^#]*)?$)"
+    caisi:
+      - "^https://www\\.nist\\.gov/(?:aisi/[^#]+|caissi(?:/[^#]*)?$|blogs/caissi-research-blog(?:/[^#]*)?$|news-events/|publications/|super-intelligence(?:/[^#]*)?$|ai(?:/[^#]*)?$)"
+    metr:
+      - "^https://metr\\.org/research/[^#]+"
+      - "^https://github\\.com/METR/[^#]+"
+    uk_aisi:
+      - "^https://www\\.aisi\\.gov\\.uk/work/[^#]+"
+  denied_url_path_segments:
+    - "/buildings-and-construction"
+    - "/cybersecurity-and-privacy"
+    - "/mathematics-and-statistics"
+    - "/quantum-information-science"
+    - "/ctl"
+    - "/itl"
+    - "/mml"
+    - "/pml"
+    - "/ncnr"
