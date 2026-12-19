@@ -30,7 +30,9 @@ CONTEXT_LABELS: dict[str, str] = {
 
 
 def _clean_does_not_show(text: str) -> str:
-    return re.sub(r"^does not show:\s*", "", str(text or "").strip(), flags=re.IGNORECASE)
+    return re.sub(
+        r"^does not show:\s*", "", str(text or "").strip(), flags=re.IGNORECASE
+    )
 
 
 def _register_bundled_fonts() -> tuple[str, str, str]:
@@ -69,16 +71,86 @@ def render_reportlab_page1(
     )
     usable_w = pagesize[0] - 1.1 * inch
     styles = getSampleStyleSheet()
-    s_hdr = ParagraphStyle("Hdr", parent=styles["Normal"], fontName=font_bold, fontSize=12.5, textColor=colors.white, leading=15.5)
-    s_sub = ParagraphStyle("Sub", parent=styles["Normal"], fontName=font_reg, fontSize=8, textColor=colors.HexColor("#cbd5e1"), leading=11)
-    s_chip = ParagraphStyle("Chip", parent=styles["Normal"], fontName=font_bold, fontSize=7.5, textColor=colors.HexColor("#78350f"), alignment=1)
-    s_kpi_lbl = ParagraphStyle("KL", parent=styles["Normal"], fontName=font_bold, fontSize=7.5, textColor=colors.HexColor("#475569"), leading=9.5)
-    s_kpi_val = ParagraphStyle("KV", parent=styles["Normal"], fontName=font_bold, fontSize=13, textColor=colors.HexColor("#0f172a"), leading=16)
-    s_kpi_ctx = ParagraphStyle("KC", parent=styles["Normal"], fontName=font_reg, fontSize=7, textColor=colors.HexColor("#64748b"), leading=9)
-    s_sec = ParagraphStyle("Sec", parent=styles["Normal"], fontName=font_bold, fontSize=10, textColor=colors.HexColor("#0f172a"), spaceBefore=8, spaceAfter=4)
-    s_body = ParagraphStyle("Body", parent=styles["Normal"], fontName=font_reg, fontSize=8, textColor=colors.HexColor("#1e293b"), leading=10.5)
-    s_dns = ParagraphStyle("DNS", parent=styles["Normal"], fontName=font_reg, fontSize=7.5, textColor=colors.HexColor("#475569"), leading=10)
-    s_tbl_h = ParagraphStyle("TH", parent=styles["Normal"], fontName=font_bold, fontSize=8, textColor=colors.white)
+    s_hdr = ParagraphStyle(
+        "Hdr",
+        parent=styles["Normal"],
+        fontName=font_bold,
+        fontSize=12.5,
+        textColor=colors.white,
+        leading=15.5,
+    )
+    s_sub = ParagraphStyle(
+        "Sub",
+        parent=styles["Normal"],
+        fontName=font_reg,
+        fontSize=8,
+        textColor=colors.HexColor("#cbd5e1"),
+        leading=11,
+    )
+    s_chip = ParagraphStyle(
+        "Chip",
+        parent=styles["Normal"],
+        fontName=font_bold,
+        fontSize=7.5,
+        textColor=colors.HexColor("#78350f"),
+        alignment=1,
+    )
+    s_kpi_lbl = ParagraphStyle(
+        "KL",
+        parent=styles["Normal"],
+        fontName=font_bold,
+        fontSize=7.5,
+        textColor=colors.HexColor("#475569"),
+        leading=9.5,
+    )
+    s_kpi_val = ParagraphStyle(
+        "KV",
+        parent=styles["Normal"],
+        fontName=font_bold,
+        fontSize=13,
+        textColor=colors.HexColor("#0f172a"),
+        leading=16,
+    )
+    s_kpi_ctx = ParagraphStyle(
+        "KC",
+        parent=styles["Normal"],
+        fontName=font_reg,
+        fontSize=7,
+        textColor=colors.HexColor("#64748b"),
+        leading=9,
+    )
+    s_sec = ParagraphStyle(
+        "Sec",
+        parent=styles["Normal"],
+        fontName=font_bold,
+        fontSize=10,
+        textColor=colors.HexColor("#0f172a"),
+        spaceBefore=8,
+        spaceAfter=4,
+    )
+    s_body = ParagraphStyle(
+        "Body",
+        parent=styles["Normal"],
+        fontName=font_reg,
+        fontSize=8,
+        textColor=colors.HexColor("#1e293b"),
+        leading=10.5,
+    )
+    s_dns = ParagraphStyle(
+        "DNS",
+        parent=styles["Normal"],
+        fontName=font_reg,
+        fontSize=7.5,
+        textColor=colors.HexColor("#475569"),
+        leading=10,
+    )
+    s_tbl_h = ParagraphStyle(
+        "TH",
+        parent=styles["Normal"],
+        fontName=font_bold,
+        fontSize=8,
+        textColor=colors.white,
+    )
 
     contributors_str = ", ".join(meta["contributors"])
     scope_lbl = CONTEXT_LABELS.get(meta["scope_key"], meta["scope_key"])
@@ -153,7 +225,9 @@ def render_reportlab_page1(
     for f in model["findings"]:
         bg, fg = sev_colors.get(f["severity"], ("#f1f5f9", "#334155"))
         sev_style = ParagraphStyle("Sev", parent=s_chip, textColor=colors.HexColor(fg))
-        sev_box = Table([[Paragraph(f["severity"], sev_style)]], colWidths=[0.85 * inch])
+        sev_box = Table(
+            [[Paragraph(f["severity"], sev_style)]], colWidths=[0.85 * inch]
+        )
         sev_box.setStyle(
             TableStyle(
                 [
@@ -187,12 +261,20 @@ def render_reportlab_page1(
     tbl_data = [[Paragraph(c, s_tbl_h) for c in model["table"]["columns"]]]
     for row in model["table"]["rows"]:
         tbl_data.append([Paragraph(str(c), s_body) for c in row])
-    data_tbl = Table(tbl_data, colWidths=[usable_w * 0.22, usable_w * 0.12, usable_w * 0.12, usable_w * 0.54])
+    data_tbl = Table(
+        tbl_data,
+        colWidths=[usable_w * 0.22, usable_w * 0.12, usable_w * 0.12, usable_w * 0.54],
+    )
     data_tbl.setStyle(
         TableStyle(
             [
                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1e293b")),
-                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
+                (
+                    "ROWBACKGROUNDS",
+                    (0, 1),
+                    (-1, -1),
+                    [colors.white, colors.HexColor("#f8fafc")],
+                ),
                 ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
                 ("LEFTPADDING", (0, 0), (-1, -1), 6),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 6),

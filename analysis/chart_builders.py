@@ -1477,3 +1477,304 @@ def build_backtesting_replay_shell(
         badge="tool diagnostics",
         reason="Tier 3 shell: awaiting evaluated historical outcomes.",
     )
+PHASE_SPACE_PARAMETERS: tuple[dict[str, Any], ...] = (
+    {"key": "ai_capability_progression.pace", "section": "ai_capability_progression", "name": "pace", "type": "string", "enum": ["gradual", "steady", "rapid", "discontinuous"], "min": None, "max": None, "weak_signal": True},
+    {"key": "ai_capability_progression.recursive_self_improvement_rate", "section": "ai_capability_progression", "name": "recursive_self_improvement_rate", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": True},
+    {"key": "ai_capability_progression.horizon_years", "section": "ai_capability_progression", "name": "horizon_years", "type": "integer", "enum": None, "min": 1, "max": 50, "weak_signal": False},
+    {"key": "technological_development.compute_scaling", "section": "technological_development", "name": "compute_scaling", "type": "string", "enum": ["plateauing", "linear", "exponential", "paradigm_shift"], "min": None, "max": None, "weak_signal": True},
+    {"key": "technological_development.algorithmic_efficiency_gain", "section": "technological_development", "name": "algorithmic_efficiency_gain", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": True},
+    {"key": "technological_development.hardware_bottleneck", "section": "technological_development", "name": "hardware_bottleneck", "type": "string", "enum": ["none", "energy", "semiconductor_supply", "memory_bandwidth"], "min": None, "max": None, "weak_signal": False},
+    {"key": "ai_architecture.paradigm", "section": "ai_architecture", "name": "paradigm", "type": "string", "enum": ["scaled_transformers", "neuro_symbolic", "world_model_agents", "hybrid_collective", "novel_non_transformer"], "min": None, "max": None, "weak_signal": False},
+    {"key": "ai_architecture.agentic_autonomy", "section": "ai_architecture", "name": "agentic_autonomy", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": True},
+    {"key": "ai_architecture.interpretability_level", "section": "ai_architecture", "name": "interpretability_level", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": True},
+    {"key": "economic_transformation.automation_displacement", "section": "economic_transformation", "name": "automation_displacement", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": True},
+    {"key": "economic_transformation.productivity_multiplier", "section": "economic_transformation", "name": "productivity_multiplier", "type": "number", "enum": None, "min": 1.0, "max": 20.0, "weak_signal": False},
+    {"key": "economic_transformation.distribution_model", "section": "economic_transformation", "name": "distribution_model", "type": "string", "enum": ["market_concentrated", "universal_basic_income", "public_compute_dividends", "post_scarcity_commons"], "min": None, "max": None, "weak_signal": False},
+    {"key": "governance_regime.regulatory_model", "section": "governance_regime", "name": "regulatory_model", "type": "string", "enum": ["laissez_faire", "industry_self_regulation", "national_licensing", "international_treaty", "compute_cap_regime"], "min": None, "max": None, "weak_signal": True},
+    {"key": "governance_regime.enforcement_capacity", "section": "governance_regime", "name": "enforcement_capacity", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": True},
+    {"key": "governance_regime.international_coordination", "section": "governance_regime", "name": "international_coordination", "type": "string", "enum": ["fragmented", "bilateral", "multilateral_partial", "global_consensus"], "min": None, "max": None, "weak_signal": True},
+    {"key": "alignment_and_control.alignment_maturity", "section": "alignment_and_control", "name": "alignment_maturity", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": True},
+    {"key": "alignment_and_control.corrigibility", "section": "alignment_and_control", "name": "corrigibility", "type": "string", "enum": ["verified_corrigible", "conditionally_stable", "fragile", "unaligned"], "min": None, "max": None, "weak_signal": True},
+    {"key": "alignment_and_control.deception_risk", "section": "alignment_and_control", "name": "deception_risk", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": True},
+    {"key": "geopolitical_competition.race_intensity", "section": "geopolitical_competition", "name": "race_intensity", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": True},
+    {"key": "geopolitical_competition.polarity", "section": "geopolitical_competition", "name": "polarity", "type": "string", "enum": ["unipolar", "bipolar", "multipolar", "non_state_dominated"], "min": None, "max": None, "weak_signal": True},
+    {"key": "geopolitical_competition.espionage_and_proliferation", "section": "geopolitical_competition", "name": "espionage_and_proliferation", "type": "string", "enum": ["contained", "moderate_leakage", "open_weights_diffusion", "uncontrolled"], "min": None, "max": None, "weak_signal": False},
+    {"key": "human_ai_relationship.integration_mode", "section": "human_ai_relationship", "name": "integration_mode", "type": "string", "enum": ["tool_assistance", "cognitive_augmentation", "delegated_governance", "marginalization", "symbiotic_coevolution"], "min": None, "max": None, "weak_signal": False},
+    {"key": "human_ai_relationship.human_agency_preservation", "section": "human_ai_relationship", "name": "human_agency_preservation", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": True},
+    {"key": "human_ai_relationship.societal_trust", "section": "human_ai_relationship", "name": "societal_trust", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": True},
+    {"key": "technological_concentration.market_structure", "section": "technological_concentration", "name": "market_structure", "type": "string", "enum": ["monopoly", "oligopoly", "competitive_ecosystem", "decentralized_mesh"], "min": None, "max": None, "weak_signal": True},
+    {"key": "technological_concentration.open_source_viability", "section": "technological_concentration", "name": "open_source_viability", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": True},
+    {"key": "technological_concentration.frontier_actor_count", "section": "technological_concentration", "name": "frontier_actor_count", "type": "integer", "enum": None, "min": 1, "max": 100, "weak_signal": False},
+    {"key": "asi_emergence.emergence_mode", "section": "asi_emergence", "name": "emergence_mode", "type": "string", "enum": ["single_system_breakout", "distributed_collective_intelligence", "institutional_cyborg_network", "constrained_oracle_architecture"], "min": None, "max": None, "weak_signal": False},
+    {"key": "asi_emergence.takeoff_speed", "section": "asi_emergence", "name": "takeoff_speed", "type": "string", "enum": ["soft_multi_decade", "moderate_years", "hard_months", "acute_days"], "min": None, "max": None, "weak_signal": False},
+    {"key": "asi_emergence.strategic_decisiveness", "section": "asi_emergence", "name": "strategic_decisiveness", "type": "number", "enum": None, "min": 0.0, "max": 1.0, "weak_signal": False},
+    {"key": "multi_asi.number_of_asis", "section": "multi_asi", "name": "number_of_asis", "type": "string", "enum": ["one", "two_to_three", "many", "not_specified"], "min": None, "max": None, "weak_signal": False},
+    {"key": "multi_asi.capability_distribution", "section": "multi_asi", "name": "capability_distribution", "type": "string", "enum": ["one_dominant", "roughly_equal", "power_law", "not_applicable"], "min": None, "max": None, "weak_signal": False},
+    {"key": "multi_asi.inter_asi_alignment", "section": "multi_asi", "name": "inter_asi_alignment", "type": "string", "enum": ["aligned", "partial", "misaligned", "not_applicable"], "min": None, "max": None, "weak_signal": False},
+    {"key": "multi_asi.inter_asi_interaction", "section": "multi_asi", "name": "inter_asi_interaction", "type": "string", "enum": ["cooperative", "competitive", "mixed", "isolated", "not_applicable"], "min": None, "max": None, "weak_signal": False},
+    {"key": "multi_asi.control_structure", "section": "multi_asi", "name": "control_structure", "type": "string", "enum": ["independent", "nested", "not_applicable"], "min": None, "max": None, "weak_signal": False},
+)
+
+_PHASE_SPACE_PARAM_MAP: dict[str, dict[str, Any]] = {
+    p["key"]: p for p in PHASE_SPACE_PARAMETERS
+}
+
+_LEGACY_FLAT_PARAM_ALIASES: dict[str, tuple[str, ...]] = {
+    "ai_capability_progression.horizon_years": ("horizon_years",),
+    "asi_emergence.takeoff_speed": ("takeoff_speed",),
+    "governance_regime.regulatory_model": ("governance_regime",),
+    "technological_concentration.market_structure": ("market_structure",),
+    "technological_concentration.frontier_actor_count": ("key_actors_count",),
+    "economic_transformation.productivity_multiplier": ("productivity_multiplier",),
+    "geopolitical_competition.race_intensity": ("geopolitical_tension",),
+    "alignment_and_control.alignment_maturity": ("alignment_difficulty",),
+}
+
+
+def extract_scenario_parameter_value(params: Any, key: str) -> Any:
+    """Extract a parameter value from nested v1/v2 or flat legacy scenario parameter dicts."""
+    if not isinstance(params, dict):
+        return None
+    if "." in key:
+        sec, name = key.split(".", 1)
+        sec_obj = params.get(sec)
+        if isinstance(sec_obj, dict) and name in sec_obj:
+            return sec_obj[name]
+    if key in params:
+        return params[key]
+    for alias in _LEGACY_FLAT_PARAM_ALIASES.get(key, ()):
+        if alias in params:
+            return params[alias]
+    return None
+
+
+def _phase_space_cell_offset(idx: int, total: int, span: float = 0.28) -> tuple[float, float]:
+    if total <= 1:
+        return 0.0, 0.0
+    cols = max(1, math.ceil(math.sqrt(total)))
+    rows = max(1, math.ceil(total / cols))
+    col = idx % cols
+    row = idx // cols
+    dx = ((col / max(1, cols - 1)) - 0.5) * 2.0 * span if cols > 1 else 0.0
+    dy = ((row / max(1, rows - 1)) - 0.5) * 2.0 * span if rows > 1 else 0.0
+    return dx, dy
+
+
+def build_scenario_phase_space_chart(
+    scenarios: Sequence[dict[str, Any]],
+    *,
+    x_param: str = "asi_emergence.emergence_mode",
+    y_param: str = "geopolitical_competition.polarity",
+    size_param: Optional[str] = "asi_emergence.strategic_decisiveness",
+    color_param: str = "__weak_signal__",
+    opts: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
+    """Build a 2D+size scenario phase space chart supporting categorical, numeric, and mixed axes."""
+    options = opts or {}
+    x_meta = _PHASE_SPACE_PARAM_MAP.get(
+        x_param,
+        {"key": x_param, "section": "", "name": x_param, "type": "string", "enum": None, "min": None, "max": None},
+    )
+    y_meta = _PHASE_SPACE_PARAM_MAP.get(
+        y_param,
+        {"key": y_param, "section": "", "name": y_param, "type": "string", "enum": None, "min": None, "max": None},
+    )
+    size_key = None if not size_param or size_param == "__uniform__" else size_param
+    size_meta = _PHASE_SPACE_PARAM_MAP.get(size_key) if size_key else None
+
+    title = f"Scenario Phase Space: {x_meta['name']} vs. {y_meta['name']}"
+    scope = str(options.get("scope") or "scenarios")
+    badge = str(options.get("badge") or "exploratory analysis")
+
+    extracted: list[dict[str, Any]] = []
+    for sc in scenarios:
+        params = sc.get("parameters") or {}
+        xv = extract_scenario_parameter_value(params, x_param)
+        yv = extract_scenario_parameter_value(params, y_param)
+        if xv is None or yv is None:
+            continue
+        sv = extract_scenario_parameter_value(params, size_key) if size_key else None
+        linked = int(sc.get("linked_signals") or len(sc.get("weak_signals") or []))
+        if color_param == "__weak_signal__":
+            cgroup = "Weak-Signal Shifted" if linked > 0 else "Baseline"
+        else:
+            cv = extract_scenario_parameter_value(params, color_param)
+            cgroup = str(cv) if cv is not None else "unspecified"
+        extracted.append(
+            {
+                "id": str(sc.get("id") or ""),
+                "title": str(sc.get("title") or "Untitled"),
+                "x_val": xv,
+                "y_val": yv,
+                "size_val": sv,
+                "color_group": cgroup,
+                "linked_signals": linked,
+                "generation_method": str(sc.get("generation_method") or "unknown"),
+            }
+        )
+
+    if len(extracted) < 2:
+        return _insufficient(
+            title=title,
+            n=len(extracted),
+            scope=scope,
+            badge=badge,
+            reason=(
+                f"Need at least 2 scenarios with both '{x_param}' and '{y_param}' populated "
+                f"(found {len(extracted)})."
+            ),
+        )
+
+    x_is_cat = x_meta["type"] == "string" or any(isinstance(r["x_val"], str) for r in extracted)
+    y_is_cat = y_meta["type"] == "string" or any(isinstance(r["y_val"], str) for r in extracted)
+
+    if x_is_cat and y_is_cat:
+        plot_mode = "categorical_grid"
+    elif not x_is_cat and not y_is_cat:
+        plot_mode = "continuous"
+    else:
+        plot_mode = "mixed"
+
+    x_cats: list[str] = []
+    if x_is_cat:
+        seen_x = {str(r["x_val"]) for r in extracted}
+        base_x = [c for c in (x_meta.get("enum") or []) if c in seen_x] if options.get("compact_categories") else list(x_meta.get("enum") or [])
+        x_cats = list(dict.fromkeys([*base_x, *sorted(seen_x)]))
+
+    y_cats: list[str] = []
+    if y_is_cat:
+        seen_y = {str(r["y_val"]) for r in extracted}
+        base_y = [c for c in (y_meta.get("enum") or []) if c in seen_y] if options.get("compact_categories") else list(y_meta.get("enum") or [])
+        y_cats = list(dict.fromkeys([*base_y, *sorted(seen_y)]))
+
+    # Bucket for deterministic beeswarm/spread offsets on categorical axes
+    buckets: dict[tuple[Any, Any], list[dict[str, Any]]] = {}
+    for r in extracted:
+        bx = str(r["x_val"]) if x_is_cat else "num"
+        by = str(r["y_val"]) if y_is_cat else "num"
+        buckets.setdefault((bx, by), []).append(r)
+
+    s_min = float(size_meta["min"]) if size_meta and size_meta.get("min") is not None else 0.0
+    s_max = float(size_meta["max"]) if size_meta and size_meta.get("max") is not None else 1.0
+    if size_key:
+        num_sizes = [float(r["size_val"]) for r in extracted if isinstance(r["size_val"], (int, float)) and not isinstance(r["size_val"], bool)]
+        if num_sizes and size_meta is None:
+            s_min, s_max = min(num_sizes), max(num_sizes)
+
+    data_rows: list[dict[str, Any]] = []
+    for (bx, by), group_items in buckets.items():
+        for idx, r in enumerate(group_items):
+            dx, dy = _phase_space_cell_offset(idx, len(group_items))
+            xp = (x_cats.index(str(r["x_val"])) + dx) if x_is_cat else float(r["x_val"])
+            yp = (y_cats.index(str(r["y_val"])) + dy) if y_is_cat else float(r["y_val"])
+
+            raw_sv = r["size_val"]
+            if size_key and isinstance(raw_sv, (int, float)) and not isinstance(raw_sv, bool):
+                norm_s = (float(raw_sv) - s_min) / max(1e-9, s_max - s_min) if s_max > s_min else 0.5
+                norm_s = max(0.0, min(1.0, norm_s))
+                marker_px = round(10.0 + norm_s * 18.0, 2)
+            else:
+                marker_px = 12.0
+
+            data_rows.append(
+                {
+                    "id": r["id"],
+                    "title": r["title"],
+                    "x_param": x_param,
+                    "y_param": y_param,
+                    "x_val": r["x_val"],
+                    "y_val": r["y_val"],
+                    "x_plot": round(xp, 4),
+                    "y_plot": round(yp, 4),
+                    "size_param": size_key or "uniform",
+                    "size_val": raw_sv if raw_sv is not None else "n/a",
+                    "marker_size": marker_px,
+                    "color_group": r["color_group"],
+                    "linked_signals": r["linked_signals"],
+                    "generation_method": r["generation_method"],
+                }
+            )
+
+    go = _try_go(options)
+    fig = None
+    if go is not None:
+        fig = go.Figure()
+        groups = list(dict.fromkeys(r["color_group"] for r in data_rows))
+        for g_idx, g_name in enumerate(groups):
+            sub = [r for r in data_rows if r["color_group"] == g_name]
+            hover_texts = [
+                (
+                    f"<b>{r['title']}</b><br>"
+                    f"{x_param}: {r['x_val']}<br>"
+                    f"{y_param}: {r['y_val']}<br>"
+                    f"Size ({r['size_param']}): {r['size_val']}<br>"
+                    f"Linked signals: {r['linked_signals']}"
+                )
+                for r in sub
+            ]
+            fig.add_trace(
+                go.Scatter(
+                    x=[r["x_plot"] for r in sub],
+                    y=[r["y_plot"] for r in sub],
+                    mode="markers",
+                    name=g_name,
+                    text=hover_texts,
+                    hoverinfo="text",
+                    marker=dict(
+                        size=[r["marker_size"] for r in sub],
+                        color=OKABE_ITO_PALETTE[g_idx % len(OKABE_ITO_PALETTE)],
+                        symbol=MARKER_SYMBOLS[g_idx % len(MARKER_SYMBOLS)],
+                        opacity=0.88,
+                        line=dict(width=1, color="#0f172a"),
+                    ),
+                )
+            )
+        xaxis_cfg: dict[str, Any] = {"title": x_param}
+        yaxis_cfg: dict[str, Any] = {"title": y_param}
+        if x_is_cat:
+            xaxis_cfg.update(
+                {
+                    "tickmode": "array",
+                    "tickvals": list(range(len(x_cats))),
+                    "ticktext": [c.replace("_", " ") for c in x_cats],
+                    "range": [-0.5, len(x_cats) - 0.5],
+                }
+            )
+        if y_is_cat:
+            yaxis_cfg.update(
+                {
+                    "tickmode": "array",
+                    "tickvals": list(range(len(y_cats))),
+                    "ticktext": [c.replace("_", " ") for c in y_cats],
+                    "range": [-0.5, len(y_cats) - 0.5],
+                }
+            )
+        fig.update_layout(
+            title=f"{title} (n={len(data_rows)})",
+            xaxis=xaxis_cfg,
+            yaxis=yaxis_cfg,
+            margin=dict(t=44, b=50, l=70, r=20),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+        )
+
+    spec_extra = {
+        "chart_type": "phase_space",
+        "plot_mode": plot_mode,
+        "x_param": x_param,
+        "y_param": y_param,
+        "size_param": size_key or "uniform",
+        "color_param": color_param,
+        "x_categories": x_cats,
+        "y_categories": y_cats,
+    }
+    return _make_result(
+        status="ok",
+        title=title,
+        n=len(data_rows),
+        scope=scope,
+        badge=badge,
+        data_rows=data_rows,
+        figure=fig,
+        conditional_note=f"Mode: {plot_mode.replace('_', ' ')} | Size: {size_key or 'uniform'}",
+        spec=spec_extra,
+    )

@@ -66,7 +66,9 @@ def _generate_charts() -> tuple[list[Path], list[Path]]:
     return svg_paths, png_paths
 
 
-def _build_synthetic_body(svg_paths: list[Path], png_paths: list[Path]) -> tuple[str, list[tuple[str, str]]]:
+def _build_synthetic_body(
+    svg_paths: list[Path], png_paths: list[Path]
+) -> tuple[str, list[tuple[str, str]]]:
     """Build synthetic multi-section HTML body (~30-40 pages) and expected TOC anchors."""
     toc_entries: list[tuple[str, str]] = [
         ("sec-exec", "1. Executive KPIs & Scenario Cards"),
@@ -76,7 +78,9 @@ def _build_synthetic_body(svg_paths: list[Path], png_paths: list[Path]) -> tuple
         ("sec-tiny-3", "5. Tiny Section C (Conditional Break)"),
     ]
     for idx in range(1, 13):
-        toc_entries.append((f"sec-fig-{idx}", f"{5 + idx}. Synthetic Figure Section {idx}"))
+        toc_entries.append(
+            (f"sec-fig-{idx}", f"{5 + idx}. Synthetic Figure Section {idx}")
+        )
 
     parts: list[str] = []
     parts.append(
@@ -91,7 +95,9 @@ def _build_synthetic_body(svg_paths: list[Path], png_paths: list[Path]) -> tuple
         f'<li class="toc-item"><a class="toc-link" href="#{aid}">{html.escape(label)}</a></li>'
         for aid, label in toc_entries
     )
-    parts.append(f'<div class="toc-page"><h1>Table of Contents</h1><ul class="toc-list">{toc_lis}</ul></div>')
+    parts.append(
+        f'<div class="toc-page"><h1>Table of Contents</h1><ul class="toc-list">{toc_lis}</ul></div>'
+    )
 
     # Section 1: 2-col KPI grid + CSS Grid card grid
     kpis_html = "\n".join(
@@ -107,13 +113,13 @@ def _build_synthetic_body(svg_paths: list[Path], png_paths: list[Path]) -> tuple
     cards_html = "\n".join(
         f'<div class="scenario-card"><div class="card-head"><span class="card-title">Scenario Card #{i}</span>'
         f'<span class="badge">well_formed</span></div>'
-        f'<div>Horizon: {2028 + i} | Model: Gemma3:4b | Seed: {100 + i} | Kraków / Zürich node</div></div>'
+        f"<div>Horizon: {2028 + i} | Model: Gemma3:4b | Seed: {100 + i} | Kraków / Zürich node</div></div>"
         for i in range(1, 13)
     )
     parts.append(
         '<div class="section-block" id="sec-exec">'
         '<div class="section-lead"><h2>1. Executive KPIs &amp; Scenario Cards</h2>'
-        '<p>Exercises a 2-column KPI grid and a 2-column CSS Grid card layout with <code>break-inside: avoid</code>.</p>'
+        "<p>Exercises a 2-column KPI grid and a 2-column CSS Grid card layout with <code>break-inside: avoid</code>.</p>"
         f'<div class="kpi-grid-2col">{kpis_html}</div></div>'
         f'<div class="card-grid">{cards_html}</div></div>'
     )
@@ -128,22 +134,22 @@ def _build_synthetic_body(svg_paths: list[Path], png_paths: list[Path]) -> tuple
     parts.append(
         '<div class="section-block" id="sec-table">'
         '<div class="section-lead"><h2>2. 120-Row Multi-Page Scenario Register</h2>'
-        '<p>Spans multiple pages with repeated <code>&lt;thead&gt;</code> and <code>tr { break-inside: avoid; }</code>.</p></div>'
+        "<p>Spans multiple pages with repeated <code>&lt;thead&gt;</code> and <code>tr { break-inside: avoid; }</code>.</p></div>"
         '<table class="data-table"><thead><tr><th>ID</th><th>Method</th><th>Status</th><th>Horizon</th><th>Score</th><th>Notes</th></tr></thead>'
-        f'<tbody>{rows_html}</tbody></table></div>'
+        f"<tbody>{rows_html}</tbody></table></div>"
     )
 
     # 3 deliberately tiny sections
     for idx, (aid, title) in enumerate(toc_entries[2:5], 1):
         parts.append(
             f'<div class="tiny-section" id="{aid}"><h3>{html.escape(title)}</h3>'
-            f'<p>Deliberately tiny section #{idx} (n={idx * 3}). Kept together via <code>break-inside: avoid</code>.</p></div>'
+            f"<p>Deliberately tiny section #{idx} (n={idx * 3}). Kept together via <code>break-inside: avoid</code>.</p></div>"
         )
 
     # 12 figure sections (8 SVG + 4 PNG), padded with narrative/tables to reach ~30-40 pages
-    all_figs: list[tuple[str, Path]] = [("SVG (fonttype=path)", p) for p in svg_paths] + [
-        ("PNG (150 dpi)", p) for p in png_paths
-    ]
+    all_figs: list[tuple[str, Path]] = [
+        ("SVG (fonttype=path)", p) for p in svg_paths
+    ] + [("PNG (150 dpi)", p) for p in png_paths]
     for idx, (fmt, fpath) in enumerate(all_figs, 1):
         aid = f"sec-fig-{idx}"
         rel_src = fpath.relative_to(SPIKE_DIR).as_posix()
@@ -154,15 +160,15 @@ def _build_synthetic_body(svg_paths: list[Path], png_paths: list[Path]) -> tuple
         parts.append(
             f'<div class="section-block" id="{aid}">'
             f'<div class="section-lead"><h2>{5 + idx}. Synthetic Figure Section {idx}</h2>'
-            f'<p>Section {idx} exercises {fmt} embedding, figure keep-together, and multi-page flow.</p>'
+            f"<p>Section {idx} exercises {fmt} embedding, figure keep-together, and multi-page flow.</p>"
             f'<div class="figure-block">'
             f'<div class="fig-title">Figure {idx}: Synthetic {fmt} Chart #{idx} (n={20 + idx})</div>'
             f'<div class="fig-scope">Scope: synthetic_stress_model | Format: {fmt}</div>'
             f'<img class="fig-img" src="{rel_src}" alt="Figure {idx}">'
             f'<div class="fig-cap">Caption: Kept together with number, title, scope line, and image via break-inside: avoid.</div>'
-            f'</div></div>'
+            f"</div></div>"
             f'<table class="data-table"><thead><tr><th>Metric</th><th>Value</th><th>Sample</th><th>Context</th></tr></thead>'
-            f'<tbody>{mini_rows}</tbody></table></div>'
+            f"<tbody>{mini_rows}</tbody></table></div>"
         )
 
     return "\n".join(parts), toc_entries
@@ -207,7 +213,8 @@ def _inspect_pdf(pdf_path: Path, toc_entries: list[tuple[str, str]]) -> dict[str
         "toc_total": len(toc_entries),
         "toc_mismatches": toc_mismatches[:5],
         "page_1_footer_present": f"Page 1 of {len(reader.pages)}" in page_texts[0],
-        "page_2_header_present": len(page_texts) > 1 and "Synthetic Stress Test" in page_texts[1],
+        "page_2_header_present": len(page_texts) > 1
+        and "Synthetic Stress Test" in page_texts[1],
         "pdf_ua_struct_tree": has_struct_tree,
         "pdf_lang": str(root_obj.get("/Lang") or "") if has_lang else None,
         "metadata": {k: str(v) for k, v in (reader.metadata or {}).items()},

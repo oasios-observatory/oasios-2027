@@ -525,6 +525,150 @@ def build_rejected_summary(
     }
 
 
+def load_scenario_phase_space_items(
+    ctx: ServiceContext,
+    scenario_ids: Optional[Sequence[str]] = None,
+) -> list[dict[str, Any]]:
+    """Load scenarios joined with parameter_sets.parameters_json and linked weak-signal counts."""
+    import json as _json
+
+    id_filter = set(str(sid) for sid in scenario_ids) if scenario_ids is not None else None
+    psets = {str(p["id"]): p for p in ctx.parameters.get_all()}
+    items: list[dict[str, Any]] = []
+    for sc in ctx.scenarios.get_all():
+        sid = str(sc["id"])
+        if id_filter is not None and sid not in id_filter:
+            continue
+        ps = psets.get(str(sc.get("parameter_set_id") or ""))
+        params: dict[str, Any] = {}
+        if ps:
+            raw_p = ps.get("parameters")
+            if raw_p is None:
+                raw_p = ps.get("parameters_json")
+            if raw_p is not None:
+                try:
+                    params = _json.loads(raw_p) if isinstance(raw_p, str) else dict(raw_p)
+                except Exception:
+                    params = {}
+        linked_sigs = ctx.scenarios.get_signals(sid)
+        items.append(
+            {
+                "id": sid,
+                "title": sc.get("title") or "(untitled)",
+                "generation_method": sc.get("generation_method") or "unknown",
+                "status": sc.get("status") or "draft",
+                "parameters": params,
+                "linked_signals": len(linked_sigs),
+                "weak_signals": [
+                    str(s.get("classification") or "unclassified") for s in linked_sigs
+                ],
+            }
+        )
+    return items
+
+
+def render_phase_space_explorer(
+    st: Any,
+    ctx: ServiceContext,
+    *,
+    scenario_ids: Optional[Sequence[str]] = None,
+    key_prefix: str = "sc_ps",
+    show_report_checkbox: bool = True,
+) -> None:
+    """Render interactive Scenario Phase Space axis-picker (Plotly) and optional PDF report toggle."""
+    from analysis.chart_builders import (
+        PHASE_SPACE_PARAMETERS,
+        build_scenario_phase_space_chart,
+    )
+    from interface.chart_renderer import render_chart_result
+
+    st.subheader("Scenario Phase Space Explorer")
+    st.caption(
+        "Map scenarios across any two parameters (categorical pairs use a jittered grid; "
+        "numeric pairs use continuous axes), sized by a third parameter."
+    )
+    items = load_scenario_phase_space_items(ctx, scenario_ids=scenario_ids)
+    all_keys = [p["key"] for p in PHASE_SPACE_PARAMETERS]
+    num_keys = ["__uniform__"] + [
+        p["key"] for p in PHASE_SPACE_PARAMETERS if p["type"] in ("number", "integer")
+    ]
+    color_keys = ["__weak_signal__"] + [
+        p["key"] for p in PHASE_SPACE_PARAMETERS if p["type"] == "string"
+    ]
+    ws_flags = {p["key"]: bool(p.get("weak_signal")) for p in PHASE_SPACE_PARAMETERS}
+
+    def _fmt_param(k: str) -> str:
+        if k == "__uniform__":
+            return "Uniform (no 3rd parameter)"
+        if k == "__weak_signal__":
+            return "Weak-Signal Shifted vs. Baseline"
+        return f"{k} [WS]" if ws_flags.get(k) else k
+
+    c1, c2, c3, c4 = st.columns(4)
+    with c1:
+        x_param = st.selectbox(
+            "X-Axis Parameter",
+            all_keys,
+            index=all_keys.index("asi_emergence.emergence_mode"),
+            format_func=_fmt_param,
+            key=f"{key_prefix}_x",
+        )
+    with c2:
+        y_param = st.selectbox(
+            "Y-Axis Parameter",
+            all_keys,
+            index=all_keys.index("geopolitical_competition.polarity"),
+            format_func=_fmt_param,
+            key=f"{key_prefix}_y",
+        )
+    with c3:
+        size_param = st.selectbox(
+            "Dot Size (3rd Parameter)",
+            num_keys,
+            index=num_keys.index("asi_emergence.strategic_decisiveness"),
+            format_func=_fmt_param,
+            key=f"{key_prefix}_size",
+        )
+    with c4:
+        color_param = st.selectbox(
+            "Color Encoding",
+            color_keys,
+            index=0,
+            format_func=_fmt_param,
+            key=f"{key_prefix}_color",
+        )
+
+    result = build_scenario_phase_space_chart(
+        items,
+        x_param=x_param,
+        y_param=y_param,
+        size_param=size_param,
+        color_param=color_param,
+        opts={"scope": "selected scenarios"},
+    )
+    render_chart_result(st, result, key=f"{key_prefix}_chart")
+
+    st.session_state["phase_space_report_spec"] = {
+        "x_param": x_param,
+        "y_param": y_param,
+        "size_param": size_param,
+        "color_param": color_param,
+    }
+
+    if show_report_checkbox:
+        def _on_sc_ps_toggle() -> None:
+            val = bool(st.session_state.get(f"{key_prefix}_include_in_report", False))
+            st.session_state["phase_space_report_enabled"] = val
+            st.session_state["pdf_include_phase_space"] = val
+
+        st.checkbox(
+            "Include Phase Space chart in PDF report",
+            value=bool(st.session_state.get("phase_space_report_enabled", False)),
+            key=f"{key_prefix}_include_in_report",
+            on_change=_on_sc_ps_toggle,
+        )
+
+
 def _render_scenario_charts(st: Any, viz: dict[str, Any]) -> None:
     """Render 3 scenario visualizations using Plotly (with distribution fallback)."""
     try:
@@ -797,6 +941,13 @@ def render(ctx: ServiceContext) -> None:
 
     viz = build_scenario_visualizations(rows)
     _render_scenario_charts(st, viz)
+    render_phase_space_explorer(
+        st,
+        ctx,
+        scenario_ids=[r["id"] for r in rows],
+        key_prefix="sc_ps",
+        show_report_checkbox=True,
+    )
 
     rej_summary = build_rejected_summary(ctx, rows)
     with st.expander(

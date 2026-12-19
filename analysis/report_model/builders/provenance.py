@@ -49,6 +49,34 @@ def file_sha256_short(path: Path) -> str:
     return "unavailable"
 
 
+def _read_yaml_version(path: Path, label: str) -> str:
+    """Read a non-empty 'version' key from a YAML mapping file, or return 'unavailable'."""
+    try:
+        import yaml  # type: ignore[import-untyped]
+    except ImportError:
+        return "unavailable"
+
+    if not path.is_file():
+        return "unavailable"
+
+    try:
+        raw = path.read_text(encoding="utf-8")
+        data = yaml.safe_load(raw)
+    except (OSError, yaml.YAMLError):
+        return "unavailable"
+
+    if not isinstance(data, dict):
+        return "unavailable"
+
+    raw_ver = data.get("version")
+    if raw_ver is None or isinstance(raw_ver, bool):
+        return "unavailable"
+    version = str(raw_ver).strip()
+    if not version:
+        return "unavailable"
+    return f"{label} v{version}"
+
+
 def collect_report_versions(
     ctx: Any, all_scenarios: Optional[Sequence[dict[str, Any]]] = None
 ) -> dict[str, str]:
@@ -81,12 +109,20 @@ def collect_report_versions(
         schema_lbl = f"migration {schema_num:03d}"
     except Exception:
         schema_lbl = "unavailable"
+    repo_root = Path(__file__).resolve().parents[3]
+    mr_ver = _read_yaml_version(repo_root / "config" / "metrics.yaml", "config/metrics.yaml")
+    th_ver = _read_yaml_version(
+        repo_root / "config" / "report_thresholds.yaml",
+        "config/report_thresholds.yaml",
+    )
     return {
         "app_version": APP_VERSION,
         "influence_model_version": f"v{inf_ver}",
         "consistency_matrix_version": f"v1={v1_mat}, v2={v2_mat}",
         "prompt_versions": ", ".join(prompt_vers) if prompt_vers else "none recorded",
         "schema_level": schema_lbl,
+        "metric_registry_version": mr_ver,
+        "thresholds_version": th_ver,
     }
 
 
@@ -159,11 +195,9 @@ def build_provenance_bundle(
         git_commit=str(resolved_git.get("commit") or "unavailable"),
         dirty=bool(resolved_git.get("dirty", False)),
         snapshot_hash=snap_hash_str,
-        scope=(
-            "reviewed_only (default)"
-            if reviewed_only
-            else "full_corpus (--allow-unreviewed)"
-        ),
+        scope="reviewed_only (default)"
+        if reviewed_only
+        else "full_corpus (--allow-unreviewed)",
         reviewed_only=reviewed_only,
         allow_unreviewed=allow_unreviewed,
         allow_dirty=allow_dirty,
@@ -171,6 +205,8 @@ def build_provenance_bundle(
         consistency_matrix_version=vinfo["consistency_matrix_version"],
         prompt_versions=vinfo["prompt_versions"],
         schema_level=vinfo["schema_level"],
+        metric_registry_version=vinfo["metric_registry_version"],
+        thresholds_version=vinfo["thresholds_version"],
         status="preliminary",
         page_size=page_size,  # type: ignore[arg-type]
         generated_at=gen_dt,

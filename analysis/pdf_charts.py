@@ -84,6 +84,51 @@ def render_chart_to_matplotlib(
     palette = list(spec.get("palette") or OKABE_ITO_PALETTE)
     chart_type = str(spec.get("chart_type") or "bar")
 
+    # 0. Scenario Phase Space (categorical grid, continuous, or mixed)
+    if chart_type == "phase_space":
+        x_cats = list(spec.get("x_categories") or [])
+        y_cats = list(spec.get("y_categories") or [])
+        groups = list(dict.fromkeys(str(r.get("color_group") or "All") for r in rows))
+        for g_idx, g_name in enumerate(groups):
+            sub = [r for r in rows if str(r.get("color_group") or "All") == g_name]
+            xs = [float(r.get("x_plot") or 0.0) for r in sub]
+            ys = [float(r.get("y_plot") or 0.0) for r in sub]
+            sizes = [max(25.0, float(r.get("marker_size") or 12.0) * 5.0) for r in sub]
+            ax.scatter(
+                xs,
+                ys,
+                s=sizes,
+                color=palette[g_idx % len(palette)],
+                marker=_mpl_marker(MARKER_SYMBOLS[g_idx % len(MARKER_SYMBOLS)]),
+                alpha=0.85,
+                edgecolors="#0f172a",
+                linewidths=0.6,
+                label=_abbrev_label(g_name, 22),
+            )
+        if x_cats:
+            ax.set_xticks(range(len(x_cats)))
+            ax.set_xticklabels([_abbrev_label(c.replace("_", " "), 18) for c in x_cats], rotation=18, ha="right", fontsize=7)
+            ax.set_xlim(-0.5, len(x_cats) - 0.5)
+            for bx in range(len(x_cats) + 1):
+                ax.axvline(bx - 0.5, color="#cbd5e1", linewidth=0.6, linestyle="-")
+        if y_cats:
+            ax.set_yticks(range(len(y_cats)))
+            ax.set_yticklabels([_abbrev_label(c.replace("_", " "), 18) for c in y_cats], fontsize=7)
+            ax.set_ylim(-0.5, len(y_cats) - 0.5)
+            for by in range(len(y_cats) + 1):
+                ax.axhline(by - 0.5, color="#cbd5e1", linewidth=0.6, linestyle="-")
+        if not x_cats and not y_cats:
+            ax.grid(True, linestyle="--", linewidth=0.5, alpha=0.5)
+        ax.set_xlabel(_abbrev_label(spec.get("x_param") or "X", 34), fontsize=8)
+        ax.set_ylabel(_abbrev_label(spec.get("y_param") or "Y", 34), fontsize=8)
+        ax.set_title(f"{title} (n={n_val})", fontsize=9.5, fontweight="bold")
+        if len(groups) > 1:
+            ax.legend(fontsize=7, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=3)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        fig.tight_layout()
+        return fig, alt_text
+
     # 1. True 2D Heatmap (e.g. Figure 1: Collection Coverage source x ISO week)
     if chart_type == "heatmap" or (
         rows

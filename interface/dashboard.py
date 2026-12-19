@@ -191,6 +191,13 @@ def render_overview(ctx: ServiceContext) -> None:
         tool_health, {"scope": "reviewed-only"}
     )
     render_chart_result(st, cov_chart, key="dash_cov_heatmap")
+
+    scenario_view.render_phase_space_explorer(
+        st,
+        ctx,
+        key_prefix="ov_ps",
+        show_report_checkbox=False,
+    )
     recent_runs = tool_health.get("recent_runs") or []
     if recent_runs:
         st.caption("Recent scheduled collection runs (tool diagnostic)")
@@ -674,6 +681,30 @@ def run_app(db_path: Optional[str] = None) -> None:
                 value=False,
                 key="pdf_allow_pending_defs",
             )
+            def _on_sidebar_ps_toggle() -> None:
+                val = bool(st.session_state.get("pdf_include_phase_space", False))
+                st.session_state["phase_space_report_enabled"] = val
+                st.session_state["sc_ps_include_in_report"] = val
+
+            include_phase_space_ui = st.checkbox(
+                "Include Phase Space chart in report",
+                value=bool(st.session_state.get("phase_space_report_enabled", False)),
+                key="pdf_include_phase_space",
+                on_change=_on_sidebar_ps_toggle,
+            )
+            active_phase_space_spec = (
+                (
+                    st.session_state.get("phase_space_report_spec")
+                    or {
+                        "x_param": "asi_emergence.emergence_mode",
+                        "y_param": "geopolitical_competition.polarity",
+                        "size_param": "asi_emergence.strategic_decisiveness",
+                        "color_param": "__weak_signal__",
+                    }
+                )
+                if include_phase_space_ui
+                else None
+            )
             if st.button("Generate PDF Report", key="gen_pdf_btn"):
                 try:
                     with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tf:
@@ -702,6 +733,7 @@ def run_app(db_path: Optional[str] = None) -> None:
                             max_horizon=sc_max_h if sc_max_h < 100 else None,
                             param_filters=pf_list,
                             allow_dirty=allow_dirty_ui,
+                            phase_space_spec=active_phase_space_spec,
                         )
                         dl_name = f"oasios_scenarios_{sc_limit}_report.pdf"
                     elif export_scope == "Filtered Signals (100)":
@@ -732,6 +764,7 @@ def run_app(db_path: Optional[str] = None) -> None:
                             reviewed_only=not allow_unreviewed_ui,
                             allow_dirty=allow_dirty_ui,
                             allow_pending_definitions=allow_pending_ui,
+                            phase_space_spec=active_phase_space_spec,
                         )
                         dl_name = f"oasios_{'_'.join(chosen_sections) if len(chosen_sections) == 1 else 'full'}_report.pdf"
                     st.session_state["pdf_export_result"] = {

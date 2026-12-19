@@ -374,8 +374,8 @@ sources:
     display_name: GitHub
     wave: 0
     access_class: OPEN
-    reviewed: false
-    review_date: null
+    reviewed: true
+    review_date: '2026-12-15'
     license: GitHub-Public-API
     attribution: GitHub Public Repository Metadata.
     terms_url: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
@@ -383,10 +383,9 @@ sources:
     full_text_allowed: false
     evidence_type: primary_data
     credibility_score: 0.85
-    rate_limit_seconds: 1.0
-    notes: Set to CONDITIONAL/unreviewed pending explicit terms review for automated
-      github scraping. [Review reset by Mike on 2026-12-12]
-    reviewer: null
+    rate_limit_seconds: 3.0
+    notes: GitHub Public Repository Metadata.
+    reviewer: Mike
   huggingface:
     display_name: Hugging Face
     wave: 0

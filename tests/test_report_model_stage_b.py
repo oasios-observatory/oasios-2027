@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from pathlib import Path
+
+import yaml
 
 from analysis.report_model import (
     REPORT_TYPE_PRESETS,
@@ -18,13 +21,24 @@ from analysis.report_model import (
     assemble_report_model,
     validate_report_model,
 )
+from analysis.report_model.builders.provenance import _read_yaml_version
 from interface import open_services
-from tools.report_parity import normalize_page_text
+from tools.report_parity import compare_against_baseline, normalize_page_text
 
-FIXTURE_DB = Path(__file__).resolve().parents[1] / "data" / "fixture_oasios.db"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+FIXTURE_DB = REPO_ROOT / "data" / "fixture_oasios.db"
 
 
 def test_assemble_report_model_from_fixture() -> None:
+    metrics_data = yaml.safe_load(
+        (REPO_ROOT / "config" / "metrics.yaml").read_text(encoding="utf-8")
+    )
+    thresholds_data = yaml.safe_load(
+        (REPO_ROOT / "config" / "report_thresholds.yaml").read_text(encoding="utf-8")
+    )
+    expected_mr = f"config/metrics.yaml v{metrics_data['version']}"
+    expected_th = f"config/report_thresholds.yaml v{thresholds_data['version']}"
+
     ctx = open_services(str(FIXTURE_DB))
     try:
         model = assemble_report_model(ctx, report_type="full", allow_dirty=True)
@@ -33,6 +47,8 @@ def test_assemble_report_model_from_fixture() -> None:
 
     assert model.meta.report_type == "full"
     assert model.meta.version
+    assert model.meta.metric_registry_version == expected_mr
+    assert model.meta.thresholds_version == expected_th
     assert model.population is not None
     assert model.population.total == 3
     assert model.population.well_formed == 3
@@ -42,6 +58,27 @@ def test_assemble_report_model_from_fixture() -> None:
     assert "signals_report" in REPORT_TYPE_PRESETS
     dash = next(s for s in model.sections if s.id == "dashboard")
     assert dash.is_empty is False
+
+
+def test_read_yaml_version_handles_valid_and_failure_cases(tmp_path: Path) -> None:
+    valid = tmp_path / "valid.yaml"
+    valid.write_text("version: '2.3'\nitems: []\n", encoding="utf-8")
+    assert _read_yaml_version(valid, "config/valid.yaml") == "config/valid.yaml v2.3"
+
+    missing = tmp_path / "missing.yaml"
+    assert _read_yaml_version(missing, "config/missing.yaml") == "unavailable"
+
+    malformed = tmp_path / "malformed.yaml"
+    malformed.write_text("version: [unclosed\n", encoding="utf-8")
+    assert _read_yaml_version(malformed, "config/malformed.yaml") == "unavailable"
+
+    no_ver = tmp_path / "no_ver.yaml"
+    no_ver.write_text("items:\n  - a\n", encoding="utf-8")
+    assert _read_yaml_version(no_ver, "config/no_ver.yaml") == "unavailable"
+
+    non_mapping = tmp_path / "list.yaml"
+    non_mapping.write_text("- item1\n- item2\n", encoding="utf-8")
+    assert _read_yaml_version(non_mapping, "config/list.yaml") == "unavailable"
 
 
 def test_validate_report_model_catches_all_rule_violations() -> None:
@@ -59,6 +96,8 @@ def test_validate_report_model_catches_all_rule_violations() -> None:
         schema_level="migration 025",
         generated_at=datetime.now(timezone.utc),
     )
+    assert meta.metric_registry_version == "unavailable"
+    assert meta.thresholds_version == "unavailable"
     sec = Section(
         id="dashboard",
         title="Dashboard",
@@ -102,7 +141,7 @@ def test_validate_report_model_catches_all_rule_violations() -> None:
     assert "ci_bounds_invalid" in codes
 
 
-def test_parity_normalizer_strips_timestamps_hashes_and_rss() -> None:
+def test_parity_normalizer_and_extractor_mismatch_refusal(tmp_path: Path) -> None:
     raw = (
         "Git Commit abc1234 (dirty)\n"
         "Database SHA-256 fixture_oasios.db (fecc373f)\n"
@@ -114,3 +153,11 @@ def test_parity_normalizer_strips_timestamps_hashes_and_rss() -> None:
     assert "fecc373f" not in norm
     assert "10:14 UTC" not in norm
     assert "93.9" not in norm
+
+    base = tmp_path / "base.json"
+    base.write_text(
+        json.dumps({"extractor": "pdfplumber", "pages": ["p1"]}), encoding="utf-8"
+    )
+    code, msgs = compare_against_baseline(["p1"], "pypdf", base)
+    assert code == 3
+    assert "Extractor mismatch" in msgs[0]

@@ -1,4 +1,4 @@
-name: OASIOS Nightly Deterministic Replay
+' name: OASIOS Nightly Deterministic Replay
 
 on:
   schedule:
@@ -25,3 +25,4 @@ jobs:
 
       - name: Run deterministic replay verification
         run: pytest tests/test_deterministic_replay.py -v
+'

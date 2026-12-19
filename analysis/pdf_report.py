@@ -2436,6 +2436,36 @@ _SECTION_BUILDERS = {
 }
 
 
+def _append_phase_space_chart(
+    ctx: ServiceContext,
+    story: list[Any],
+    styles: dict[str, Any],
+    tracker: Any,
+    phase_space_spec: dict[str, Any],
+) -> None:
+    """Optionally append the user-configured Scenario Phase Space chart to a PDF report."""
+    from analysis import chart_builders as cb
+    from analysis.pdf_report_sections import add_session26_figure_block
+    from interface import scenario_view as _sv
+
+    items = _sv.load_scenario_phase_space_items(ctx)
+    res = cb.build_scenario_phase_space_chart(
+        items,
+        x_param=str(phase_space_spec.get("x_param") or "asi_emergence.emergence_mode"),
+        y_param=str(phase_space_spec.get("y_param") or "geopolitical_competition.polarity"),
+        size_param=phase_space_spec.get("size_param"),
+        color_param=str(phase_space_spec.get("color_param") or "__weak_signal__"),
+        opts={"scope": "well-formed and active scenarios", "include_plotly": False},
+    )
+    add_session26_figure_block(
+        story,
+        styles,
+        tracker,
+        chart_result=res,
+        metric_ids=["scenario_phase_space"],
+    )
+
+
 def _append_section_charts(
     ctx: ServiceContext,
     sec_name: str,
@@ -2711,6 +2741,7 @@ def generate_pdf_report(
     allow_dirty: bool = False,
     allow_pending_definitions: bool = True,
     snapshot_id: Optional[str] = None,
+    phase_space_spec: Optional[dict[str, Any]] = None,
 ) -> Path:
     """Generate a PDF report containing selected sections or a report type ('monitoring', 'study', 'full')."""
     from analysis.pdf_report_sections import (
@@ -2908,6 +2939,14 @@ def generate_pdf_report(
                     styles,
                     tracker,
                     reviewed_only=reviewed_only,
+                )
+                if sec_name == "scenarios" and phase_space_spec:
+                    _append_phase_space_chart(
+                        active_ctx, st_list, styles, tracker, phase_space_spec
+                    )
+            if phase_space_spec and "scenarios" not in chosen:
+                _append_phase_space_chart(
+                    active_ctx, st_list, styles, tracker, phase_space_spec
                 )
             build_appendices(
                 st_list,
@@ -3197,6 +3236,7 @@ def generate_scenarios_report(
     snapshot_id: Optional[str] = None,
     allow_dirty: bool = False,
     title: str = "OASIOS Selected Scenarios Report",
+    phase_space_spec: Optional[dict[str, Any]] = None,
 ) -> Path:
     """Generate a PDF report of up to `limit` (default 10) parameter-filtered scenarios."""
     git_info = _get_git_provenance()
@@ -3465,6 +3505,13 @@ def generate_scenarios_report(
                     "No scenarios matched the specified parameter filters.",
                     styles["Body"],
                 )
+            )
+
+        if phase_space_spec:
+            from analysis.pdf_report_sections import ReportTracker as _RT
+
+            _append_phase_space_chart(
+                active_ctx, story, styles, _RT(), phase_space_spec
             )
 
         doc = SimpleDocTemplate(

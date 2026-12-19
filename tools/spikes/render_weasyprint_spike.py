@@ -23,7 +23,9 @@ CONTEXT_LABELS: dict[str, str] = {
 
 
 def _clean_does_not_show(text: str) -> str:
-    return re.sub(r"^does not show:\s*", "", str(text or "").strip(), flags=re.IGNORECASE)
+    return re.sub(
+        r"^does not show:\s*", "", str(text or "").strip(), flags=re.IGNORECASE
+    )
 
 
 _CSS_TEMPLATE = """
@@ -148,7 +150,9 @@ tr:nth-child(even) td {{ background: #f8fafc; }}
 
 
 def _build_html(model: dict[str, Any], page_size_name: str) -> str:
-    css = _CSS_TEMPLATE.format(page_size="A4" if page_size_name.lower() == "a4" else "letter")
+    css = _CSS_TEMPLATE.format(
+        page_size="A4" if page_size_name.lower() == "a4" else "letter"
+    )
     meta = model["meta"]
     contributors = html.escape(", ".join(meta["contributors"]))
     scope_lbl = html.escape(CONTEXT_LABELS.get(meta["scope_key"], meta["scope_key"]))
@@ -210,6 +214,6 @@ def render_weasyprint_page1(
         "engine": "weasyprint",
         "page_size": page_size_name,
         "output_path": str(out_path),
-        "font": '@font-face OASIOSSans -> assets/fonts/DejaVuSans*.ttf',
+        "font": "@font-face OASIOSSans -> assets/fonts/DejaVuSans*.ttf",
         "elapsed_ms": round(elapsed_ms, 2),
     }

@@ -174,7 +174,10 @@ class Section(BaseModel):
         has_active_figures = any(not f.suppressed for f in self.figures)
         has_rows = any(bool(t.rows or t.display_rows) for t in self.tables)
         return not (
-            bool(self.kpis) or has_rows or has_active_figures or bool(self.cards)
+            bool(self.kpis)
+            or has_rows
+            or has_active_figures
+            or bool(self.cards)
         )
 
 
@@ -195,6 +198,8 @@ class ReportMeta(BaseModel):
     consistency_matrix_version: str
     prompt_versions: str
     schema_level: str
+    metric_registry_version: str = "unavailable"
+    thresholds_version: str = "unavailable"
     status: str = "preliminary"
     page_size: Literal["letter", "a4"] = "letter"
     generator: str = "oasios.report_model"
