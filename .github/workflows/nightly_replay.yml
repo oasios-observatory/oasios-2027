@@ -1,6 +1,6 @@
-' name: OASIOS Nightly Deterministic Replay
+# name: OASIOS Nightly Deterministic Replay
 
-on:
+' on:
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
